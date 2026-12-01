@@ -16,29 +16,29 @@ type NavGroup = {
   links: readonly (readonly [string, string])[];
 };
 
+const dailyLinks: NavGroup["links"] = [
+  ["Reservations", "/admin/reservations"],
+  ["Calendar", "/admin/calendar"],
+  ["Inquiries", "/admin/inquiries"],
+  ["Guests", "/admin/guests"],
+  ["Search", "/admin/search"],
+];
+
+const setupGroup: NavGroup = {
+  label: "Setup",
+  collapsible: true,
+  links: [
+    ["Units", "/admin/units"],
+    ["Booking rules", "/admin/booking-rules"],
+    ["Keywords", "/admin/keywords"],
+    ["Accuracy test", "/admin/accuracy"],
+  ],
+};
+
 // Daily work stays visible; rarely changed setup is folded into one group.
 const adminGroups: readonly NavGroup[] = [
-  {
-    label: null,
-    links: [
-      ["Dashboard", "/admin"],
-      ["Reservations", "/admin/reservations"],
-      ["Calendar", "/admin/calendar"],
-      ["Inquiries", "/admin/inquiries"],
-      ["Guests", "/admin/guests"],
-      ["Search", "/admin/search"],
-    ],
-  },
-  {
-    label: "Setup",
-    collapsible: true,
-    links: [
-      ["Units", "/admin/units"],
-      ["Booking rules", "/admin/booking-rules"],
-      ["Keywords", "/admin/keywords"],
-      ["Accuracy test", "/admin/accuracy"],
-    ],
-  },
+  { label: null, links: [["Dashboard", "/admin"], ...dailyLinks] },
+  setupGroup,
 ];
 
 // `g` then the key goes to the page. Keep in step with the nav above.
@@ -50,7 +50,15 @@ const adminShortcuts = {
   g: "/admin/guests",
   s: "/admin/search",
 };
-const superShortcuts = { d: "/super", a: "/super/accounts", l: "/super/audit" };
+// The owner is also a special admin: owner pages first, then every admin page.
+const superShortcuts = {
+  d: "/super",
+  a: "/super/accounts",
+  l: "/super/audit",
+  ...Object.fromEntries(
+    Object.entries(adminShortcuts).filter(([key]) => key !== "d"),
+  ),
+};
 
 const superGroups: readonly NavGroup[] = [
   {
@@ -61,6 +69,11 @@ const superGroups: readonly NavGroup[] = [
       ["Audit log", "/super/audit"],
     ],
   },
+  {
+    label: "Operations",
+    links: dailyLinks,
+  },
+  setupGroup,
 ];
 
 export function AdminLayout() {
@@ -216,13 +229,10 @@ export function AdminLayout() {
           Press <kbd>g</kbd>, then a key, to jump to a page. Press <kbd>?</kbd>{" "}
           to open or close this list.
         </p>
-        {!isSuper && (
-          <p className="mt-3 text-sm text-ink-muted">
-            On Reservations: <kbd>j</kbd> / <kbd>k</kbd> pick a row,{" "}
-            <kbd>c</kbd> confirms it, <kbd>p</kbd> jumps to its payment
-            reference.
-          </p>
-        )}
+        <p className="mt-3 text-sm text-ink-muted">
+          On Reservations: <kbd>j</kbd> / <kbd>k</kbd> pick a row, <kbd>c</kbd>{" "}
+          confirms it, <kbd>p</kbd> jumps to its payment reference.
+        </p>
         <dl className="mt-3 grid grid-cols-[3rem_1fr] gap-y-1 text-sm">
           {Object.entries(shortcuts).map(([key, to]) => (
             <div key={key} className="contents">

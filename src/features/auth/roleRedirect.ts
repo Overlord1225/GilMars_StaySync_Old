@@ -42,7 +42,10 @@ export function roleRedirect(role: UserRole, requestedPath?: string): string {
     return role === "guest" ? requestedPath : roleHome(role);
   }
   if (/^\/admin(\/|$)/.test(requestedPath)) {
-    return role === "admin" ? requestedPath : roleHome(role);
+    // The owner is also a special admin, so /admin/* is open to both staff roles.
+    return role === "admin" || role === "super_admin"
+      ? requestedPath
+      : roleHome(role);
   }
   return requestedPath;
 }

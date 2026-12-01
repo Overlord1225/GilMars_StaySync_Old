@@ -55,7 +55,7 @@ Each role stays in its own area. Guest routes (`/reservations/request/:id`, `/my
 
 Admin (staff) routes under `/admin`: dashboard, `reservations`, `calendar`, `inquiries`, `units`, `guests`, `keywords`, `booking-rules`, `accuracy`, `account`.
 
-Super-admin (owner) routes under `/super`: dashboard (reservation, inquiry and unit charts), `accounts` (guest and admin accounts in tabs), `account`. Super admins manage accounts only; they cannot change reservations, units, keywords or rules.
+Super-admin (owner) routes under `/super`: dashboard (reservation, inquiry and unit charts), `accounts` (guest and admin accounts in tabs), `account`. The owner is also a special admin: super admins manage accounts and can also use every admin page (`/admin/*`) and change reservations, units, keywords and rules.
 
 Staff account creation uses `supabase/functions/create-staff`. It checks that the caller is an active super admin, validates input, and uses a service-role key stored in Supabase Function secrets only.
 

@@ -29,10 +29,11 @@ describe("siteNav", () => {
     expect(t).not.toContain("/my-bookings");
   });
 
-  it("super admin never links to /admin", () => {
+  it("super admin links to owner pages and the admin workspace, not guest pages", () => {
     const t = targets("super_admin");
     expect(t).toContain("/super");
     expect(t).toContain("/super/account");
-    expect(t.some((p) => p.startsWith("/admin"))).toBe(false);
+    expect(t).toContain("/admin/reservations");
+    expect(t).not.toContain("/my-bookings");
   });
 });

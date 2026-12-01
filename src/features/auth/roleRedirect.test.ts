@@ -23,15 +23,22 @@ describe("roleRedirect", () => {
   it("does not send guests into staff routes or admins into super admin routes", () => {
     expect(roleRedirect("guest", "/admin")).toBe("/my-bookings");
     expect(roleRedirect("admin", "/super/accounts")).toBe("/admin");
-    expect(roleRedirect("super_admin", "/admin/reservations")).toBe("/super");
   });
 
-  it("keeps staff out of guest pages and super admin out of admin-only pages", () => {
+  it("lets the super admin use the admin pages too", () => {
+    expect(roleRedirect("super_admin", "/admin/reservations")).toBe(
+      "/admin/reservations",
+    );
+    expect(roleRedirect("super_admin", "/admin/accuracy")).toBe(
+      "/admin/accuracy",
+    );
+  });
+
+  it("keeps staff out of guest pages", () => {
     expect(roleRedirect("admin", "/my-bookings")).toBe("/admin");
     expect(roleRedirect("super_admin", "/inquire")).toBe("/super");
     expect(roleRedirect("admin", "/account")).toBe("/admin/account");
     expect(roleRedirect("guest", "/account")).toBe("/account");
-    expect(roleRedirect("super_admin", "/admin/accuracy")).toBe("/super");
     expect(roleRedirect("admin", "/admin/accuracy")).toBe("/admin/accuracy");
     expect(roleRedirect("super_admin", "/account")).toBe("/super/account");
   });

@@ -235,7 +235,7 @@ export default function App() {
           </Route>
         </Route>
 
-        <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+        <Route element={<ProtectedRoute allowedRoles={["staff"]} />}>
           <Route
             path="/admin"
             element={
