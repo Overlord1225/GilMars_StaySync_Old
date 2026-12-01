@@ -57,11 +57,13 @@ try {
 
   const admin = await setup.query(
     `SELECT id FROM public.profiles
-     WHERE role IN ('admin', 'super_admin') AND is_active = true
+     WHERE role = 'admin' AND is_active = true
      ORDER BY created_at NULLS LAST LIMIT 1`,
   );
   if (admin.rowCount === 0)
-    throw new Error("No active admin or super_admin profile found");
+    throw new Error(
+      "No active admin profile found (confirm_reservation rejects super_admin)",
+    );
   const adminId = admin.rows[0].id;
 
   await setup.query(
