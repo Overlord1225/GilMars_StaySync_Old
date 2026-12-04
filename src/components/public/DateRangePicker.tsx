@@ -318,6 +318,7 @@ export function DateRangePicker({
           <div>
             <Select
               id={`${id}-month`}
+              className="select-below"
               label="Month"
               value={visibleMonth}
               onChange={(event) => goToMonth(event.target.value)}
