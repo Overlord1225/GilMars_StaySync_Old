@@ -45,7 +45,7 @@ AS $function$
         AND (
           (r.check_in < p_check_out AND r.check_out > p_check_in)
           OR (r.source <> 'block'::public.reservation_source AND (
-            (p_stay_type = 'day_tour' AND r.check_out = p_check_in)
+            (p_stay_type = 'day_tour' AND r.stay_type <> 'day_tour' AND r.check_out = p_check_in)
             OR (p_stay_type <> 'day_tour' AND r.stay_type = 'day_tour' AND r.check_in = p_check_out)
           ))
         )
@@ -237,8 +237,8 @@ BEGIN
       AND r.id <> NEW.id
       AND r.status = 'confirmed'::public.reservation_status
       AND r.source <> 'block'::public.reservation_source
-      AND ((NEW.stay_type = 'day_tour' AND r.check_out = NEW.check_in)
-        OR (r.stay_type = 'day_tour' AND NEW.check_out = r.check_in))
+      AND ((NEW.stay_type = 'day_tour' AND r.stay_type <> 'day_tour' AND r.check_out = NEW.check_in)
+        OR (r.stay_type = 'day_tour' AND NEW.stay_type <> 'day_tour' AND NEW.check_out = r.check_in))
   ) THEN
     RAISE EXCEPTION 'The reservation dates overlap an existing confirmed reservation'
       USING ERRCODE = '23P01';

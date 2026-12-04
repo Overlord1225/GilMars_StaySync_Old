@@ -37,6 +37,12 @@ BEGIN
   -- Day tour first, then an overnight stay ending on that date is refused.
   INSERT INTO public.reservations (unit_id, manual_guest_name, source, check_in, check_out, num_guests, status, stay_type)
   VALUES (v_unit, 'turnover D', 'airbnb', v_d + 10, v_d + 11, 1, 'confirmed', 'day_tour');
+  -- Day tours on neighbouring dates are fine.
+  INSERT INTO public.reservations (unit_id, manual_guest_name, source, check_in, check_out, num_guests, status, stay_type)
+  VALUES (v_unit, 'turnover F', 'airbnb', v_d + 11, v_d + 12, 1, 'confirmed', 'day_tour');
+  IF NOT public.check_availability(v_unit, v_d + 12, v_d + 13, 'day_tour') THEN
+    RAISE EXCEPTION 'FAILED: back-to-back day tour refused';
+  END IF;
   IF public.check_availability(v_unit, v_d + 9, v_d + 10) THEN
     RAISE EXCEPTION 'FAILED: overnight offered ending on a day tour date';
   END IF;

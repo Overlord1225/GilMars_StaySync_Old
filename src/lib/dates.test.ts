@@ -107,6 +107,11 @@ describe("rangeUnavailable", () => {
     expect(taken("2026-12-21", "2026-12-22", "overnight")).toBe(false);
   });
 
+  it("allows back-to-back day tours", () => {
+    expect(taken("2026-12-21", "2026-12-22", "day_tour")).toBe(false);
+    expect(taken("2026-12-19", "2026-12-20", "day_tour")).toBe(false);
+  });
+
   it("ignores blocks for the turnover rule but not for overlap", () => {
     expect(taken("2026-12-26", "2026-12-27", "day_tour")).toBe(false);
     expect(taken("2026-12-25", "2026-12-26", "day_tour")).toBe(true);

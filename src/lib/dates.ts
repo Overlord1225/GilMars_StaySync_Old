@@ -126,7 +126,9 @@ export function rangeUnavailable(
   return ranges.some(
     (range) =>
       isOverlapping(checkIn, checkOut, range.check_in, range.check_out) ||
+      // A day tour has no overnight check-out, so two never turn over.
       (range.source !== "block" &&
+        !(stayType === "day_tour" && range.stay_type === "day_tour") &&
         (stayType === "day_tour"
           ? checkIn === range.check_out
           : range.stay_type === "day_tour" && checkOut === range.check_in)),

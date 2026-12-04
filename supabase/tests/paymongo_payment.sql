@@ -71,6 +71,16 @@ BEGIN
      OR (SELECT status FROM public.reservations WHERE id = c) <> 'cancelled' THEN
     RAISE EXCEPTION 'FAILED: cancelled request revived';
   END IF;
+  IF (SELECT paid_at FROM public.reservations WHERE id = c) IS NULL THEN
+    RAISE EXCEPTION 'FAILED: late payment not recorded on the request';
+  END IF;
+  PERFORM pg_temp.act_as(v_admin);
+  BEGIN
+    PERFORM public.record_deposit(b, 'GCash', '1234567890123', NULL);
+    RAISE EXCEPTION 'FAILED: online payment overwritten';
+  EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+  END;
+  PERFORM pg_temp.act_as(NULL);
 
   -- Without the RPC, nobody unsigned can confirm.
   BEGIN

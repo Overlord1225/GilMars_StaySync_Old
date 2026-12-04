@@ -40,6 +40,11 @@ Deno.serve(async (request) => {
     p_method: paid.method,
     p_paid_at: paid.paidAt,
   });
+  // Retrying cannot fix an unknown session or a wrong amount.
+  if (error?.code === "P0002" || error?.code === "22023") {
+    console.error("Payment needs a manual check", error.code, paid.sessionId);
+    return new Response("not recorded");
+  }
   if (error) {
     // A non-2xx answer makes PayMongo retry.
     console.error("record_checkout_payment failed", error.code);

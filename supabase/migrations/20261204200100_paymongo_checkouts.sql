@@ -3,7 +3,7 @@
 
 CREATE TABLE public.payment_checkouts (
   session_id text PRIMARY KEY,
-  reservation_id uuid NOT NULL REFERENCES public.reservations (id) ON DELETE CASCADE,
+  reservation_id uuid NOT NULL REFERENCES public.reservations (id) ON DELETE RESTRICT,
   amount_centavos integer NOT NULL CHECK (amount_centavos > 0),
   created_at timestamptz NOT NULL DEFAULT now(),
   payment_id text UNIQUE,
@@ -136,6 +136,14 @@ BEGIN
       WHERE id = v_reservation.id;
     END;
     PERFORM set_config('app.paymongo_confirm', '', true);
+  ELSIF v_reservation.status IN ('cancelled'::public.reservation_status, 'rejected'::public.reservation_status)
+        AND v_reservation.paid_at IS NULL THEN
+    -- Closed before the money arrived: record it so the guest sees it too.
+    UPDATE public.reservations
+    SET payment_method = p_method,
+        payment_reference = p_payment_id,
+        paid_at = COALESCE(p_paid_at, now())
+    WHERE id = v_reservation.id;
   END IF;
 
   UPDATE public.payment_checkouts
@@ -152,3 +160,92 @@ REVOKE ALL ON FUNCTION public.record_checkout_payment(text, text, integer, text,
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.record_checkout_payment(text, text, integer, text, timestamptz)
   TO service_role;
+
+CREATE OR REPLACE FUNCTION public.expire_stale_requests()
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  v_hours integer;
+  v_count integer;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Admin access is required to expire requests' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT pending_expiry_hours INTO v_hours FROM public.booking_rules WHERE id = true;
+  IF v_hours IS NULL THEN
+    RETURN 0;
+  END IF;
+
+  UPDATE public.reservations
+  SET status = 'cancelled'::public.reservation_status,
+      notes = CONCAT_WS(
+        E'\n', notes,
+        'Expired automatically: no payment reference within ' || v_hours || ' hours.'
+      )
+  WHERE status = 'pending'::public.reservation_status
+    AND source = 'staysync'::public.reservation_source
+    AND paid_at IS NULL
+    AND NULLIF(BTRIM(payment_reference), '') IS NULL
+    AND created_at < now() - make_interval(hours => v_hours)
+    -- Someone may be on the payment page right now.
+    AND NOT EXISTS (
+      SELECT 1 FROM public.payment_checkouts AS c
+      WHERE c.reservation_id = reservations.id
+        AND c.created_at > now() - interval '1 hour'
+    );
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN v_count;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.record_deposit(
+  p_reservation_id uuid,
+  p_method text,
+  p_reference text,
+  p_amount numeric DEFAULT NULL,
+  p_paid_at timestamptz DEFAULT now()
+)
+RETURNS public.reservations
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  v_reservation public.reservations%ROWTYPE;
+BEGIN
+  IF NOT public.is_staff() THEN
+    RAISE EXCEPTION 'Staff access is required to record a deposit' USING ERRCODE = '42501';
+  END IF;
+  IF p_method NOT IN ('GCash', 'Bank transfer') THEN
+    RAISE EXCEPTION 'Payment method must be GCash or Bank transfer' USING ERRCODE = '22023';
+  END IF;
+  IF NULLIF(BTRIM(p_reference), '') IS NULL THEN
+    RAISE EXCEPTION 'A payment reference is required' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_reservation FROM public.reservations
+  WHERE id = p_reservation_id FOR UPDATE;
+  IF NOT FOUND OR v_reservation.status <> 'pending'::public.reservation_status
+     OR v_reservation.source <> 'staysync'::public.reservation_source THEN
+    RAISE EXCEPTION 'Only pending StaySync requests can have a deposit recorded' USING ERRCODE = '55000';
+  END IF;
+  IF v_reservation.payment_reference LIKE 'pay\_%' AND v_reservation.paid_at IS NOT NULL THEN
+    RAISE EXCEPTION 'This request already has an online payment' USING ERRCODE = '55000';
+  END IF;
+  IF p_amount IS NOT NULL AND p_amount <> v_reservation.deposit_amount THEN
+    RAISE EXCEPTION 'The payment amount must match the configured deposit' USING ERRCODE = '23514';
+  END IF;
+
+  UPDATE public.reservations
+  SET payment_method = p_method,
+      payment_reference = BTRIM(p_reference),
+      paid_at = COALESCE(p_paid_at, now())
+  WHERE id = p_reservation_id
+  RETURNING * INTO v_reservation;
+  RETURN v_reservation;
+END;
+$function$;

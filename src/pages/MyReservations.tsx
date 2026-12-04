@@ -34,10 +34,12 @@ import {
 import type { Reservation, Unit } from "../lib/types";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 
-function nextStep(status: Reservation["status"]): string {
-  switch (status) {
+function nextStep(row: Reservation): string {
+  switch (row.status) {
     case "pending":
-      return "Pay the down payment to confirm your booking.";
+      return row.paid_at
+        ? "GilMars is reviewing your payment."
+        : "Pay the down payment to confirm your booking.";
     case "confirmed":
       return "Confirmed. Staff will share arrival details.";
     case "rejected":
@@ -222,6 +224,8 @@ export default function MyReservations() {
                     : undefined
                 }
                 expiryHours={expiryHours}
+                // Just back from PayMongo: do not invite a second payment.
+                awaitingPayment={row.id === returnedId}
                 onCancel={() => setCancelTarget(row)}
               />
             ))}
@@ -241,7 +245,7 @@ export default function MyReservations() {
           </Link>
         }
       />
-      {returnedRow && !returnedRow.paid_at && (
+      {returnedRow?.status === "pending" && !returnedRow.paid_at && (
         <p
           role="status"
           className="rounded-control border border-rule bg-brand-light p-3 text-sm text-brand-dark"
@@ -311,6 +315,7 @@ function ReservationItem({
   unit,
   stayInfo,
   expiryHours,
+  awaitingPayment,
   onCancel,
 }: {
   row: Reservation;
@@ -318,12 +323,13 @@ function ReservationItem({
   unit?: Unit;
   stayInfo?: string;
   expiryHours?: number;
+  awaitingPayment: boolean;
   onCancel: () => void;
 }) {
   const nights = nightsBetween(row.check_in, row.check_out);
   const payment = paymentLine(row, expiryHours);
   const step = bookingStep(row);
-  const canPay = row.status === "pending" && !row.paid_at;
+  const canPay = row.status === "pending" && !row.paid_at && !awaitingPayment;
   const itemRef = useRef<HTMLLIElement>(null);
 
   function printConfirmation() {
@@ -429,7 +435,7 @@ function ReservationItem({
             )}
           </p>
         )}
-        <p className="text-sm text-ink-muted">{nextStep(row.status)}</p>
+        <p className="text-sm text-ink-muted">{nextStep(row)}</p>
         {stayInfo && (
           <div className="rounded-control border border-rule p-3 text-sm">
             <h4 className="font-medium text-brand-dark">Arrival details</h4>
