@@ -10,7 +10,6 @@ import type {
   Profile,
   DeletionRequest,
   GuestPreferences,
-  ReplyTemplate,
   Reservation,
   ReservationStaffNote,
   Unit,
@@ -355,16 +354,14 @@ export async function updateReservationStatus(
   if (error) throw error;
 }
 
-/** Hidden ("deleted") rows are left out unless asked for. */
-export async function getAllInquiries(
-  options: { includeDeleted?: boolean } = {},
-): Promise<Inquiry[]> {
+/** Hidden ("deleted") rows are left out. */
+export async function getAllInquiries(): Promise<Inquiry[]> {
   const { data, error } = await supabase
     .from("inquiries")
     .select("*")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return options.includeDeleted ? data : data.filter((row) => !row.deleted_at);
+  return data.filter((row) => !row.deleted_at);
 }
 
 export async function hideInquiry(id: string): Promise<void> {
@@ -584,33 +581,6 @@ export async function clearDeletionRequest(guestId: string): Promise<void> {
     .from("account_deletion_requests")
     .delete()
     .eq("guest_id", guestId);
-  if (error) throw error;
-}
-
-export async function getReplyTemplates(): Promise<ReplyTemplate[]> {
-  const { data, error } = await supabase
-    .from("reply_templates")
-    .select("*")
-    .order("title");
-  if (error) throw error;
-  return data;
-}
-
-export async function addReplyTemplate(
-  title: string,
-  body: string,
-): Promise<void> {
-  const { error } = await supabase
-    .from("reply_templates")
-    .insert({ title, body });
-  if (error) throw error;
-}
-
-export async function deleteReplyTemplate(id: string): Promise<void> {
-  const { error } = await supabase
-    .from("reply_templates")
-    .delete()
-    .eq("id", id);
   if (error) throw error;
 }
 

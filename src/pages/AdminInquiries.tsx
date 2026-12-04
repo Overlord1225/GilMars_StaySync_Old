@@ -5,7 +5,6 @@ import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -14,13 +13,10 @@ import { useToast } from "@/components/ui/useToast";
 import { useAuth } from "@/features/auth/useAuth";
 import {
   addInquiryReply,
-  addReplyTemplate,
-  deleteReplyTemplate,
   getAllInquiries,
   hideInquiry,
   getAllProfiles,
   getInquiryReplies,
-  getReplyTemplates,
   updateInquiry,
 } from "@/lib/db";
 import { buildCsv, downloadCsv } from "@/lib/csv";
@@ -32,7 +28,6 @@ import type {
   InquiryReply,
   InquiryStatus,
   Profile,
-  ReplyTemplate,
 } from "@/lib/types";
 
 const categories: InquiryCategory[] = [
@@ -55,30 +50,20 @@ export default function AdminInquiries() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [templateBusy, setTemplateBusy] = useState<string | null>(null);
-  const [templateToDelete, setTemplateToDelete] = useState<{
-    id: string;
-    title: string;
-  } | null>(null);
   const [reload, setReload] = useState(0);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [deleteAllOpen, setDeleteAllOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Inquiry | null>(null);
-  const [templates, setTemplates] = useState<ReplyTemplate[]>([]);
-  const [newTitle, setNewTitle] = useState("");
-  const [newBody, setNewBody] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
   const pinnedId = searchParams.get("id");
 
   const load = useCallback(async () => {
     try {
-      const [inquiries, guests, replyRows, templateRows] = await Promise.all([
+      const [inquiries, guests, replyRows] = await Promise.all([
         getAllInquiries(),
         getAllProfiles(),
         getInquiryReplies(),
-        // Templates are optional: the inbox still works without them.
-        getReplyTemplates().catch(() => []),
       ]);
-      setTemplates(templateRows);
       setReplies(replyRows);
       setError("");
       setRows(inquiries);
@@ -163,6 +148,24 @@ export default function AdminInquiries() {
     }
   }
 
+  async function removeAll() {
+    setBusyId("bulk");
+    try {
+      await Promise.all(rows.map((row) => hideInquiry(row.id)));
+      showToast(`${rows.length} inquiries deleted.`, "success");
+      setRows([]);
+    } catch {
+      showToast(
+        "Some inquiries could not be deleted. Reload and check.",
+        "error",
+      );
+      setReload((value) => value + 1);
+    } finally {
+      setBusyId(null);
+      setDeleteAllOpen(false);
+    }
+  }
+
   const unresolved = filtered.filter((row) => row.status !== "resolved");
 
   async function resolveShown() {
@@ -210,38 +213,6 @@ export default function AdminInquiries() {
         ]),
       ),
     );
-  }
-
-  async function saveTemplate(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!newTitle.trim() || !newBody.trim() || templateBusy) return;
-    setTemplateBusy("new");
-    try {
-      await addReplyTemplate(newTitle.trim(), newBody.trim());
-      setNewTitle("");
-      setNewBody("");
-      setTemplates(await getReplyTemplates());
-      showToast("Template saved.", "success");
-    } catch {
-      showToast("The template could not be saved.", "error");
-    } finally {
-      setTemplateBusy(null);
-    }
-  }
-
-  async function removeTemplate(id: string) {
-    if (templateBusy) return;
-    setTemplateBusy(id);
-    try {
-      await deleteReplyTemplate(id);
-      setTemplates((current) => current.filter((item) => item.id !== id));
-      setTemplateToDelete(null);
-      showToast("Template deleted.", "success");
-    } catch {
-      showToast("The template could not be deleted.", "error");
-    } finally {
-      setTemplateBusy(null);
-    }
   }
 
   async function sendReply(row: Inquiry) {
@@ -303,6 +274,13 @@ export default function AdminInquiries() {
             >
               Resolve shown ({unresolved.length})
             </Button>
+            <Button
+              variant="danger"
+              disabled={rows.length === 0 || busyId === "bulk"}
+              onClick={() => setDeleteAllOpen(true)}
+            >
+              Delete all ({rows.length})
+            </Button>
           </>
         }
       />
@@ -334,66 +312,6 @@ export default function AdminInquiries() {
           ))}
         </Select>
       </div>
-      <details className="rounded-card border border-rule bg-surface p-4">
-        <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">
-          Reply templates ({templates.length})
-        </summary>
-        <ul className="my-3 space-y-2 text-sm">
-          {templates.map((template) => (
-            <li
-              key={template.id}
-              className="flex flex-wrap items-center justify-between gap-2"
-            >
-              <span>
-                <span className="font-medium text-ink">{template.title}</span>
-                <span className="block text-ink-muted">{template.body}</span>
-              </span>
-              <Button
-                variant="outline"
-                loading={templateBusy === template.id}
-                disabled={Boolean(templateBusy)}
-                onClick={() =>
-                  setTemplateToDelete({
-                    id: template.id,
-                    title: template.title,
-                  })
-                }
-              >
-                Delete
-              </Button>
-            </li>
-          ))}
-        </ul>
-        <form
-          onSubmit={(event) => void saveTemplate(event)}
-          className="space-y-3"
-        >
-          <Input
-            id="template-title"
-            label="Template name"
-            maxLength={80}
-            value={newTitle}
-            onChange={(event) => setNewTitle(event.target.value)}
-          />
-          <Textarea
-            id="template-body"
-            label="Template text"
-            maxLength={2000}
-            value={newBody}
-            onChange={(event) => setNewBody(event.target.value)}
-          />
-          <Button
-            type="submit"
-            variant="outline"
-            loading={templateBusy === "new"}
-            disabled={
-              !newTitle.trim() || !newBody.trim() || Boolean(templateBusy)
-            }
-          >
-            Save template
-          </Button>
-        </form>
-      </details>
       {pinnedId && (
         <p className="mb-4 text-sm text-ink-muted">
           Showing one inquiry.{" "}
@@ -504,27 +422,6 @@ export default function AdminInquiries() {
                     void sendReply(row);
                   }}
                 >
-                  {templates.length > 0 && (
-                    <Select
-                      id={`template-${row.id}`}
-                      label="Use a template"
-                      value=""
-                      onChange={(event) => {
-                        const template = templates.find(
-                          (item) => item.id === event.target.value,
-                        );
-                        if (template)
-                          setDrafts({ ...drafts, [row.id]: template.body });
-                      }}
-                    >
-                      <option value="">Choose a template…</option>
-                      {templates.map((template) => (
-                        <option key={template.id} value={template.id}>
-                          {template.title}
-                        </option>
-                      ))}
-                    </Select>
-                  )}
                   <Textarea
                     id={`reply-${row.id}`}
                     label="Reply to guest"
@@ -588,18 +485,14 @@ export default function AdminInquiries() {
         cancelLabel="Cancel"
       />
       <ConfirmDialog
-        open={Boolean(templateToDelete)}
-        onClose={() => setTemplateToDelete(null)}
-        onConfirm={() => {
-          if (templateToDelete) void removeTemplate(templateToDelete.id);
-        }}
-        loading={
-          Boolean(templateToDelete) && templateBusy === templateToDelete?.id
-        }
-        title={`Delete "${templateToDelete?.title ?? ""}"?`}
-        consequence="This reply template is removed for all staff."
-        confirmLabel="Delete template"
-        cancelLabel="Keep it"
+        open={deleteAllOpen}
+        onClose={() => setDeleteAllOpen(false)}
+        onConfirm={() => void removeAll()}
+        loading={busyId === "bulk"}
+        title="Delete all inquiries?"
+        consequence={`All ${rows.length} inquiries, including any hidden by the filters, disappear for you and the guests. This cannot be undone here.`}
+        confirmLabel="Delete all"
+        cancelLabel="Keep them"
       />
     </section>
   );

@@ -29,7 +29,6 @@ const setupGroup: NavGroup = {
     ["Units", "/admin/units"],
     ["Booking rules", "/admin/booking-rules"],
     ["Keywords", "/admin/keywords"],
-    ["Accuracy test", "/admin/accuracy"],
   ],
 };
 
