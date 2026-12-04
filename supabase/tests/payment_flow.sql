@@ -24,7 +24,7 @@ DECLARE
   v_row public.reservations%ROWTYPE;
 BEGIN
   SELECT id INTO v_guest FROM public.profiles WHERE role = 'guest' AND is_active ORDER BY created_at LIMIT 1;
-  SELECT id INTO v_admin FROM public.profiles WHERE role = 'admin' AND is_active LIMIT 1;
+  SELECT id INTO v_admin FROM public.profiles WHERE role IN ('admin', 'super_admin') AND is_active LIMIT 1;
   SELECT id INTO v_unit FROM public.units WHERE is_active ORDER BY name LIMIT 1;
   SELECT * INTO v_rules FROM public.booking_rules WHERE id = true;
   IF v_guest IS NULL OR v_admin IS NULL OR v_unit IS NULL THEN
