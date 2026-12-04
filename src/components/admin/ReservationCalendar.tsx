@@ -1,0 +1,199 @@
+import { useState } from "react";
+import { DateRangePicker } from "@/components/public/DateRangePicker";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { Textarea } from "@/components/ui/Textarea";
+import { useToast } from "@/components/ui/useToast";
+import { staffDayInfo } from "@/lib/calendar";
+import { todayManila } from "@/lib/dates";
+import { addAirbnbReservation, addDateBlock } from "@/lib/db";
+import { friendlyReservationError } from "@/lib/reservationErrors";
+import type { Reservation, Unit } from "@/lib/types";
+
+type Props = {
+  units: Unit[];
+  rows: Reservation[];
+  unitId: string;
+  initialCheckIn: string;
+  onUnitChange: (unitId: string) => void;
+  nameOf: (row: Reservation) => string;
+  onInspect: (reservationId: string) => void;
+  onCreated: (id: string, message: string) => void;
+};
+
+const emptyForm = { reason: "", guestName: "", guests: "1", notes: "" };
+
+export function ReservationCalendar({
+  units,
+  rows,
+  unitId,
+  initialCheckIn,
+  onUnitChange,
+  nameOf,
+  onInspect,
+  onCreated,
+}: Props) {
+  const { showToast } = useToast();
+  // A pick belongs to one room, so changing room drops it.
+  const [pick, setPick] = useState({
+    unitId: "",
+    checkIn: initialCheckIn,
+    checkOut: "",
+  });
+  const own = !pick.unitId || pick.unitId === unitId;
+  const checkIn = own ? pick.checkIn : "";
+  const checkOut = own ? pick.checkOut : "";
+  const [mode, setMode] = useState<"block" | "airbnb">("block");
+  const [form, setForm] = useState(emptyForm);
+  const [busy, setBusy] = useState(false);
+  const unit = units.find((item) => item.id === unitId);
+
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (mode === "block" ? !form.reason.trim() : !form.guestName.trim()) return;
+    setBusy(true);
+    try {
+      const id =
+        mode === "block"
+          ? await addDateBlock({
+              unitId,
+              reason: form.reason.trim(),
+              start: checkIn,
+              end: checkOut,
+            })
+          : await addAirbnbReservation({
+              unitId,
+              guestName: form.guestName.trim(),
+              checkIn,
+              checkOut,
+              guests: Number(form.guests),
+              notes: form.notes.trim() || null,
+            });
+      setForm(emptyForm);
+      setPick({ unitId, checkIn: "", checkOut: "" });
+      onCreated(
+        id,
+        mode === "block" ? "Dates blocked." : "Airbnb booking added.",
+      );
+    } catch (cause) {
+      showToast(friendlyReservationError(cause), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card as="section" aria-label="Room calendar">
+      <div className="space-y-4">
+        <div className="max-w-sm">
+          <Select
+            id="calendar-unit"
+            label="Room calendar"
+            value={unitId}
+            onChange={(event) => onUnitChange(event.target.value)}
+          >
+            {units.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <DateRangePicker
+          key={unitId}
+          checkIn={checkIn}
+          checkOut={checkOut}
+          minDate={todayManila()}
+          minAdvanceDays={0}
+          blockedRanges={rows.filter(
+            (row) => row.unit_id === unitId && row.status === "confirmed",
+          )}
+          dayInfo={staffDayInfo(rows, unitId, nameOf)}
+          onInspect={onInspect}
+          onChange={(start, end) =>
+            setPick({ unitId, checkIn: start, checkOut: end })
+          }
+        />
+        {checkIn && checkOut && (
+          <form
+            onSubmit={(event) => void save(event)}
+            className="grid gap-4 border-t border-rule pt-4 sm:grid-cols-2"
+          >
+            <div
+              role="group"
+              aria-label="What to do with these dates"
+              className="flex flex-wrap gap-2 sm:col-span-2"
+            >
+              {(
+                [
+                  ["block", "Block dates"],
+                  ["airbnb", "Add Airbnb booking"],
+                ] as const
+              ).map(([value, label]) => (
+                <Button
+                  key={value}
+                  type="button"
+                  variant={mode === value ? "primary" : "outline"}
+                  aria-pressed={mode === value}
+                  onClick={() => setMode(value)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+            {mode === "block" ? (
+              <Input
+                id="block-reason"
+                label="Reason (maintenance, owner stay)"
+                required
+                value={form.reason}
+                onChange={(event) =>
+                  setForm({ ...form, reason: event.target.value })
+                }
+              />
+            ) : (
+              <>
+                <Input
+                  id="manual-name"
+                  label="Guest name"
+                  required
+                  value={form.guestName}
+                  onChange={(event) =>
+                    setForm({ ...form, guestName: event.target.value })
+                  }
+                />
+                <Input
+                  id="manual-guests"
+                  label="Guests"
+                  type="number"
+                  min="1"
+                  max={unit?.capacity}
+                  required
+                  value={form.guests}
+                  onChange={(event) =>
+                    setForm({ ...form, guests: event.target.value })
+                  }
+                />
+                <Textarea
+                  id="manual-notes"
+                  label="Notes"
+                  value={form.notes}
+                  onChange={(event) =>
+                    setForm({ ...form, notes: event.target.value })
+                  }
+                />
+              </>
+            )}
+            <div className="sm:col-span-2">
+              <Button type="submit" loading={busy}>
+                {mode === "block" ? "Save block" : "Save Airbnb booking"}
+              </Button>
+            </div>
+          </form>
+        )}
+      </div>
+    </Card>
+  );
+}

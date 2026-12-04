@@ -5,6 +5,7 @@ import {
   nightsBetween,
   todayManila,
 } from "../../lib/dates";
+import type { DayInfo } from "../../lib/calendar";
 import { formatStayDate } from "../../lib/format";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -20,8 +21,10 @@ type Props = {
   maxNights?: number;
   blockedRanges?: Range[];
   onChange?: (checkIn: string, checkOut: string) => void;
-  /** View mode for staff: nothing is selected, booked dates report a click. */
-  onInspect?: (day: string) => void;
+  /** Staff calendars only: it carries guest names. Never pass it on guest pages. */
+  dayInfo?: Map<string, DayInfo>;
+  /** A booked or blocked date was clicked; receives the reservation id. */
+  onInspect?: (reservationId: string) => void;
 };
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -49,6 +52,7 @@ export function DateRangePicker({
   maxNights,
   blockedRanges = [],
   onChange,
+  dayInfo,
   onInspect,
 }: Props) {
   const id = useId();
@@ -74,9 +78,18 @@ export function DateRangePicker({
       ? maxNights !== undefined && day > addDays(checkIn, maxNights)
       : maxDate !== undefined && day > maxDate;
 
+  const staff = Boolean(dayInfo);
+  // A taken date opens its stay, unless it can end the range being chosen.
+  const inspectable = (day: string) => {
+    const info = dayInfo?.get(day);
+    if (!info || info.kind === "pending") return undefined;
+    return selectingCheckout && day > checkIn ? undefined : info;
+  };
+
   function chooseDate(day: string) {
-    if (onInspect) {
-      if (isBooked(day)) onInspect(day);
+    const taken = inspectable(day);
+    if (taken) {
+      onInspect?.(taken.id);
       return;
     }
     if (day < minDate || tooFar(day) || (isBooked(day) && !selectingCheckout))
@@ -117,7 +130,10 @@ export function DateRangePicker({
       const direction = shifts[event.key] ?? 0;
       let next = addDays(day, direction);
       for (let attempts = 0; attempts < 730; attempts += 1) {
-        if (onInspect) break;
+        if (staff) {
+          if (next < minDate) next = minDate;
+          break;
+        }
         if (next < minDate) {
           next = minDate;
           break;
@@ -183,20 +199,24 @@ export function DateRangePicker({
               selectingCheckout &&
               day > checkIn &&
               isRangeBlocked(checkIn, day);
-            const disabled =
-              onInspect && bookedRangeDay
-                ? false
-                : day < minDate ||
-                  tooFar(day) ||
-                  (bookedRangeDay && !selectingCheckout && !endDay) ||
-                  blockedByRange;
-            const label = endDay
+            const info = dayInfo?.get(day);
+            const pendingDay = info?.kind === "pending";
+            const disabled = inspectable(day)
+              ? false
+              : day < minDate ||
+                tooFar(day) ||
+                (bookedRangeDay && !selectingCheckout && !endDay) ||
+                blockedByRange;
+            const baseLabel = endDay
               ? `${formatStayDate(day)}, check-out, exclusive`
               : blockedByRange
                 ? `${formatStayDate(day)}, unavailable because the date range overlaps booked nights`
                 : booked
                   ? `${formatStayDate(day)}, booked`
                   : `${formatStayDate(day)}${startDay ? ", check-in" : ""}${inRange ? ", in selected stay" : ""}${disabled && day < minDate ? ", advance booking required" : ""}${tooFar(day) ? ", beyond the booking limit" : ""}`;
+            const label = info
+              ? `${formatStayDate(day)}, ${info.full}${startDay ? ", check-in" : ""}${endDay ? ", check-out" : ""}`
+              : baseLabel;
             // Days from the neighbouring month stay as empty grid cells: the
             // same date also renders in that month's own grid, and a second
             // button would duplicate its id.
@@ -209,13 +229,22 @@ export function DateRangePicker({
                   tabIndex={activeDate === day ? 0 : -1}
                   disabled={disabled}
                   aria-label={label}
+                  title={info ? label : undefined}
                   aria-pressed={startDay || endDay || undefined}
                   onClick={() => chooseDate(day)}
                   onFocus={() => setActiveDate(day)}
                   onKeyDown={(event) => handleDayKeyDown(event, day)}
-                  className={`relative flex min-h-11 w-full flex-col items-center justify-center rounded-control border text-xs tabular-nums transition-colors duration-ui ease-ui focus-visible:z-sticky motion-reduce:transition-none ${startDay || endDay ? "border-brand bg-brand text-on-fill" : inRange ? "border-brand/15 bg-brand-light text-brand-dark" : booked || blockedByRange ? "border-warning-300 bg-warning-50 font-semibold text-warning-900 before:absolute before:inset-x-1 before:top-1/2 before:border-t before:border-dashed before:border-warning-700" : "border-transparent text-ink hover:border-mango hover:bg-mango-light"} disabled:cursor-not-allowed disabled:opacity-45`}
+                  className={`relative flex min-h-11 w-full flex-col items-center justify-center rounded-control border text-xs tabular-nums transition-colors duration-ui ease-ui focus-visible:z-sticky motion-reduce:transition-none ${startDay || endDay ? "border-brand bg-brand text-on-fill" : inRange ? "border-brand/15 bg-brand-light text-brand-dark" : pendingDay ? "border-dashed border-warning-700 text-ink hover:bg-mango-light" : booked || blockedByRange ? "border-warning-300 bg-warning-50 font-semibold text-warning-900 before:absolute before:inset-x-1 before:top-1/2 before:border-t before:border-dashed before:border-warning-700" : "border-transparent text-ink hover:border-mango hover:bg-mango-light"} disabled:cursor-not-allowed disabled:opacity-45`}
                 >
                   {new Date(`${day}T00:00:00Z`).getUTCDate()}
+                  {info && !startDay && !endDay && (
+                    <span
+                      aria-hidden="true"
+                      className="relative w-full truncate bg-inherit text-2xs leading-none"
+                    >
+                      {info.short}
+                    </span>
+                  )}
                   {(startDay || endDay) && (
                     <span
                       aria-hidden="true"
@@ -258,8 +287,8 @@ export function DateRangePicker({
     <section aria-label="Choose stay dates" className="@container space-y-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-semibold text-ink">
-          {onInspect
-            ? "What guests see. Select a booked date for details."
+          {staff
+            ? "Pick dates to block or add, or a booked date to open it"
             : "Select your dates"}
         </p>
         <div className="flex gap-1">
@@ -302,17 +331,17 @@ export function DateRangePicker({
             aria-hidden="true"
             className="relative size-4 rounded border border-warning-300 bg-warning-50 before:absolute before:left-0.5 before:right-0.5 before:top-1/2 before:border-t before:border-dashed before:border-warning-700"
           />
-          Booked or blocked date
+          {staff ? "Booked or blocked" : "Booked or blocked date"}
         </span>
         <span className="inline-flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="size-4 rounded border border-rule-strong bg-paper"
+            className={`size-4 rounded border ${staff ? "border-dashed border-warning-700" : "border-rule-strong bg-paper"}`}
           />
-          Too soon to book
+          {staff ? "Pending request" : "Too soon to book"}
         </span>
       </div>
-      <p className="text-xs leading-5 text-ink-muted">
+      <p hidden={staff} className="text-xs leading-5 text-ink-muted">
         Book at least {minAdvanceDays} {minAdvanceDays === 1 ? "day" : "days"}{" "}
         ahead
         {minDate ? ` (earliest: ${formatStayDate(minDate)})` : ""}. Check-out
@@ -323,7 +352,6 @@ export function DateRangePicker({
       </p>
       <p
         aria-live="polite"
-        hidden={Boolean(onInspect)}
         className="min-h-5 text-sm font-medium text-brand-dark"
       >
         {nightCount > 0

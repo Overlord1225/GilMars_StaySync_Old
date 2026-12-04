@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -11,11 +11,11 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Pagination } from "@/components/ui/Pagination";
 import { sourceLabel } from "@/lib/calendar";
+import { friendlyReservationError } from "@/lib/reservationErrors";
+import { ReservationCalendar } from "@/components/admin/ReservationCalendar";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/useToast";
 import {
-  addAirbnbReservation,
-  addDateBlock,
   addReservationStaffNote,
   expireStaleRequests,
   confirmReservation,
@@ -29,7 +29,6 @@ import {
   updateReservationStatus,
 } from "@/lib/db";
 import { useReservationsRealtime } from "@/hooks/useRealtime";
-import { buildCsv } from "@/lib/csv";
 import { formatCurrency, formatStayDate, formatTimestamp } from "@/lib/format";
 import { nightsBetween, todayManila } from "@/lib/dates";
 import { isDayTour, stayRate, stayTotal } from "@/lib/pricing";
@@ -53,23 +52,6 @@ const STATUS_OPTIONS: string[] = [
 function urlDate(params: URLSearchParams, key: string) {
   const value = params.get(key) ?? "";
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
-}
-
-function friendlyReservationError(error: unknown): string {
-  const detail =
-    typeof error === "object" && error !== null
-      ? (error as { code?: unknown; message?: unknown })
-      : {};
-  if (
-    detail.code === "23P01" ||
-    String(detail.message ?? "").includes("overlap")
-  )
-    return "These dates were just taken by another confirmed booking.";
-  if (String(detail.message ?? "").includes("in the past"))
-    return "The new check-in can’t be in the past.";
-  if (String(detail.message ?? "").includes("Paid date"))
-    return "Record the down payment and reference before confirming this StaySync request.";
-  return "The reservation could not be updated. Check the details and try again.";
 }
 
 // Under md each row becomes a stacked card: cells show their heading as a label.
@@ -109,9 +91,6 @@ export default function AdminReservations() {
   const [page, setPage] = useState(() =>
     Math.max(1, Math.floor(Number(searchParams.get("page"))) || 1),
   );
-  const [manualOpen, setManualOpen] = useState(
-    () => searchParams.get("add") === "airbnb",
-  );
   const [rejectTarget, setRejectTarget] = useState<Reservation | null>(null);
   const [rejectNote, setRejectNote] = useState("");
   const [rescheduleTarget, setRescheduleTarget] = useState<Reservation | null>(
@@ -123,8 +102,8 @@ export default function AdminReservations() {
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
-        // One-time prefill from the calendar; already read into state above.
-        for (const key of ["add", "unitId", "start"]) next.delete(key);
+        // Old calendar links. unitId and start are read by the calendar section.
+        next.delete("add");
         const filters = {
           status,
           unit: unitFilter,
@@ -150,22 +129,8 @@ export default function AdminReservations() {
     page,
     setSearchParams,
   ]);
-  const [manual, setManual] = useState({
-    unitId: searchParams.get("unitId") ?? "",
-    guestName: "",
-    checkIn: urlDate(searchParams, "start"),
-    checkOut: "",
-    guests: "1",
-    notes: "",
-  });
   const [staffNotes, setStaffNotes] = useState<ReservationStaffNote[]>([]);
   const [noteDraft, setNoteDraft] = useState<Record<string, string>>({});
-  const [block, setBlock] = useState({
-    unitId: searchParams.get("unitId") ?? "",
-    reason: "",
-    start: urlDate(searchParams, "start"),
-    end: "",
-  });
   const [payment, setPayment] = useState<
     Record<string, { method: "GCash" | "Bank transfer"; reference: string }>
   >({});
@@ -191,10 +156,6 @@ export default function AdminReservations() {
       setStaffNotes(noteRows);
       setUnits(unitRows);
       setProfiles(profileRows);
-      setManual((value) => ({
-        ...value,
-        unitId: value.unitId || unitRows[0]?.id || "",
-      }));
     } catch {
       setError(
         "We could not load reservation records. Check your connection and try again.",
@@ -280,41 +241,35 @@ export default function AdminReservations() {
     return () => window.removeEventListener("keydown", onKey);
   }, [pageIds, selectedId]);
 
-  function exportCsv() {
-    const csv = buildCsv(
-      [
-        "Guest",
-        "Source",
-        "Stay",
-        "Check-in",
-        "Check-out",
-        "Guests",
-        "Status",
-        "Down payment",
-        "Payment method",
-        "Payment reference",
-      ],
-      filtered.map((row) => [
-        row.guest_id
-          ? (guestNames.get(row.guest_id) ?? "Guest")
-          : (row.manual_guest_name ?? "Airbnb guest"),
-        sourceLabel(row.source),
-        unitNames.get(row.unit_id) ?? "",
-        row.check_in,
-        row.check_out,
-        row.num_guests,
-        row.status,
-        row.source !== "staysync" ? "" : row.paid_at ? "Verified" : "Pending",
-        row.payment_method,
-        row.payment_reference,
-      ]),
+  const guestName = (row: Reservation) =>
+    row.guest_id
+      ? (guestNames.get(row.guest_id) ?? "Guest")
+      : (row.manual_guest_name ?? "Airbnb guest");
+
+  // ?unitId= comes from old calendar links.
+  const calendarUnitId =
+    unitFilter !== "all"
+      ? unitFilter
+      : (searchParams.get("unitId") ??
+        units.find((unit) => unit.is_active)?.id ??
+        "");
+
+  const listRef = useRef<HTMLDivElement>(null);
+  function showReservation(id: string) {
+    setStatus("all");
+    setSourceFilter("all");
+    setDateFrom("");
+    setDateTo("");
+    setPage(1);
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set("id", id);
+        return next;
+      },
+      { replace: true },
     );
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "reservations.csv";
-    link.click();
-    URL.revokeObjectURL(url);
+    listRef.current?.scrollIntoView({ behavior: "smooth" });
   }
 
   /** Undo for a just-created Airbnb booking or block: cancel it again. */
@@ -376,36 +331,6 @@ export default function AdminReservations() {
     );
   }
 
-  async function addManualBooking(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!manual.unitId || !manual.guestName.trim()) return;
-    setBusyId("manual");
-    try {
-      const createdId = await addAirbnbReservation({
-        unitId: manual.unitId,
-        guestName: manual.guestName.trim(),
-        checkIn: manual.checkIn,
-        checkOut: manual.checkOut,
-        guests: Number(manual.guests),
-        notes: manual.notes.trim() || null,
-      });
-      setManualOpen(false);
-      setManual((value) => ({
-        ...value,
-        guestName: "",
-        checkIn: "",
-        checkOut: "",
-        notes: "",
-      }));
-      showToast("Airbnb booking added.", "success", undoCreate(createdId));
-      setRefresh((value) => value + 1);
-    } catch (cause) {
-      showToast(friendlyReservationError(cause), "error");
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   async function saveNote(row: Reservation) {
     const note = noteDraft[row.id]?.trim();
     if (!note) return;
@@ -417,28 +342,6 @@ export default function AdminReservations() {
       setRefresh((value) => value + 1);
     } catch {
       showToast("We couldn’t save the note. Please try again.", "error");
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function saveBlock(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const unitId = block.unitId || units[0]?.id;
-    if (!unitId || !block.reason.trim()) return;
-    setBusyId("block");
-    try {
-      const createdId = await addDateBlock({
-        unitId,
-        reason: block.reason.trim(),
-        start: block.start,
-        end: block.end,
-      });
-      setBlock((value) => ({ ...value, reason: "", start: "", end: "" }));
-      showToast("Dates blocked.", "success", undoCreate(createdId));
-      setRefresh((value) => value + 1);
-    } catch (cause) {
-      showToast(friendlyReservationError(cause), "error");
     } finally {
       setBusyId(null);
     }
@@ -496,159 +399,25 @@ export default function AdminReservations() {
     <section className="space-y-6">
       <PageHeader
         title="Reservations"
-        description="Confirm requests, record down payments and add Airbnb bookings."
-        actions={
-          <>
-            <Button
-              variant="outline"
-              disabled={filtered.length === 0}
-              onClick={exportCsv}
-            >
-              Export CSV
-            </Button>
-            <Button
-              aria-expanded={manualOpen}
-              onClick={() => setManualOpen((value) => !value)}
-            >
-              {manualOpen ? "Close form" : "Add Airbnb booking"}
-            </Button>
-          </>
-        }
+        description="Confirm requests, record down payments and manage dates."
       />
-      <Card>
-        <h2 className="mb-4 text-2xl text-brand-dark">Block dates</h2>
-        <form
-          onSubmit={(event) => void saveBlock(event)}
-          className="grid gap-4 sm:grid-cols-2"
-        >
-          <Select
-            id="block-unit"
-            label="Stay"
-            value={block.unitId || units[0]?.id || ""}
-            onChange={(event) =>
-              setBlock({ ...block, unitId: event.target.value })
-            }
-          >
-            {units.map((unit) => (
-              <option value={unit.id} key={unit.id}>
-                {unit.name}
-              </option>
-            ))}
-          </Select>
-          <Input
-            id="block-reason"
-            label="Reason (maintenance, owner stay)"
-            required
-            value={block.reason}
-            onChange={(event) =>
-              setBlock({ ...block, reason: event.target.value })
-            }
-          />
-          <Input
-            id="block-start"
-            label="First blocked night"
-            type="date"
-            required
-            value={block.start}
-            onChange={(event) =>
-              setBlock({ ...block, start: event.target.value })
-            }
-          />
-          <Input
-            id="block-end"
-            label="Free again on (check-out day)"
-            type="date"
-            required
-            min={block.start || undefined}
-            value={block.end}
-            onChange={(event) =>
-              setBlock({ ...block, end: event.target.value })
-            }
-          />
-          <div className="sm:col-span-2">
-            <Button type="submit" loading={busyId === "block"}>
-              Save block
-            </Button>
-          </div>
-        </form>
-      </Card>
-      {manualOpen && (
-        <Card>
-          <form
-            onSubmit={(event) => void addManualBooking(event)}
-            className="grid gap-4 sm:grid-cols-2"
-          >
-            <Select
-              id="manual-unit"
-              label="Stay"
-              value={manual.unitId}
-              onChange={(event) =>
-                setManual({ ...manual, unitId: event.target.value })
-              }
-            >
-              {units.map((unit) => (
-                <option value={unit.id} key={unit.id}>
-                  {unit.name}
-                </option>
-              ))}
-            </Select>
-            <Input
-              id="manual-name"
-              label="Guest name"
-              required
-              value={manual.guestName}
-              onChange={(event) =>
-                setManual({ ...manual, guestName: event.target.value })
-              }
-            />
-            <Input
-              id="manual-checkin"
-              label="Check-in"
-              type="date"
-              required
-              value={manual.checkIn}
-              onChange={(event) =>
-                setManual({ ...manual, checkIn: event.target.value })
-              }
-            />
-            <Input
-              id="manual-checkout"
-              label="Check-out"
-              type="date"
-              required
-              min={manual.checkIn || undefined}
-              value={manual.checkOut}
-              onChange={(event) =>
-                setManual({ ...manual, checkOut: event.target.value })
-              }
-            />
-            <Input
-              id="manual-guests"
-              label="Guests"
-              type="number"
-              min="1"
-              required
-              value={manual.guests}
-              onChange={(event) =>
-                setManual({ ...manual, guests: event.target.value })
-              }
-            />
-            <Textarea
-              id="manual-notes"
-              label="Notes"
-              value={manual.notes}
-              onChange={(event) =>
-                setManual({ ...manual, notes: event.target.value })
-              }
-            />
-            <div className="sm:col-span-2">
-              <Button type="submit" loading={busyId === "manual"}>
-                Save Airbnb booking
-              </Button>
-            </div>
-          </form>
-        </Card>
-      )}
+      <ReservationCalendar
+        units={units.filter((unit) => unit.is_active)}
+        rows={rows}
+        unitId={calendarUnitId}
+        initialCheckIn={urlDate(searchParams, "start")}
+        onUnitChange={(id) => {
+          setUnitFilter(id);
+          setPage(1);
+        }}
+        nameOf={guestName}
+        onInspect={showReservation}
+        onCreated={(id, message) => {
+          showToast(message, "success", undoCreate(id));
+          setRefresh((value) => value + 1);
+        }}
+      />
+      <div ref={listRef} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Select
           id="filter-status"
@@ -784,9 +553,7 @@ export default function AdminReservations() {
                 </tr>
               </thead>
               {pageReservations.map((row) => {
-                const guest = row.guest_id
-                  ? (guestNames.get(row.guest_id) ?? "Guest")
-                  : (row.manual_guest_name ?? "Airbnb guest");
+                const guest = guestName(row);
                 const paymentValue = payment[row.id] ?? {
                   method:
                     row.payment_method === "Bank transfer"
