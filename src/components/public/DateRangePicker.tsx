@@ -10,6 +10,7 @@ import {
 import type { DayInfo } from "../../lib/calendar";
 import { formatStayDate } from "../../lib/format";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Select } from "../ui/Select";
 
 type Props = {
   checkIn: string;
@@ -186,7 +187,11 @@ export function DateRangePicker({
         aria-label={monthTitle(value)}
         className={second ? "hidden @2xl:block" : "min-w-0"}
       >
-        <h3 className="mb-3 text-center text-sm text-brand-dark">
+        <h3
+          className={
+            staff ? "sr-only" : "mb-3 text-center text-sm text-brand-dark"
+          }
+        >
           {monthTitle(value)}
         </h3>
         <div aria-label={monthTitle(value)} className="grid grid-cols-7 gap-1">
@@ -296,16 +301,36 @@ export function DateRangePicker({
     }
   }
 
-  const secondMonth = shiftMonth(visibleMonth, 1);
+  // Staff see one month and jump with a drop-down; guests see up to two.
+  const monthOptions = Array.from({ length: 24 }, (_, index) =>
+    shiftMonth(monthStart(minDate), index),
+  );
+  if (!monthOptions.includes(visibleMonth)) monthOptions.push(visibleMonth);
   return (
     <section aria-label="Choose stay dates" className="@container space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <p className="text-sm font-semibold text-ink">
           {staff
             ? "Pick dates to block or add, or a booked date to open it"
             : "Select your dates"}
         </p>
-        <div className="flex gap-1">
+        <div className="flex items-end gap-1">
+          {staff && (
+            <div className="mr-1">
+              <Select
+                id={`${id}-month`}
+                label="Month"
+                value={visibleMonth}
+                onChange={(event) => goToMonth(event.target.value)}
+              >
+                {monthOptions.map((month) => (
+                  <option key={month} value={month}>
+                    {monthTitle(month)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
           <button
             type="button"
             aria-label="Previous month"
@@ -325,9 +350,11 @@ export function DateRangePicker({
           </button>
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-5 @2xl:grid-cols-2">
+      <div
+        className={`grid grid-cols-1 gap-5 ${staff ? "" : "@2xl:grid-cols-2"}`}
+      >
         {renderMonth(visibleMonth)}
-        {renderMonth(secondMonth, true)}
+        {!staff && renderMonth(shiftMonth(visibleMonth, 1), true)}
       </div>
       <div
         className="flex flex-wrap gap-x-5 gap-y-2 border-t border-rule pt-3 text-xs text-ink-muted"
