@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { buildStayIcs } from "../lib/ics";
 import { CLEANING_DEPOSIT, SECURITY_DEPOSIT } from "../lib/policies";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../features/auth/useAuth";
 import {
   getReservationsByGuest,
@@ -13,7 +13,10 @@ import {
 import { nightsBetween, todayManila } from "../lib/dates";
 import { formatCurrency, formatStayDate } from "../lib/format";
 import { dayTourRate, isDayTour, nightlyRate } from "../lib/pricing";
-import { PaymentReferenceForm } from "../components/public/PaymentReferenceForm";
+import { BookingTimeline } from "../components/public/BookingTimeline";
+import { PayNowButton } from "../components/public/PayNowButton";
+import { bookingCode, bookingStep } from "../lib/booking";
+import { STAY_HOURS } from "../lib/policies";
 import { StayImage } from "../components/public/StayImage";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
@@ -34,7 +37,7 @@ import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 function nextStep(status: Reservation["status"]): string {
   switch (status) {
     case "pending":
-      return "Staff will verify your down payment and confirm.";
+      return "Pay the down payment to confirm your booking.";
     case "confirmed":
       return "Confirmed. Staff will share arrival details.";
     case "rejected":
@@ -49,6 +52,10 @@ function nextStep(status: Reservation["status"]): string {
 export default function MyReservations() {
   const { user } = useAuth();
   const { showToast } = useToast();
+  // Where PayMongo sends the guest back. Only the database says "paid".
+  const [searchParams] = useSearchParams();
+  const returnedId = searchParams.get("paid");
+  const paymentCancelled = searchParams.get("payment") === "cancelled";
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [unitsById, setUnitsById] = useState<Record<string, Unit>>({});
   const [loading, setLoading] = useState(true);
@@ -182,6 +189,7 @@ export default function MyReservations() {
       </div>
     );
 
+  const returnedRow = reservations.find((row) => row.id === returnedId);
   const today = todayManila();
   const isUpcoming = (row: Reservation) =>
     (row.status === "pending" || row.status === "confirmed") &&
@@ -215,19 +223,6 @@ export default function MyReservations() {
                 }
                 expiryHours={expiryHours}
                 onCancel={() => setCancelTarget(row)}
-                onReferenceSaved={(method, reference) =>
-                  setReservations((all) =>
-                    all.map((item) =>
-                      item.id === row.id
-                        ? {
-                            ...item,
-                            payment_method: method,
-                            payment_reference: reference,
-                          }
-                        : item,
-                    ),
-                  )
-                }
               />
             ))}
           </ul>
@@ -246,6 +241,24 @@ export default function MyReservations() {
           </Link>
         }
       />
+      {returnedRow && !returnedRow.paid_at && (
+        <p
+          role="status"
+          className="rounded-control border border-rule bg-brand-light p-3 text-sm text-brand-dark"
+        >
+          Waiting for payment confirmation. This page updates by itself; you can
+          also reload it in a minute.
+        </p>
+      )}
+      {paymentCancelled && (
+        <p
+          role="status"
+          className="rounded-control border border-rule bg-mango-light p-3 text-sm text-brand-dark"
+        >
+          Payment was not completed and nothing was charged. Use Pay now to try
+          again.
+        </p>
+      )}
       {renderSection("upcoming-heading", "Upcoming", upcoming)}
       {renderSection("past-heading", "Past and closed", past)}
       <ConfirmDialog
@@ -262,19 +275,12 @@ export default function MyReservations() {
   );
 }
 
-// Unpaid requests expire when no payment reference arrives in time.
-function referenceDeadline(
+// Unpaid requests expire when the down payment does not arrive in time.
+function paymentDeadline(
   row: Reservation,
   expiryHours?: number,
 ): string | null {
-  if (
-    !expiryHours ||
-    !row.created_at ||
-    row.status !== "pending" ||
-    row.paid_at ||
-    row.payment_reference
-  )
-    return null;
+  if (!expiryHours || !row.created_at) return null;
   const deadline = new Date(
     new Date(row.created_at).getTime() + expiryHours * 3_600_000,
   );
@@ -285,13 +291,17 @@ function referenceDeadline(
   }).format(deadline);
 }
 
-function paymentLine(row: Reservation, deadline: string | null): string | null {
-  if (row.status !== "pending" && row.status !== "confirmed") return null;
-  if (row.paid_at) return "Down payment verified.";
-  if (row.payment_reference)
-    return `Reference sent (${row.payment_reference}). Staff will verify it.`;
+function paymentLine(row: Reservation, expiryHours?: number): string | null {
+  if (row.status === "confirmed")
+    return row.paid_at ? "Down payment received." : null;
+  if (row.paid_at)
+    return row.status === "completed"
+      ? null
+      : "We received your payment but could not confirm these dates. GilMars will confirm or refund you.";
+  if (row.status !== "pending") return null;
+  const deadline = paymentDeadline(row, expiryHours);
   return deadline
-    ? `Down payment not paid yet. Send your payment reference by ${deadline} (Manila time) or the request expires.`
+    ? `Down payment not paid yet. Pay by ${deadline} (Manila time) or the request expires.`
     : "Down payment not paid yet.";
 }
 
@@ -302,7 +312,6 @@ function ReservationItem({
   stayInfo,
   expiryHours,
   onCancel,
-  onReferenceSaved,
 }: {
   row: Reservation;
   unitName: string;
@@ -310,11 +319,11 @@ function ReservationItem({
   stayInfo?: string;
   expiryHours?: number;
   onCancel: () => void;
-  onReferenceSaved: (method: "GCash" | "Bank transfer", ref: string) => void;
 }) {
   const nights = nightsBetween(row.check_in, row.check_out);
-  const payment = paymentLine(row, referenceDeadline(row, expiryHours));
-  const canSendReference = row.status === "pending" && !row.paid_at;
+  const payment = paymentLine(row, expiryHours);
+  const step = bookingStep(row);
+  const canPay = row.status === "pending" && !row.paid_at;
   const itemRef = useRef<HTMLLIElement>(null);
 
   function printConfirmation() {
@@ -367,7 +376,8 @@ function ReservationItem({
       </div>
       <div className="min-w-0 flex-1 space-y-3">
         <p className="hidden text-sm text-ink print:block">
-          GilMars StaySync booking confirmation · Reference {row.id}
+          GilMars StaySync booking confirmation · Reference{" "}
+          {bookingCode(row.id)}
         </p>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -394,6 +404,11 @@ function ReservationItem({
           </div>
           <StatusBadge status={row.status} />
         </div>
+        <p className="text-sm text-ink-muted">
+          {bookingCode(row.id)} ·{" "}
+          {STAY_HOURS[isDayTour(row.stay_type) ? "day_tour" : "overnight"]}
+        </p>
+        {step && <BookingTimeline step={step} />}
         {unit && (
           <p className="text-sm tabular-nums text-ink">
             {isDayTour(row.stay_type) ? (
@@ -427,7 +442,23 @@ function ReservationItem({
           </div>
         )}
         {payment && <p className="text-sm text-ink">{payment}</p>}
+        {canPay && (
+          <div className="no-print">
+            <PayNowButton
+              reservationId={row.id}
+              amount={row.deposit_amount ?? 1000}
+            />
+          </div>
+        )}
         <div className="no-print flex flex-wrap items-center gap-x-4">
+          {row.paid_at && (
+            <Link
+              to={`/reservations/${row.id}/receipt`}
+              className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline"
+            >
+              View receipt
+            </Link>
+          )}
           <Link
             to={`/units/${row.unit_id}`}
             className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline"
@@ -454,24 +485,6 @@ function ReservationItem({
             </>
           )}
         </div>
-        {canSendReference && (
-          <details
-            open={!row.payment_reference}
-            className="no-print rounded-control border border-rule p-3"
-          >
-            <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">
-              {row.payment_reference
-                ? "Send an updated payment reference"
-                : "Send payment reference"}
-            </summary>
-            <div className="pt-2">
-              <PaymentReferenceForm
-                reservationId={row.id}
-                onSaved={onReferenceSaved}
-              />
-            </div>
-          </details>
-        )}
       </div>
     </li>
   );

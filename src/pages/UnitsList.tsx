@@ -77,7 +77,7 @@ export default function UnitsList() {
     nights <= maxNights &&
     checkIn >= minDate &&
     checkIn <= maxDate
-      ? `${checkIn}:${checkOut}`
+      ? `${checkIn}:${checkOut}:${dayTour ? "day_tour" : "overnight"}`
       : "";
 
   // Ask the database which stays are free for the chosen dates. A failed check
@@ -90,9 +90,13 @@ export default function UnitsList() {
   useEffect(() => {
     if (!rangeKey || !units.length) return;
     let mounted = true;
-    const [start, end] = rangeKey.split(":") as [string, string];
+    const [start, end, type] = rangeKey.split(":") as [
+      string,
+      string,
+      "overnight" | "day_tour",
+    ];
     void Promise.allSettled(
-      units.map((unit) => checkAvailability(unit.id, start, end)),
+      units.map((unit) => checkAvailability(unit.id, start, end, type)),
     ).then((checks) => {
       if (!mounted) return;
       setResult({
@@ -129,7 +133,10 @@ export default function UnitsList() {
       <div className="reveal mx-auto max-w-7xl space-y-8 lg:space-y-10">
         <PageHeader
           title="Find your stay"
-          breadcrumbs={[{ label: "Home", href: "/" }, { label: "Stays" }]}
+          breadcrumbs={[
+            { label: "Home", href: "/" },
+            { label: "Choose a room" },
+          ]}
           actions={
             user ? (
               <Link

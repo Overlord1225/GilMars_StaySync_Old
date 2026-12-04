@@ -10,7 +10,7 @@ import {
   getUnitById,
   getBookingRules,
   createReservationRequest,
-  getReservationCreatedAt,
+  startCheckout,
   getBlockedDateRanges,
 } from "../lib/db";
 import {
@@ -18,13 +18,11 @@ import {
   dateParam,
   earliestCheckIn,
   nightsBetween,
+  rangeUnavailable,
   todayManila,
+  type BookedRange,
 } from "../lib/dates";
-import {
-  formatCurrency,
-  formatExpiryDeadline,
-  formatStayDate,
-} from "../lib/format";
+import { formatCurrency, formatStayDate } from "../lib/format";
 import {
   dayTourRate,
   dayTourTierLines,
@@ -34,15 +32,16 @@ import {
 } from "../lib/pricing";
 import {
   CLEANING_DEPOSIT,
-  CONTACT_EMAIL,
   POLICY_VERSION,
   SECURITY_DEPOSIT,
+  STAY_HOURS,
 } from "../lib/policies";
 import { DateRangePicker } from "../components/public/DateRangePicker";
 import { GuestStepper } from "../components/public/GuestStepper";
 import { StayImage } from "../components/public/StayImage";
 import { StayTypeToggle } from "../components/public/StayTypeToggle";
-import { PaymentReferenceForm } from "../components/public/PaymentReferenceForm";
+import { PayNowButton } from "../components/public/PayNowButton";
+import { bookingCode } from "../lib/booking";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { Card } from "../components/ui/Card";
@@ -87,13 +86,10 @@ export default function ReservationRequest() {
     message: string;
   } | null>(null);
   const [requestId, setRequestId] = useState<string | null>(null);
-  const [expiryText, setExpiryText] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [discardOpen, setDiscardOpen] = useState(false);
   const navigate = useNavigate();
-  const [blocked, setBlocked] = useState<
-    { check_in: string; check_out: string }[]
-  >([]);
+  const [blocked, setBlocked] = useState<BookedRange[]>([]);
   const [blockedError, setBlockedError] = useState(false);
   const { dialog: unsavedDialog } = useUnsavedChangesGuard(
     hasUnsavedChanges && !requestId,
@@ -194,7 +190,7 @@ export default function ReservationRequest() {
         field: "stay-dates",
         message: `A stay can be at most ${maxStayNights} ${maxStayNights === 1 ? "night" : "nights"}.`,
       };
-    if (blocked.some((r) => checkIn < r.check_out && checkOut > r.check_in))
+    if (rangeUnavailable(blocked, checkIn, checkOut, stayType))
       return {
         field: "stay-dates",
         message:
@@ -232,22 +228,6 @@ export default function ReservationRequest() {
     setStep(1);
   }
 
-  async function copyPaymentDetails() {
-    const reference = requestId
-      ? ` Reservation request reference: ${requestId}.`
-      : "";
-    const text = `GilMars StaySync down payment: ${formatCurrency(rules?.deposit_amount ?? 1000)} by GCash or bank transfer.${reference} Please use verified receiving details shared by GilMars staff.`;
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast("Reference and amount copied.", "success");
-    } catch {
-      showToast(
-        "Clipboard access isn’t available in this browser. You can note the reference and amount manually.",
-        "error",
-      );
-    }
-  }
-
   async function submitRequest() {
     if (!unitId || !unit || !user || saving || requestId || !accepted) return;
     const problem = validate();
@@ -269,17 +249,15 @@ export default function ReservationRequest() {
         termsVersion: POLICY_VERSION,
       });
       setRequestId(id);
-      if (rules)
-        getReservationCreatedAt(id)
-          .then((createdAt) =>
-            setExpiryText(
-              createdAt
-                ? formatExpiryDeadline(createdAt, rules.pending_expiry_hours)
-                : null,
-            ),
-          )
-          .catch(() => setExpiryText(null));
-      showToast("Your reservation request was sent.", "success");
+      // The request exists now. If the payment page fails, "Pay now" remains.
+      try {
+        window.location.assign(await startCheckout(id));
+      } catch {
+        showToast(
+          "Your request is saved, but the payment page did not open.",
+          "error",
+        );
+      }
     } catch (cause) {
       const databaseError =
         typeof cause === "object" && cause !== null
@@ -358,74 +336,35 @@ export default function ReservationRequest() {
   return (
     <div className="mx-auto max-w-6xl space-y-8 py-3 lg:py-6">
       <PageHeader
-        title={requestId ? "Request received" : "Request your stay"}
+        title={requestId ? "Almost done" : "Book your stay"}
         breadcrumbs={[
           { label: "Home", href: "/" },
-          { label: "Stays", href: "/units" },
+          { label: "Choose a room", href: "/units" },
           { label: unit.name, href: `/units/${unitId}` },
-          { label: "Request" },
+          { label: "Book" },
         ]}
       />
       <Stepper
-        steps={[{ label: "Your stay" }, { label: "Review and send" }]}
+        steps={[{ label: "Your stay" }, { label: "Review and pay" }]}
         currentStep={requestId ? 2 : step}
       />
 
       {requestId ? (
         <Card className="space-y-5 p-5 sm:p-7">
           <div role="status">
-            <h2 className="font-heading text-xl text-success-700">
-              Request sent
+            <h2 className="font-heading text-xl text-brand-dark">
+              Pay the down payment to confirm
             </h2>
             <p className="mt-1 text-sm leading-6 text-ink">
-              Your dates aren’t held until staff verify the down payment and
-              confirm.
+              Reference {bookingCode(requestId)}. Your dates aren’t held until
+              the payment is received. An unpaid request expires after{" "}
+              {rules.pending_expiry_hours} hours.
             </p>
           </div>
-          <div>
-            <h3 className="font-heading text-lg text-brand-dark">
-              What happens next
-            </h3>
-            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-6 text-ink-muted">
-              <li>
-                Email GilMars to get the GCash or bank account details. Staff
-                also send them to you.
-              </li>
-              <li>
-                Pay the down payment. Include your name and stay dates, and keep
-                your transfer reference.
-              </li>
-              <li>
-                Send the transfer reference below within{" "}
-                {rules.pending_expiry_hours} hours
-                {expiryText ? ` (by ${expiryText}, Manila time)` : ""}, or the
-                request expires.
-              </li>
-            </ol>
-            <p className="mt-3 text-sm leading-6 text-ink-muted">
-              At check-in you also pay a {formatCurrency(SECURITY_DEPOSIT)}{" "}
-              security deposit and a {formatCurrency(CLEANING_DEPOSIT)} cleaning
-              deposit. These are collected in person and are not part of the
-              down payment.
-            </p>
-          </div>
-          <PaymentInstructions
-            requestId={requestId}
-            onCopy={copyPaymentDetails}
-            depositAmount={rules.deposit_amount}
+          <PayNowButton
+            reservationId={requestId}
+            amount={rules.deposit_amount}
           />
-          <div className="space-y-4 border-t border-rule pt-5">
-            <div>
-              <h3 className="font-heading text-lg text-brand-dark">
-                Already paid the down payment?
-              </h3>
-              <p className="mt-1 text-sm text-ink-muted">
-                Send the transfer reference so staff can verify your payment.
-                You can also do this later from My reservations.
-              </p>
-            </div>
-            <PaymentReferenceForm reservationId={requestId} />
-          </div>
           <Link className={buttonClass("secondary")} to="/my-bookings">
             View my reservations
           </Link>
@@ -463,6 +402,7 @@ export default function ReservationRequest() {
                       minAdvanceDays={minAdvanceDays}
                       maxDate={addDays(todayManila(), maxAdvanceDays)}
                       maxNights={isDayTour ? 1 : maxStayNights}
+                      stayType={stayType}
                       blockedRanges={blocked}
                       onChange={(nextIn, nextOut) => {
                         setCheckIn(nextIn);
@@ -475,6 +415,9 @@ export default function ReservationRequest() {
                         setFieldError(null);
                       }}
                     />
+                    <p className="text-sm text-ink-muted">
+                      {STAY_HOURS[stayType]}.
+                    </p>
                     {blockedError && (
                       <p className="text-sm text-ink-muted">
                         We couldn’t load booked dates. Staff will check them
@@ -525,7 +468,7 @@ export default function ReservationRequest() {
                   id="review-title"
                   className="font-heading text-2xl text-brand-dark"
                 >
-                  Review and send
+                  Review and pay
                 </h2>
                 <dl className="divide-y divide-rule">
                   <SummaryRow label="Stay" value={unit.name} />
@@ -574,18 +517,36 @@ export default function ReservationRequest() {
                     strong
                   />
                 </dl>
-                <div className="space-y-3 border-t border-rule pt-5">
+                <div className="border-t border-rule pt-5">
                   <h3 className="font-heading text-lg text-brand-dark">
-                    Down payment
+                    Payment
                   </h3>
-                  <p className="text-sm leading-6 text-ink-muted">
-                    Your dates are held only after the down payment is verified
-                    and staff confirm your request.
+                  <dl className="divide-y divide-rule">
+                    <SummaryRow
+                      label="Down payment, paid now"
+                      value={formatCurrency(rules.deposit_amount)}
+                      strong
+                    />
+                    <SummaryRow
+                      label="Balance, on or before check-in"
+                      value={formatCurrency(
+                        Math.max(0, totalAmount - rules.deposit_amount),
+                      )}
+                    />
+                    <SummaryRow
+                      label="Security deposit, at check-in"
+                      value={formatCurrency(SECURITY_DEPOSIT)}
+                    />
+                    <SummaryRow
+                      label="Cleaning deposit, at check-in"
+                      value={formatCurrency(CLEANING_DEPOSIT)}
+                    />
+                  </dl>
+                  <p className="mt-2 text-sm leading-6 text-ink-muted">
+                    {STAY_HOURS[stayType]}. You pay by GCash or card on
+                    PayMongo’s page. Your booking is confirmed as soon as the
+                    payment is received.
                   </p>
-                  <PaymentInstructions
-                    onCopy={copyPaymentDetails}
-                    depositAmount={rules.deposit_amount}
-                  />
                 </div>
                 <p className="text-sm leading-6 text-ink-muted">
                   You can cancel while your request is pending. Once confirmed,
@@ -700,7 +661,7 @@ export default function ReservationRequest() {
                   disabled={saving || !accepted}
                   onClick={() => void submitRequest()}
                 >
-                  Send reservation request
+                  Confirm and pay {formatCurrency(rules.deposit_amount)}
                 </Button>
               )}
             </div>
@@ -788,45 +749,6 @@ function SummaryRow({
       >
         {value}
       </dd>
-    </div>
-  );
-}
-
-function PaymentInstructions({
-  requestId,
-  depositAmount,
-  onCopy,
-}: {
-  requestId?: string;
-  depositAmount: number;
-  onCopy: () => void;
-}) {
-  return (
-    <div className="space-y-3">
-      <p className="text-sm leading-6 text-ink-muted">
-        The down payment is {formatCurrency(depositAmount)} and is
-        non-refundable.
-        {!requestId &&
-          " Staff will send you the GCash or bank account details; StaySync doesn’t store them. When you pay, include your name and stay dates, and keep your transfer reference."}
-      </p>
-      {requestId && (
-        <>
-          <p className="break-all text-xs text-ink-muted">
-            Reference: {requestId}
-          </p>
-          <a
-            className={buttonClass("primary")}
-            href={`https://mail.google.com/mail/?view=cm&to=${CONTACT_EMAIL}&su=${encodeURIComponent(`Down payment details for request ${requestId}`)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Email GilMars for payment details
-          </a>
-          <Button type="button" variant="outline" onClick={() => void onCopy()}>
-            Copy reference and amount
-          </Button>
-        </>
-      )}
     </div>
   );
 }

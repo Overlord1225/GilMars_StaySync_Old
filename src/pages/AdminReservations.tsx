@@ -22,6 +22,7 @@ import {
   getAllProfiles,
   getAllUnits,
   getReservationStaffNotes,
+  getRefundNeededIds,
   getStaffReservations,
   recordReservationDeposit,
   rejectReservation,
@@ -133,6 +134,7 @@ export default function AdminReservations() {
     page,
     setSearchParams,
   ]);
+  const [refundIds, setRefundIds] = useState<Set<string>>(new Set());
   const [staffNotes, setStaffNotes] = useState<ReservationStaffNote[]>([]);
   const [noteDraft, setNoteDraft] = useState<Record<string, string>>({});
   const [payment, setPayment] = useState<
@@ -146,6 +148,9 @@ export default function AdminReservations() {
     try {
       // Housekeeping only: a failure must not block the list from loading.
       await expireStaleRequests().catch(() => 0);
+      void getRefundNeededIds()
+        .then(setRefundIds)
+        .catch(() => undefined);
       const [reservations, unitRows, profileRows, noteRows] = await Promise.all(
         [
           getStaffReservations(),
@@ -645,7 +650,10 @@ export default function AdminReservations() {
                           </span>
                         ) : row.paid_at ? (
                           <span>
-                            Down payment verified
+                            {row.payment_method === "Card" ||
+                            row.payment_reference?.startsWith("pay_")
+                              ? "Paid online"
+                              : "Down payment verified"}
                             <span className="block text-ink-muted">
                               {row.payment_method} · {row.payment_reference}
                             </span>
@@ -657,6 +665,11 @@ export default function AdminReservations() {
                         )}
                       </td>
                       <td data-label="Status" className={cellClass}>
+                        {refundIds.has(row.id) && (
+                          <span className="mb-1 block font-semibold text-danger-700">
+                            Paid, needs refund
+                          </span>
+                        )}
                         <StatusBadge status={row.status} />
                       </td>
                       <td data-label="Actions" className={cellClass}>

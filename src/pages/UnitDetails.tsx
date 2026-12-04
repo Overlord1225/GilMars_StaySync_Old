@@ -208,6 +208,7 @@ export default function UnitDetails() {
     end: string,
     guestCount: number,
     target: Unit | null = unit,
+    type: "overnight" | "day_tour" = stayType,
   ) {
     const run = ++checkRun.current;
     setAvailable(null);
@@ -225,7 +226,7 @@ export default function UnitDetails() {
     }
     setChecking(true);
     try {
-      const result = await queryAvailability(id, start, end);
+      const result = await queryAvailability(id, start, end, type);
       if (run === checkRun.current) setAvailable(result);
     } catch {
       if (run === checkRun.current)
@@ -247,7 +248,7 @@ export default function UnitDetails() {
     setWantsDayTour(dayTour);
     if (dayTour && checkIn) {
       setCheckOut(addDays(checkIn, 1));
-      void runCheck(checkIn, addDays(checkIn, 1), guests);
+      void runCheck(checkIn, addDays(checkIn, 1), guests, unit, "day_tour");
     }
   }
 
@@ -302,7 +303,7 @@ export default function UnitDetails() {
               </Button>
             ) : (
               <Link className={buttonClass("outline")} to="/units">
-                Browse stays
+                Choose a room
               </Link>
             )
           }
@@ -328,7 +329,7 @@ export default function UnitDetails() {
             title={unit.name}
             breadcrumbs={[
               { label: "Home", href: "/" },
-              { label: "Stays", href: "/units" },
+              { label: "Choose a room", href: "/units" },
               { label: unit.name },
             ]}
           />
@@ -578,6 +579,7 @@ export default function UnitDetails() {
                 minAdvanceDays={minAdvance}
                 maxDate={addDays(todayManila(), rules?.max_advance_days ?? 365)}
                 maxNights={isDayTour ? 1 : (rules?.max_stay_nights ?? 30)}
+                stayType={stayType}
                 blockedRanges={blocked}
                 onChange={updateDates}
               />
