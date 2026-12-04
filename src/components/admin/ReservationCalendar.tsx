@@ -36,15 +36,11 @@ export function ReservationCalendar({
   onCreated,
 }: Props) {
   const { showToast } = useToast();
-  // A pick belongs to one room, so changing room drops it.
-  const [pick, setPick] = useState({
-    unitId: "",
+  // The page keys this component by room, so a room change resets the pick.
+  const [{ checkIn, checkOut }, setPick] = useState({
     checkIn: initialCheckIn,
     checkOut: "",
   });
-  const own = !pick.unitId || pick.unitId === unitId;
-  const checkIn = own ? pick.checkIn : "";
-  const checkOut = own ? pick.checkOut : "";
   const [mode, setMode] = useState<"block" | "airbnb">("block");
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
@@ -72,7 +68,7 @@ export function ReservationCalendar({
               notes: form.notes.trim() || null,
             });
       setForm(emptyForm);
-      setPick({ unitId, checkIn: "", checkOut: "" });
+      setPick({ checkIn: "", checkOut: "" });
       onCreated(
         id,
         mode === "block" ? "Dates blocked." : "Airbnb booking added.",
@@ -102,7 +98,6 @@ export function ReservationCalendar({
           </Select>
         </div>
         <DateRangePicker
-          key={unitId}
           checkIn={checkIn}
           checkOut={checkOut}
           minDate={todayManila()}
@@ -112,9 +107,7 @@ export function ReservationCalendar({
           )}
           dayInfo={staffDayInfo(rows, unitId, nameOf)}
           onInspect={onInspect}
-          onChange={(start, end) =>
-            setPick({ unitId, checkIn: start, checkOut: end })
-          }
+          onChange={(start, end) => setPick({ checkIn: start, checkOut: end })}
         />
         {checkIn && checkOut && (
           <form

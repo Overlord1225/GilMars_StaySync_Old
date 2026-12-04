@@ -75,7 +75,11 @@ export default function AdminReservations() {
     ) as FilterStatus;
   });
   const [unitFilter, setUnitFilter] = useState(
-    () => searchParams.get("unit") ?? "all",
+    // ?unitId= and ?start= come from old calendar links.
+    () => searchParams.get("unit") ?? searchParams.get("unitId") ?? "all",
+  );
+  const [startDate, setStartDate] = useState(() =>
+    urlDate(searchParams, "start"),
   );
   const [sourceFilter, setSourceFilter] = useState(() => {
     const value = searchParams.get("source");
@@ -102,8 +106,8 @@ export default function AdminReservations() {
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
-        // Old calendar links. unitId and start are read by the calendar section.
-        next.delete("add");
+        // Old calendar links; already read into state above.
+        for (const key of ["add", "unitId", "start"]) next.delete(key);
         const filters = {
           status,
           unit: unitFilter,
@@ -246,13 +250,12 @@ export default function AdminReservations() {
       ? (guestNames.get(row.guest_id) ?? "Guest")
       : (row.manual_guest_name ?? "Airbnb guest");
 
-  // ?unitId= comes from old calendar links.
+  // The calendar offers active rooms only, so it must never hold another one.
+  const activeUnits = units.filter((unit) => unit.is_active);
   const calendarUnitId =
-    unitFilter !== "all"
-      ? unitFilter
-      : (searchParams.get("unitId") ??
-        units.find((unit) => unit.is_active)?.id ??
-        "");
+    activeUnits.find((unit) => unit.id === unitFilter)?.id ??
+    activeUnits[0]?.id ??
+    "";
 
   const listRef = useRef<HTMLDivElement>(null);
   function showReservation(id: string) {
@@ -402,13 +405,23 @@ export default function AdminReservations() {
         description="Confirm requests, record down payments and manage dates."
       />
       <ReservationCalendar
-        units={units.filter((unit) => unit.is_active)}
+        key={calendarUnitId}
+        units={activeUnits}
         rows={rows}
         unitId={calendarUnitId}
-        initialCheckIn={urlDate(searchParams, "start")}
+        initialCheckIn={startDate}
         onUnitChange={(id) => {
           setUnitFilter(id);
+          setStartDate("");
           setPage(1);
+          setSearchParams(
+            (current) => {
+              const next = new URLSearchParams(current);
+              next.delete("id");
+              return next;
+            },
+            { replace: true },
+          );
         }}
         nameOf={guestName}
         onInspect={showReservation}
@@ -436,7 +449,10 @@ export default function AdminReservations() {
           id="filter-unit"
           label="Stay"
           value={unitFilter}
-          onChange={(event) => setUnitFilter(event.target.value)}
+          onChange={(event) => {
+            setUnitFilter(event.target.value);
+            setStartDate("");
+          }}
         >
           <option value="all">All stays</option>
           {units.map((unit) => (

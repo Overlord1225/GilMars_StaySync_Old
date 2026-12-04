@@ -131,7 +131,14 @@ export function DateRangePicker({
       let next = addDays(day, direction);
       for (let attempts = 0; attempts < 730; attempts += 1) {
         if (staff) {
-          if (next < minDate) next = minDate;
+          // Never move onto a disabled day: focus would be lost.
+          if (
+            next < minDate ||
+            (selectingCheckout &&
+              next > checkIn &&
+              isRangeBlocked(checkIn, next))
+          )
+            next = day;
           break;
         }
         if (next < minDate) {
