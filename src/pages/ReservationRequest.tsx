@@ -35,6 +35,7 @@ import {
 import {
   CLEANING_DEPOSIT,
   CONTACT_EMAIL,
+  POLICY_VERSION,
   SECURITY_DEPOSIT,
 } from "../lib/policies";
 import { DateRangePicker } from "../components/public/DateRangePicker";
@@ -45,12 +46,12 @@ import { PaymentReferenceForm } from "../components/public/PaymentReferenceForm"
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { Card } from "../components/ui/Card";
+import { Checkbox } from "../components/ui/Checkbox";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Skeleton } from "../components/ui/Skeleton";
 import { Stepper } from "../components/ui/Stepper";
-import { Textarea } from "../components/ui/Textarea";
 import { useToast } from "../components/ui/useToast";
 import { useUnsavedChangesGuard } from "../hooks/useUnsavedChangesGuard";
 import type { BookingRule, Unit } from "../lib/types";
@@ -73,11 +74,11 @@ export default function ReservationRequest() {
   const [checkIn, setCheckIn] = useState(checkInParam);
   const [checkOut, setCheckOut] = useState(checkOutParam);
   const [numGuests, setNumGuests] = useState(guestsParam || "1");
-  const [notes, setNotes] = useState("");
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(
     Boolean(checkInParam || checkOutParam || guestsParam),
   );
   const [step, setStep] = useState(0);
+  const [accepted, setAccepted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -248,7 +249,7 @@ export default function ReservationRequest() {
   }
 
   async function submitRequest() {
-    if (!unitId || !unit || !user || saving || requestId) return;
+    if (!unitId || !unit || !user || saving || requestId || !accepted) return;
     const problem = validate();
     if (problem) {
       setStep(0);
@@ -264,8 +265,8 @@ export default function ReservationRequest() {
         checkIn,
         checkOut,
         numGuests: Number.parseInt(numGuests, 10),
-        notes: notes.trim() || null,
         stayType,
+        termsVersion: POLICY_VERSION,
       });
       setRequestId(id);
       if (rules)
@@ -504,23 +505,16 @@ export default function ReservationRequest() {
                       }}
                     />
                   </div>
-                  <div>
-                    <Textarea
-                      id="stay-notes"
-                      label="Notes for the host (optional)"
-                      rows={3}
-                      maxLength={500}
-                      value={notes}
-                      onChange={(event) => {
-                        setNotes(event.target.value);
-                        setHasUnsavedChanges(true);
-                      }}
-                      hint="Share anything the team should know about your request."
-                    />
-                    <p className="mt-1 text-right text-xs text-ink-muted">
-                      {notes.length}/500
-                    </p>
-                  </div>
+                  <p className="text-sm text-ink-muted">
+                    Have a question about this stay?{" "}
+                    <Link
+                      className="font-medium text-brand underline"
+                      to={`/inquire?${new URLSearchParams({ unit: unit.id, check_in: checkIn, check_out: checkOut }).toString()}`}
+                    >
+                      Send an inquiry
+                    </Link>
+                    .
+                  </p>
                 </div>
               </section>
             )}
@@ -580,11 +574,6 @@ export default function ReservationRequest() {
                     strong
                   />
                 </dl>
-                {notes && (
-                  <dl>
-                    <SummaryRow label="Note for the host" value={notes} />
-                  </dl>
-                )}
                 <div className="space-y-3 border-t border-rule pt-5">
                   <h3 className="font-heading text-lg text-brand-dark">
                     Down payment
@@ -612,6 +601,36 @@ export default function ReservationRequest() {
                   </Link>
                   .
                 </p>
+                <Checkbox
+                  id="accept-terms"
+                  checked={accepted}
+                  onChange={(event) => setAccepted(event.target.checked)}
+                  label={
+                    <>
+                      I agree to the{" "}
+                      <Link
+                        className="text-brand underline"
+                        to="/terms"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Booking Agreement
+                      </Link>{" "}
+                      and{" "}
+                      <Link
+                        className="text-brand underline"
+                        to="/privacy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Privacy Policy
+                      </Link>
+                      , and understand the{" "}
+                      {formatCurrency(rules.deposit_amount)} down payment is
+                      non-refundable.
+                    </>
+                  }
+                />
               </section>
             )}
 
@@ -678,7 +697,7 @@ export default function ReservationRequest() {
                 <Button
                   type="button"
                   loading={saving}
-                  disabled={saving}
+                  disabled={saving || !accepted}
                   onClick={() => void submitRequest()}
                 >
                   Send reservation request
@@ -743,7 +762,7 @@ export default function ReservationRequest() {
         onClose={() => setDiscardOpen(false)}
         onConfirm={() => navigate("/units")}
         title="Discard this request?"
-        consequence="Your dates and notes will be lost and nothing will be sent to GilMars."
+        consequence="Your dates and guest count will be lost and nothing will be sent to GilMars."
         confirmLabel="Discard request"
         cancelLabel="Keep editing"
       />
