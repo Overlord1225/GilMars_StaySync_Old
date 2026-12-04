@@ -28,7 +28,6 @@ const setupGroup: NavGroup = {
   links: [
     ["Units", "/admin/units"],
     ["Booking rules", "/admin/booking-rules"],
-    ["Keywords", "/admin/keywords"],
   ],
 };
 

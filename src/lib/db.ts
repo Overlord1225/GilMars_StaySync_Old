@@ -5,7 +5,6 @@ import type {
   AuditLogEntry,
   BookingRule,
   Inquiry,
-  InquiryKeyword,
   InquiryReply,
   Profile,
   DeletionRequest,
@@ -143,15 +142,6 @@ export async function getInquiriesByGuest(guestId: string): Promise<Inquiry[]> {
     .select("*")
     .eq("guest_id", guestId)
     .order("created_at", { ascending: false });
-  if (error) throw error;
-  return data;
-}
-
-export async function getActiveKeywords(): Promise<InquiryKeyword[]> {
-  const { data, error } = await supabase
-    .from("inquiry_keywords")
-    .select("*")
-    .eq("is_active", true);
   if (error) throw error;
   return data;
 }
@@ -377,28 +367,6 @@ export async function updateInquiry(
     .from("inquiries")
     .update(updates)
     .eq("id", id);
-  if (error) throw error;
-}
-
-export async function getAllKeywords(): Promise<InquiryKeyword[]> {
-  const { data, error } = await supabase
-    .from("inquiry_keywords")
-    .select("*")
-    .order("category")
-    .order("keyword");
-  if (error) throw error;
-  return data;
-}
-
-export async function saveKeyword(
-  keyword: Omit<InquiryKeyword, "id" | "created_at"> & { id?: string },
-): Promise<void> {
-  const { error } = keyword.id
-    ? await supabase
-        .from("inquiry_keywords")
-        .update(keyword)
-        .eq("id", keyword.id)
-    : await supabase.from("inquiry_keywords").insert(keyword as any);
   if (error) throw error;
 }
 

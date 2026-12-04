@@ -36,7 +36,6 @@ const AdminReservations = lazy(() => import("@/pages/AdminReservations"));
 const AdminInquiries = lazy(() => import("@/pages/AdminInquiries"));
 const AdminUnits = lazy(() => import("@/pages/AdminUnits"));
 const AdminGuests = lazy(() => import("@/pages/AdminGuests"));
-const KeywordManagement = lazy(() => import("@/pages/KeywordManagement"));
 const BookingRules = lazy(() => import("@/pages/BookingRules"));
 
 function RouteLoading({ label }: { label: string }) {
@@ -303,14 +302,6 @@ export default function App() {
               element={
                 <RoutePage label="account">
                   <Account />
-                </RoutePage>
-              }
-            />
-            <Route
-              path="keywords"
-              element={
-                <RoutePage label="inquiry keywords">
-                  <KeywordManagement />
                 </RoutePage>
               }
             />

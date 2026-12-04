@@ -440,23 +440,19 @@ export default function AdminInquiries() {
                     Send reply
                   </Button>
                 </form>
-                <p className="text-xs text-ink-muted">
-                  <span className="font-semibold">Matched keywords:</span>{" "}
-                  {row.matched_keywords.length
-                    ? row.matched_keywords.join(", ")
-                    : "none"}
-                  {row.guest_category &&
-                    row.guest_category !== row.category &&
-                    ` · Guest chose: ${categoryLabels[row.guest_category]}`}
-                  {row.category_source === "admin" && (
-                    <>
-                      {" · "}
+                {(row.guest_category && row.guest_category !== row.category) ||
+                row.category_source === "admin" ? (
+                  <p className="text-xs text-ink-muted">
+                    {row.guest_category &&
+                      row.guest_category !== row.category &&
+                      `Guest chose: ${categoryLabels[row.guest_category]}. `}
+                    {row.category_source === "admin" && (
                       <span className="font-medium text-brand-dark">
                         Corrected by admin
                       </span>
-                    </>
-                  )}
-                </p>
+                    )}
+                  </p>
+                ) : null}
               </li>
             ))}
           </ul>

@@ -15,7 +15,6 @@ export type InquiryReply = Tables<"inquiry_replies">;
 export type ReservationStaffNote = Tables<"reservation_staff_notes">;
 export type GuestPreferences = Tables<"guest_preferences">;
 export type DeletionRequest = Tables<"account_deletion_requests">;
-export type InquiryKeyword = Tables<"inquiry_keywords">;
 export type TestInquiry = Tables<"test_inquiries">;
 export type BookingRule = Tables<"booking_rules">;
 export type AuditLogEntry = Tables<"audit_log">;
