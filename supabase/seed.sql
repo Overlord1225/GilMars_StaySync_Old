@@ -36,7 +36,10 @@ WITH sample_keywords (id, category, keyword, language, weight) AS (
     ('20000000-0000-4000-8000-000000000018'::uuid, 'complaint'::public.inquiry_category, 'issue', 'en', 1),
     ('20000000-0000-4000-8000-000000000019'::uuid, 'complaint'::public.inquiry_category, 'reklamo', 'fil', 2),
     ('20000000-0000-4000-8000-000000000020'::uuid, 'complaint'::public.inquiry_category, 'sira', 'fil', 2),
-    ('20000000-0000-4000-8000-000000000021'::uuid, 'complaint'::public.inquiry_category, 'hindi gumagana', 'fil', 2)
+    ('20000000-0000-4000-8000-000000000021'::uuid, 'complaint'::public.inquiry_category, 'hindi gumagana', 'fil', 2),
+    ('20000000-0000-4000-8000-000000000022'::uuid, 'complaint'::public.inquiry_category, 'not working', 'en', 2),
+    ('20000000-0000-4000-8000-000000000023'::uuid, 'complaint'::public.inquiry_category, 'broken', 'en', 2),
+    ('20000000-0000-4000-8000-000000000024'::uuid, 'complaint'::public.inquiry_category, 'dirty', 'en', 2)
 )
 INSERT INTO public.inquiry_keywords (id, category, keyword, language, weight, is_active)
 SELECT sk.id, sk.category, sk.keyword, sk.language, sk.weight, true
