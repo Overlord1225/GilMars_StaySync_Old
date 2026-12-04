@@ -4,8 +4,12 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/useToast";
 import { submitDepositReference } from "@/lib/db";
-
-type Method = "GCash" | "Bank transfer";
+import {
+  normalizeReference,
+  referenceError,
+  referenceHint,
+  type PaymentMethod as Method,
+} from "@/lib/paymentRef";
 
 export function PaymentReferenceForm({
   reservationId,
@@ -19,19 +23,25 @@ export function PaymentReferenceForm({
   const [reference, setReference] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!reference.trim() || saving) return;
+    const problem = referenceError(method, reference);
+    setError(problem);
+    if (problem) return;
+    const cleaned = normalizeReference(reference);
     setSaving(true);
     try {
       await submitDepositReference({
         reservationId,
         method,
-        reference: reference.trim(),
+        reference: cleaned,
       });
       setSaved(true);
-      onSaved?.(method, reference.trim());
+      setReference(cleaned);
+      onSaved?.(method, cleaned);
       showToast("Payment reference sent for staff verification.", "success");
     } catch {
       showToast(
@@ -50,7 +60,11 @@ export function PaymentReferenceForm({
           id={`payment-method-${reservationId}`}
           label="Payment method"
           value={method}
-          onChange={(event) => setMethod(event.target.value as Method)}
+          onChange={(event) => {
+            setMethod(event.target.value as Method);
+            setError(null);
+            setSaved(false);
+          }}
         >
           <option>GCash</option>
           <option>Bank transfer</option>
@@ -69,7 +83,10 @@ export function PaymentReferenceForm({
           onChange={(event) => {
             setReference(event.target.value);
             setSaved(false);
+            setError(null);
           }}
+          hint={referenceHint[method]}
+          error={error ?? undefined}
         />
       </div>
       <Button
@@ -80,6 +97,12 @@ export function PaymentReferenceForm({
       >
         {saved ? "Send updated reference" : "Send payment reference"}
       </Button>
+      {saved && (
+        <p role="status" className="text-sm text-success-700">
+          Reference sent. Your request stays pending until staff verify the
+          payment and confirm.
+        </p>
+      )}
     </form>
   );
 }
