@@ -49,7 +49,7 @@ export function PaymentPanel({
           before sending money.
         </p>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid items-start gap-4 sm:grid-cols-2">
         {details && gcash && (
           <section className="rounded-control border border-rule p-3 text-sm">
             <h4 className="font-medium text-brand-dark">GCash</h4>
