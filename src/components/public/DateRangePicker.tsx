@@ -319,7 +319,7 @@ export function DateRangePicker({
             : "Select your dates"}
         </p>
         {staff ? (
-          <div className="w-fit">
+          <div className="w-52">
             <Select
               id={`${id}-month`}
               className="select-below"

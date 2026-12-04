@@ -26,7 +26,8 @@ export function staffDayInfo(
   const pending = new Map<string, Reservation[]>();
   for (const row of rows) {
     if (row.unit_id !== unitId) continue;
-    if (row.status === "cancelled" || row.status === "rejected") continue;
+    // A completed stay no longer holds its dates, same as in the database.
+    if (row.status !== "confirmed" && row.status !== "pending") continue;
     for (let day = row.check_in; day < row.check_out; day = addDays(day, 1)) {
       if (row.status === "pending") {
         pending.set(day, [...(pending.get(day) ?? []), row]);
