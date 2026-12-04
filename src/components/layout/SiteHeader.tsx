@@ -10,6 +10,7 @@ import {
 } from "@/components/layout/siteNav";
 import { useDismissDetails } from "@/components/layout/useDismissDetails";
 import { useSignOut } from "@/components/layout/useSignOut";
+import { Avatar } from "@/components/ui/Avatar";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { ThemeSwitch } from "@/components/ui/ThemeSwitch";
 import { ChevronDown } from "lucide-react";
@@ -23,6 +24,8 @@ const menuClass = ({ isActive }: { isActive: boolean }) =>
 const summaryClass =
   "flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full border border-rule-strong px-4 py-2 text-sm font-semibold text-brand-dark transition-colors duration-ui ease-ui hover:border-brand hover:bg-brand-light [&::-webkit-details-marker]:hidden";
 
+const roleLabel = { guest: "Guest", admin: "Admin", super_admin: "Owner" };
+
 const chevron = (
   <ChevronDown
     className="size-3 fill-none stroke-current stroke-[1.5]"
@@ -34,7 +37,9 @@ const panelClass =
   "absolute right-0 top-12 z-dropdown min-w-56 rounded-card border border-rule bg-surface p-2 shadow-raised";
 
 export function SiteHeader() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const fullName = profile?.full_name?.trim() || user?.email || "Guest";
+  const firstName = fullName.split(/\s+/)[0];
   const { pathname } = useLocation();
   const { signingOut, handleSignOut } = useSignOut();
   const mobileRef = useRef<HTMLDetailsElement>(null);
@@ -94,12 +99,25 @@ export function SiteHeader() {
         <div className="flex items-center justify-end gap-2">
           <ThemeSwitch />
           {role ? (
-            <details ref={accountRef} className="relative hidden md:block">
-              <summary className={summaryClass}>
-                Account
-                {chevron}
+            <details ref={accountRef} className="relative">
+              <summary className={`${summaryClass} max-md:px-1.5`}>
+                <Avatar name={fullName} size="sm" aria-hidden="true" />
+                <span className="sr-only">Signed in as {fullName}</span>
+                <span
+                  aria-hidden="true"
+                  className="hidden max-w-32 truncate md:inline"
+                >
+                  Hi, {firstName}
+                </span>
+                <span className="hidden md:inline">{chevron}</span>
               </summary>
               <nav aria-label="Account navigation" className={panelClass}>
+                <p className="mb-1 border-b border-rule px-3 pb-2 pt-1 text-sm">
+                  <span className="block font-semibold text-brand-dark">
+                    {fullName}
+                  </span>
+                  <span className="text-ink-muted">{roleLabel[role]}</span>
+                </p>
                 <ul className="flex flex-col gap-1">
                   {accountLinks(role).map((l) => (
                     <li key={l.to}>
