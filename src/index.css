@@ -294,6 +294,45 @@ body {
   color: var(--color-ink);
 }
 
+/* A select whose list always opens below, with no visible scrollbar. Browsers
+   without customizable selects keep their native list. */
+@supports (appearance: base-select) {
+  .select-below,
+  .select-below::picker(select) {
+    appearance: base-select;
+  }
+
+  .select-below::picker(select) {
+    position-area: block-end span-right;
+    position-try-fallbacks: none;
+    max-block-size: 16rem;
+    margin-block: 0.25rem;
+    min-inline-size: anchor-size(inline);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    padding: 0.25rem;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .select-below option {
+    min-block-size: 2.75rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--radius-control);
+  }
+
+  .select-below option:hover,
+  .select-below option:focus-visible,
+  .select-below option:checked {
+    background: var(--color-brand-light);
+    color: var(--color-brand-dark);
+  }
+}
+
 /* Stop scroll gestures over a modal or its backdrop from moving the page. */
 dialog:modal {
   overscroll-behavior: contain;

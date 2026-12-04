@@ -308,47 +308,53 @@ export function DateRangePicker({
   if (!monthOptions.includes(visibleMonth)) monthOptions.push(visibleMonth);
   return (
     <section aria-label="Choose stay dates" className="@container space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
+      <div
+        className={
+          staff ? "space-y-2" : "flex flex-wrap items-end justify-between gap-2"
+        }
+      >
         <p className="text-sm font-semibold text-ink">
           {staff
             ? "Pick dates to block or add, or a booked date to open it"
             : "Select your dates"}
         </p>
-        <div className="flex items-end gap-1">
-          {staff && (
-            <div className="mr-1">
-              <Select
-                id={`${id}-month`}
-                label="Month"
-                value={visibleMonth}
-                onChange={(event) => goToMonth(event.target.value)}
-              >
-                {monthOptions.map((month) => (
-                  <option key={month} value={month}>
-                    {monthTitle(month)}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          )}
-          <button
-            type="button"
-            aria-label="Previous month"
-            onClick={() => goToMonth(shiftMonth(visibleMonth, -1))}
-            disabled={shiftMonth(visibleMonth, -1) < monthStart(minDate)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border border-rule text-brand transition-colors duration-ui ease-ui hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronLeft className="size-4" strokeWidth={1.5} />
-          </button>
-          <button
-            type="button"
-            aria-label="Next month"
-            onClick={() => goToMonth(shiftMonth(visibleMonth, 1))}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border border-rule text-brand transition-colors duration-ui ease-ui hover:bg-brand-light"
-          >
-            <ChevronRight className="size-4" strokeWidth={1.5} />
-          </button>
-        </div>
+        {staff ? (
+          <div className="w-fit">
+            <Select
+              id={`${id}-month`}
+              className="select-below"
+              label="Month"
+              value={visibleMonth}
+              onChange={(event) => goToMonth(event.target.value)}
+            >
+              {monthOptions.map((month) => (
+                <option key={month} value={month}>
+                  {monthTitle(month)}
+                </option>
+              ))}
+            </Select>
+          </div>
+        ) : (
+          <div className="flex gap-1">
+            <button
+              type="button"
+              aria-label="Previous month"
+              onClick={() => goToMonth(shiftMonth(visibleMonth, -1))}
+              disabled={shiftMonth(visibleMonth, -1) < monthStart(minDate)}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border border-rule text-brand transition-colors duration-ui ease-ui hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft className="size-4" strokeWidth={1.5} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next month"
+              onClick={() => goToMonth(shiftMonth(visibleMonth, 1))}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border border-rule text-brand transition-colors duration-ui ease-ui hover:bg-brand-light"
+            >
+              <ChevronRight className="size-4" strokeWidth={1.5} />
+            </button>
+          </div>
+        )}
       </div>
       <div
         className={`grid grid-cols-1 gap-5 ${staff ? "" : "@2xl:grid-cols-2"}`}
