@@ -43,8 +43,11 @@ export async function getUnitById(id: string): Promise<Unit | null> {
 
 export async function getBlockedDateRanges(
   unitId: string,
-): Promise<{ check_in: string; check_out: string }[]> {
-  const from = todayManila();
+): Promise<
+  { check_in: string; check_out: string; stay_type: string; source: string }[]
+> {
+  // From yesterday, so a stay checking out today still counts for turnover.
+  const from = addDays(todayManila(), -1);
   const through = addDays(from, 730);
   const { data, error } = await supabase.rpc("get_booked_ranges", {
     p_unit_id: unitId,
@@ -59,11 +62,13 @@ export async function checkAvailability(
   unitId: string,
   checkIn: string,
   checkOut: string,
+  stayType: "overnight" | "day_tour" = "overnight",
 ): Promise<boolean> {
   const { data, error } = await supabase.rpc("check_availability", {
     p_unit_id: unitId,
     p_check_in: checkIn,
     p_check_out: checkOut,
+    p_stay_type: stayType,
   });
   if (error) throw error;
   return data;
@@ -231,17 +236,24 @@ export async function recordReservationDeposit(input: {
   if (error) throw error;
 }
 
-export async function submitDepositReference(input: {
-  reservationId: string;
-  method: "GCash" | "Bank transfer";
-  reference: string;
-}): Promise<void> {
-  const { error } = await supabase.rpc("submit_deposit_reference", {
-    p_reservation_id: input.reservationId,
-    p_method: input.method,
-    p_reference: input.reference,
+export async function startCheckout(reservationId: string): Promise<string> {
+  const { data, error } = await supabase.functions.invoke("create-checkout", {
+    body: { reservationId },
   });
   if (error) throw error;
+  const url = (data as { url?: unknown } | null)?.url;
+  if (typeof url !== "string") throw new Error("No checkout page returned");
+  return url;
+}
+
+/** Reservations holding a payment that GilMars has to refund. Admins only. */
+export async function getRefundNeededIds(): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from("payment_checkouts")
+    .select("reservation_id")
+    .eq("outcome", "needs_refund");
+  if (error) throw error;
+  return new Set(data.map((row) => row.reservation_id));
 }
 
 export async function confirmReservation(id: string): Promise<void> {

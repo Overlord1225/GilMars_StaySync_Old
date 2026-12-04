@@ -105,3 +105,30 @@ export function dateParam(value: string | null): string {
 export function bookingWindowLabel(days: number): string {
   return days >= 60 ? `${Math.round(days / 30.4)} months` : `${days} days`;
 }
+
+export type BookedRange = {
+  check_in: string;
+  check_out: string;
+  stay_type?: string;
+  source?: string;
+};
+
+/**
+ * Overlap, plus the turnover rule: a day tour cannot share a date with another
+ * stay's check-out. Blocks have no one checking out. Mirrors the database.
+ */
+export function rangeUnavailable(
+  ranges: BookedRange[],
+  checkIn: string,
+  checkOut: string,
+  stayType: "overnight" | "day_tour" = "overnight",
+): boolean {
+  return ranges.some(
+    (range) =>
+      isOverlapping(checkIn, checkOut, range.check_in, range.check_out) ||
+      (range.source !== "block" &&
+        (stayType === "day_tour"
+          ? checkIn === range.check_out
+          : range.stay_type === "day_tour" && checkOut === range.check_in)),
+  );
+}

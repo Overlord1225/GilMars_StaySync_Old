@@ -39,6 +39,25 @@ export type Database = {
   };
   public: {
     Tables: {
+      payment_checkouts: {
+        Row: {
+          amount_centavos: number;
+          created_at: string;
+          method: string | null;
+          outcome: string | null;
+          paid_at: string | null;
+          payment_id: string | null;
+          reservation_id: string;
+          session_id: string;
+        };
+        Insert: {
+          amount_centavos: number;
+          reservation_id: string;
+          session_id: string;
+        };
+        Update: { outcome?: string | null };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -663,7 +682,12 @@ export type Database = {
         Returns: undefined;
       };
       check_availability: {
-        Args: { p_check_in: string; p_check_out: string; p_unit_id: string };
+        Args: {
+          p_check_in: string;
+          p_check_out: string;
+          p_unit_id: string;
+          p_stay_type?: string;
+        };
         Returns: boolean;
       };
       confirm_reservation: {
@@ -718,6 +742,8 @@ export type Database = {
         Returns: {
           check_in: string;
           check_out: string;
+          stay_type: string;
+          source: Database["public"]["Enums"]["reservation_source"];
         }[];
       };
       get_calendar_month: {
