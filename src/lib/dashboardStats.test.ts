@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   confirmedByUnit,
+  downPaymentsByMonth,
   inquiriesByCategory,
   reservationsByMonth,
   statusSplit,
@@ -56,6 +57,33 @@ describe("dashboardStats", () => {
     ).toEqual([
       { unit: "A", count: 1 },
       { unit: "B", count: 0 },
+    ]);
+  });
+});
+
+describe("downPaymentsByMonth", () => {
+  it("sums verified down payments by Manila month", () => {
+    const rows = [
+      {
+        source: "staysync",
+        paid_at: "2026-11-30T17:00:00Z",
+        deposit_amount: 1000,
+      },
+      {
+        source: "staysync",
+        paid_at: "2026-12-02T01:00:00Z",
+        deposit_amount: 1000,
+      },
+      { source: "staysync", paid_at: null, deposit_amount: 1000 },
+      {
+        source: "airbnb",
+        paid_at: "2026-12-02T01:00:00Z",
+        deposit_amount: 1000,
+      },
+    ] as Reservation[];
+    expect(downPaymentsByMonth(rows, "2026-12-04", 2)).toEqual([
+      { month: "2026-11", total: 0 },
+      { month: "2026-12", total: 2000 },
     ]);
   });
 });
