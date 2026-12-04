@@ -8,33 +8,24 @@ import { BrandMark } from "@/components/ui/BrandMark";
 import { Modal } from "@/components/ui/Modal";
 import { ThemeSwitch } from "@/components/ui/ThemeSwitch";
 import { useAdminShortcuts } from "@/hooks/useAdminShortcuts";
-import { ChevronRight } from "lucide-react";
 
-type NavGroup = {
-  label: string | null;
-  collapsible?: boolean;
-  links: readonly (readonly [string, string])[];
-};
+type NavLinks = readonly (readonly [string, string])[];
 
-const dailyLinks: NavGroup["links"] = [
+const dailyLinks: NavLinks = [
   ["Reservations", "/admin/reservations"],
   ["Inquiries", "/admin/inquiries"],
   ["Guests", "/admin/guests"],
 ];
 
-const setupGroup: NavGroup = {
-  label: "Setup",
-  collapsible: true,
-  links: [
-    ["Units", "/admin/units"],
-    ["Booking rules", "/admin/booking-rules"],
-  ],
-};
+const setupLinks: NavLinks = [
+  ["Units", "/admin/units"],
+  ["Booking rules", "/admin/booking-rules"],
+];
 
-// Daily work stays visible; rarely changed setup is folded into one group.
-const adminGroups: readonly NavGroup[] = [
-  { label: null, links: [["Dashboard", "/admin"], ...dailyLinks] },
-  setupGroup,
+const adminLinks: NavLinks = [
+  ["Dashboard", "/admin"],
+  ...dailyLinks,
+  ...setupLinks,
 ];
 
 // `g` then the key goes to the page. Keep in step with the nav above.
@@ -54,20 +45,12 @@ const superShortcuts = {
   ),
 };
 
-const superGroups: readonly NavGroup[] = [
-  {
-    label: null,
-    links: [
-      ["Dashboard", "/super"],
-      ["Accounts", "/super/accounts"],
-      ["Audit log", "/super/audit"],
-    ],
-  },
-  {
-    label: "Operations",
-    links: dailyLinks,
-  },
-  setupGroup,
+const superLinks: NavLinks = [
+  ["Dashboard", "/super"],
+  ["Accounts", "/super/accounts"],
+  ["Audit log", "/super/audit"],
+  ...dailyLinks,
+  ...setupLinks,
 ];
 
 export function AdminLayout() {
@@ -79,7 +62,7 @@ export function AdminLayout() {
   useDismissDetails([menuRef]);
   const isSuper = user?.role === "super_admin";
   const home = isSuper ? "/super" : "/admin";
-  const groups = isSuper ? superGroups : adminGroups;
+  const pages = isSuper ? superLinks : adminLinks;
   const shortcuts = isSuper ? superShortcuts : adminShortcuts;
   const { helpOpen, setHelpOpen } = useAdminShortcuts(shortcuts);
   // Close the mobile menu after navigating.
@@ -88,38 +71,14 @@ export function AdminLayout() {
   }, [pathname]);
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `block rounded-control px-3 py-2.5 font-medium lg:py-2 transition-colors duration-ui ease-ui ${isActive ? "bg-brand-light text-brand-dark" : "text-ink-muted hover:bg-brand-light hover:text-brand"}`;
-  const links = (group: NavGroup) =>
-    group.links.map(([label, to]) => (
-      <NavLink key={to} to={to} end={to === home} className={navClass}>
-        {label}
-      </NavLink>
-    ));
   const navItems = (
-    <>
-      {groups.map((group, i) =>
-        group.collapsible ? (
-          <details
-            // Remount so the group opens when navigating into it.
-            key={`${group.label}-${group.links.some(([, to]) => pathname.startsWith(to))}`}
-            open={group.links.some(([, to]) => pathname.startsWith(to))}
-            className="group mt-2 border-t border-rule pt-2"
-          >
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-control px-3 text-xs font-semibold uppercase tracking-wide text-ink-muted hover:text-brand [&::-webkit-details-marker]:hidden">
-              {group.label}
-              <ChevronRight
-                className="size-4 fill-none stroke-current stroke-[1.5] transition-transform duration-ui ease-ui group-open:rotate-90 motion-reduce:transform-none"
-                strokeWidth={1.5}
-              />
-            </summary>
-            <div className="mt-1 flex flex-col gap-0.5">{links(group)}</div>
-          </details>
-        ) : (
-          <div key={i} className="flex flex-col gap-0.5">
-            {links(group)}
-          </div>
-        ),
-      )}
-    </>
+    <div className="flex flex-col gap-0.5">
+      {pages.map(([label, to]) => (
+        <NavLink key={to} to={to} end={to === home} className={navClass}>
+          {label}
+        </NavLink>
+      ))}
+    </div>
   );
   const utilityClass =
     "flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted transition-colors duration-ui ease-ui hover:bg-brand-light hover:text-brand";

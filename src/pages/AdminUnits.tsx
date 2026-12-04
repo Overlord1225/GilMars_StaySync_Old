@@ -49,24 +49,6 @@ type UnitForm = {
   /** null until loaded, so a failed load never overwrites saved details. */
   stayInfo: string | null;
 };
-const emptyForm: UnitForm = {
-  name: "",
-  description: "",
-  capacity: "2",
-  price: "",
-  price3: "",
-  price4: "",
-  extraFee: "",
-  dayPrice: "",
-  dayPrice3: "",
-  dayPrice4: "",
-  dayExtraFee: "",
-  amenities: "",
-  active: true,
-  imageUrls: [],
-  stayInfo: "",
-};
-
 export default function AdminUnits() {
   const { showToast } = useToast();
   const [units, setUnits] = useState<Unit[]>([]);
@@ -102,45 +84,39 @@ export default function AdminUnits() {
     if (formOpenCount > 0) document.getElementById("unit-name")?.focus();
   }, [formOpenCount]);
 
-  function edit(unit?: Unit) {
+  function edit(unit: Unit) {
     setFormOpenCount((count) => count + 1);
     setPhotos([]);
     setRemovedPhotos([]);
-    setForm(
-      unit
-        ? {
-            id: unit.id,
-            name: unit.name,
-            description: unit.description ?? "",
-            capacity: String(unit.capacity),
-            price: String(unit.price_per_night),
-            price3: unit.price_3_guests?.toString() ?? "",
-            price4: unit.price_4_guests?.toString() ?? "",
-            extraFee: unit.extra_guest_fee?.toString() ?? "",
-            dayPrice: unit.day_tour_price?.toString() ?? "",
-            dayPrice3: unit.day_tour_price_3_guests?.toString() ?? "",
-            dayPrice4: unit.day_tour_price_4_guests?.toString() ?? "",
-            dayExtraFee: unit.day_tour_extra_guest_fee?.toString() ?? "",
-            amenities: unit.amenities.join(", "),
-            active: unit.is_active,
-            imageUrls: unit.image_urls,
-            stayInfo: null,
-          }
-        : { ...emptyForm },
-    );
-    if (unit) {
-      getUnitStayInfo()
-        .then((all) =>
-          setForm((current) =>
-            current?.id === unit.id
-              ? { ...current, stayInfo: all.get(unit.id) ?? "" }
-              : current,
-          ),
-        )
-        .catch(() => {
-          // Stays null: the field is disabled and saving leaves the details alone.
-        });
-    }
+    setForm({
+      id: unit.id,
+      name: unit.name,
+      description: unit.description ?? "",
+      capacity: String(unit.capacity),
+      price: String(unit.price_per_night),
+      price3: unit.price_3_guests?.toString() ?? "",
+      price4: unit.price_4_guests?.toString() ?? "",
+      extraFee: unit.extra_guest_fee?.toString() ?? "",
+      dayPrice: unit.day_tour_price?.toString() ?? "",
+      dayPrice3: unit.day_tour_price_3_guests?.toString() ?? "",
+      dayPrice4: unit.day_tour_price_4_guests?.toString() ?? "",
+      dayExtraFee: unit.day_tour_extra_guest_fee?.toString() ?? "",
+      amenities: unit.amenities.join(", "),
+      active: unit.is_active,
+      imageUrls: unit.image_urls,
+      stayInfo: null,
+    });
+    getUnitStayInfo()
+      .then((all) =>
+        setForm((current) =>
+          current?.id === unit.id
+            ? { ...current, stayInfo: all.get(unit.id) ?? "" }
+            : current,
+        ),
+      )
+      .catch(() => {
+        // Stays null: the field is disabled and saving leaves the details alone.
+      });
   }
 
   async function deleteUnit(unit: Unit): Promise<void> {
@@ -277,10 +253,7 @@ export default function AdminUnits() {
 
   return (
     <section className="space-y-6">
-      <PageHeader
-        title="Manage stays"
-        actions={<Button onClick={() => edit()}>Add stay</Button>}
-      />
+      <PageHeader title="Manage stays" />
       {error && (
         <p
           role="alert"
@@ -471,7 +444,7 @@ export default function AdminUnits() {
       {units.length === 0 ? (
         <EmptyState
           title="No stays yet"
-          description="Add your first stay so guests can find and request it."
+          description="Stays are set up in the database."
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
