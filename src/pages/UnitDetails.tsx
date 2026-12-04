@@ -6,13 +6,14 @@ import {
   getUnitById,
   checkAvailability as queryAvailability,
 } from "../lib/db";
-import { addDays, todayManila, nightsBetween } from "../lib/dates";
+import { addDays, dateParam, todayManila, nightsBetween } from "../lib/dates";
 import { formatCurrency } from "../lib/format";
 import {
   dayTourRate,
   hasGuestTiers,
   nightlyRate,
   offersDayTour,
+  stayTotal,
 } from "../lib/pricing";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonStyles";
@@ -24,6 +25,7 @@ import { Skeleton } from "../components/ui/Skeleton";
 import { DateRangePicker } from "../components/public/DateRangePicker";
 import { GuestStepper } from "../components/public/GuestStepper";
 import { StayImage } from "../components/public/StayImage";
+import { StayTypeToggle } from "../components/public/StayTypeToggle";
 import type { BookingRule, Unit } from "../lib/types";
 import { useAuth } from "@/features/auth/useAuth";
 import { useToast } from "@/components/ui/useToast";
@@ -54,8 +56,18 @@ export default function UnitDetails() {
   const [loadedRequest, setLoadedRequest] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-  const [checkIn, setCheckIn] = useState(searchParams.get("check_in") ?? "");
-  const [checkOut, setCheckOut] = useState(searchParams.get("check_out") ?? "");
+  const [wantsDayTour, setWantsDayTour] = useState(
+    searchParams.get("type") === "day_tour",
+  );
+  const [checkIn, setCheckIn] = useState(() =>
+    dateParam(searchParams.get("check_in")),
+  );
+  const [checkOut, setCheckOut] = useState(() => {
+    const start = dateParam(searchParams.get("check_in"));
+    return searchParams.get("type") === "day_tour" && start
+      ? addDays(start, 1)
+      : dateParam(searchParams.get("check_out"));
+  });
   const [guests, setGuests] = useState(
     Math.max(1, Number(searchParams.get("guests")) || 1),
   );
@@ -142,8 +154,13 @@ export default function UnitDetails() {
   const images = useMemo(() => unit?.image_urls.filter(Boolean) ?? [], [unit]);
   const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
   const deposit = rules?.deposit_amount ?? 1000;
+  const isDayTour = wantsDayTour && Boolean(unit && offersDayTour(unit));
+  const stayType = isDayTour ? "day_tour" : "overnight";
   const priceEstimate =
-    unit && nights > 0 ? nights * nightlyRate(unit, guests) : 0;
+    unit && nights > 0 ? stayTotal(unit, guests, stayType, nights) : 0;
+  const stayLength = isDayTour
+    ? "Day tour"
+    : `${nights} ${nights === 1 ? "night" : "nights"}`;
 
   const rateRows = unit
     ? hasGuestTiers(unit)
@@ -163,7 +180,7 @@ export default function UnitDetails() {
       ? `+${formatCurrency(unit.extra_guest_fee)} per extra guest beyond 4.`
       : null;
 
-  const requestHref = `/reservations/request/${unit?.id ?? id}?check_in=${encodeURIComponent(checkIn)}&check_out=${encodeURIComponent(checkOut)}&guests=${guests}`;
+  const requestHref = `/reservations/request/${unit?.id ?? id}?check_in=${encodeURIComponent(checkIn)}&check_out=${encodeURIComponent(checkOut)}&guests=${guests}${isDayTour ? "&type=day_tour" : ""}`;
 
   const canShare =
     typeof navigator !== "undefined" &&
@@ -219,9 +236,19 @@ export default function UnitDetails() {
   }
 
   function updateDates(start: string, end: string) {
+    // A day tour is one date, stored as [D, D+1).
+    const last = isDayTour && start ? addDays(start, 1) : end;
     setCheckIn(start);
-    setCheckOut(end);
-    void runCheck(start, end, guests);
+    setCheckOut(last);
+    void runCheck(start, last, guests);
+  }
+
+  function updateStayType(dayTour: boolean) {
+    setWantsDayTour(dayTour);
+    if (dayTour && checkIn) {
+      setCheckOut(addDays(checkIn, 1));
+      void runCheck(checkIn, addDays(checkIn, 1), guests);
+    }
   }
 
   function updateGuests(next: number) {
@@ -532,6 +559,12 @@ export default function UnitDetails() {
             <h2 className="font-heading text-2xl text-brand-dark">
               Check your dates
             </h2>
+            {offersDayTour(unit) && (
+              <StayTypeToggle
+                dayTour={wantsDayTour}
+                onChange={updateStayType}
+              />
+            )}
             <GuestStepper
               value={guests}
               max={unit.capacity}
@@ -544,7 +577,7 @@ export default function UnitDetails() {
                 minDate={minDate}
                 minAdvanceDays={minAdvance}
                 maxDate={addDays(todayManila(), rules?.max_advance_days ?? 365)}
-                maxNights={rules?.max_stay_nights ?? 30}
+                maxNights={isDayTour ? 1 : (rules?.max_stay_nights ?? 30)}
                 blockedRanges={blocked}
                 onChange={updateDates}
               />
@@ -605,8 +638,9 @@ export default function UnitDetails() {
                   {available ? (
                     <div className="mt-2 space-y-1 text-sm text-ink">
                       <p>
-                        {nights} {nights === 1 ? "night" : "nights"} ×{" "}
-                        {formatCurrency(nightlyRate(unit, guests))} ={" "}
+                        {isDayTour
+                          ? "Day tour: "
+                          : `${stayLength} × ${formatCurrency(nightlyRate(unit, guests))} = `}
                         <strong>{formatCurrency(priceEstimate)}</strong>
                       </p>
                       <p>
@@ -635,18 +669,6 @@ export default function UnitDetails() {
               >
                 Request this stay
               </Link>
-            )}
-            {offersDayTour(unit) && !isStaff && (
-              <p className="text-sm text-ink-muted">
-                Visiting for the day only?{" "}
-                <Link
-                  className="text-brand underline"
-                  to={`/reservations/request/${unit.id}?type=day_tour&guests=${guests}`}
-                >
-                  Request a day tour
-                </Link>
-                . A day tour uses the whole date for this unit.
-              </p>
             )}
             <details className="group text-sm text-ink-muted">
               <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-medium text-brand-dark">
@@ -680,7 +702,7 @@ export default function UnitDetails() {
                 <p className="min-w-0 font-heading text-xl tabular-nums text-brand-dark">
                   {formatCurrency(priceEstimate)}
                   <span className="block font-sans text-sm text-ink-muted">
-                    {nights} {nights === 1 ? "night" : "nights"}, available
+                    {stayLength}, available
                   </span>
                 </p>
                 <Link to={requestHref} className={buttonClass("primary")}>

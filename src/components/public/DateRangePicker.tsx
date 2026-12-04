@@ -1,5 +1,10 @@
 import { useId, useState, type KeyboardEvent } from "react";
-import { addDays, nightsBetween } from "../../lib/dates";
+import {
+  addDays,
+  bookingWindowLabel,
+  nightsBetween,
+  todayManila,
+} from "../../lib/dates";
 import { formatStayDate } from "../../lib/format";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -300,7 +305,7 @@ export function DateRangePicker({
         day isn’t counted as a night.
         {maxNights !== undefined && ` Stays can be up to ${maxNights} nights.`}
         {maxDate !== undefined &&
-          ` Check-in is open until ${formatStayDate(maxDate)}.`}
+          ` Bookings open up to ${bookingWindowLabel(nightsBetween(todayManila(), maxDate))} ahead: check-in until ${formatStayDate(maxDate)}.`}
       </p>
       <p
         aria-live="polite"
