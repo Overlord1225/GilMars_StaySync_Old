@@ -78,6 +78,8 @@ BEGIN
   -- 6. A request with no reference expires after the configured hours.
   PERFORM pg_temp.act_as(v_guest);
   v_stale := public.create_reservation_request(v_unit, v_start + 5, v_start + 6, 1, p_terms_version => 'test');
+  -- Backdate it outside any user session, so the guest update guard does not apply.
+  PERFORM set_config('request.jwt.claims', '', true);
   UPDATE public.reservations
   SET created_at = now() - make_interval(hours => v_rules.pending_expiry_hours + 1)
   WHERE id = v_stale;
