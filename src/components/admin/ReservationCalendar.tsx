@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/useToast";
 import { staffDayInfo } from "@/lib/calendar";
 import { todayManila } from "@/lib/dates";
+import { STAY_HOURS } from "@/lib/policies";
 import { addAirbnbReservation, addDateBlock } from "@/lib/db";
 import { friendlyReservationError } from "@/lib/reservationErrors";
 import type { Reservation, Unit } from "@/lib/types";
@@ -97,6 +98,9 @@ export function ReservationCalendar({
             ))}
           </Select>
         </div>
+        <p className="text-sm text-ink-muted">
+          Overnight: {STAY_HOURS.overnight}. Day tour: {STAY_HOURS.day_tour}.
+        </p>
         <DateRangePicker
           checkIn={checkIn}
           checkOut={checkOut}

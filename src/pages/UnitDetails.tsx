@@ -32,6 +32,7 @@ import { useToast } from "@/components/ui/useToast";
 import {
   CHECK_IN_TIME,
   CHECK_OUT_TIME,
+  STAY_HOURS,
   CLEANING_DEPOSIT,
   SECURITY_DEPOSIT,
 } from "@/lib/policies";
@@ -208,6 +209,7 @@ export default function UnitDetails() {
     end: string,
     guestCount: number,
     target: Unit | null = unit,
+    type: "overnight" | "day_tour" = stayType,
   ) {
     const run = ++checkRun.current;
     setAvailable(null);
@@ -225,7 +227,7 @@ export default function UnitDetails() {
     }
     setChecking(true);
     try {
-      const result = await queryAvailability(id, start, end);
+      const result = await queryAvailability(id, start, end, type);
       if (run === checkRun.current) setAvailable(result);
     } catch {
       if (run === checkRun.current)
@@ -247,7 +249,7 @@ export default function UnitDetails() {
     setWantsDayTour(dayTour);
     if (dayTour && checkIn) {
       setCheckOut(addDays(checkIn, 1));
-      void runCheck(checkIn, addDays(checkIn, 1), guests);
+      void runCheck(checkIn, addDays(checkIn, 1), guests, unit, "day_tour");
     }
   }
 
@@ -302,7 +304,7 @@ export default function UnitDetails() {
               </Button>
             ) : (
               <Link className={buttonClass("outline")} to="/units">
-                Browse stays
+                Choose a room
               </Link>
             )
           }
@@ -328,7 +330,7 @@ export default function UnitDetails() {
             title={unit.name}
             breadcrumbs={[
               { label: "Home", href: "/" },
-              { label: "Stays", href: "/units" },
+              { label: "Choose a room", href: "/units" },
               { label: unit.name },
             ]}
           />
@@ -565,6 +567,7 @@ export default function UnitDetails() {
                 onChange={updateStayType}
               />
             )}
+            <p className="text-sm text-ink-muted">{STAY_HOURS[stayType]}.</p>
             <GuestStepper
               value={guests}
               max={unit.capacity}
@@ -578,6 +581,7 @@ export default function UnitDetails() {
                 minAdvanceDays={minAdvance}
                 maxDate={addDays(todayManila(), rules?.max_advance_days ?? 365)}
                 maxNights={isDayTour ? 1 : (rules?.max_stay_nights ?? 30)}
+                stayType={stayType}
                 blockedRanges={blocked}
                 onChange={updateDates}
               />
@@ -648,7 +652,7 @@ export default function UnitDetails() {
                         <strong>{formatCurrency(deposit)}</strong>
                       </p>
                       <p>
-                        Remainder due at check-in:{" "}
+                        Balance due on or before check-in:{" "}
                         <strong>
                           {formatCurrency(Math.max(0, priceEstimate - deposit))}
                         </strong>
@@ -667,7 +671,7 @@ export default function UnitDetails() {
                 to={requestHref}
                 className={buttonClass("primary", "w-full")}
               >
-                Request this stay
+                Book this room
               </Link>
             )}
             <details className="group text-sm text-ink-muted">
@@ -679,9 +683,10 @@ export default function UnitDetails() {
                 />
               </summary>
               <p className="pb-2">
-                The down payment confirms your stay. At check-in you also pay a{" "}
-                {formatCurrency(SECURITY_DEPOSIT)} security deposit and a{" "}
-                {formatCurrency(CLEANING_DEPOSIT)} cleaning deposit. See the{" "}
+                The down payment, by GCash or bank transfer, confirms your stay.
+                At check-in you also pay a {formatCurrency(SECURITY_DEPOSIT)}{" "}
+                security deposit and a {formatCurrency(CLEANING_DEPOSIT)}{" "}
+                cleaning deposit. See the{" "}
                 <Link className="text-brand underline" to="/house-rules">
                   house rules
                 </Link>
@@ -706,7 +711,7 @@ export default function UnitDetails() {
                   </span>
                 </p>
                 <Link to={requestHref} className={buttonClass("primary")}>
-                  Request this stay
+                  Book this room
                 </Link>
               </>
             ) : (

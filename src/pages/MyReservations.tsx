@@ -13,7 +13,10 @@ import {
 import { nightsBetween, todayManila } from "../lib/dates";
 import { formatCurrency, formatStayDate } from "../lib/format";
 import { dayTourRate, isDayTour, nightlyRate } from "../lib/pricing";
-import { PaymentReferenceForm } from "../components/public/PaymentReferenceForm";
+import { BookingTimeline } from "../components/public/BookingTimeline";
+import { PaymentPanel } from "../components/public/PaymentPanel";
+import { bookingCode, bookingStep } from "../lib/booking";
+import { STAY_HOURS } from "../lib/policies";
 import { StayImage } from "../components/public/StayImage";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
@@ -31,10 +34,12 @@ import {
 import type { Reservation, Unit } from "../lib/types";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 
-function nextStep(status: Reservation["status"]): string {
-  switch (status) {
+function nextStep(row: Reservation): string {
+  switch (row.status) {
     case "pending":
-      return "Staff will verify your down payment and confirm.";
+      return row.paid_at || row.payment_reference
+        ? "GilMars is checking your payment."
+        : "Pay the down payment to confirm your booking.";
     case "confirmed":
       return "Confirmed. Staff will share arrival details.";
     case "rejected":
@@ -175,7 +180,7 @@ export default function MyReservations() {
           description="Your stay requests will appear here after you send one."
           action={
             <Link className={buttonClass("primary")} to="/units">
-              Browse stays
+              Choose a room
             </Link>
           }
         />
@@ -242,7 +247,7 @@ export default function MyReservations() {
         title="My reservations"
         actions={
           <Link className={buttonClass("outline")} to="/units">
-            Browse stays
+            Choose a room
           </Link>
         }
       />
@@ -262,19 +267,12 @@ export default function MyReservations() {
   );
 }
 
-// Unpaid requests expire when no payment reference arrives in time.
-function referenceDeadline(
+// Unpaid requests expire when the down payment does not arrive in time.
+function paymentDeadline(
   row: Reservation,
   expiryHours?: number,
 ): string | null {
-  if (
-    !expiryHours ||
-    !row.created_at ||
-    row.status !== "pending" ||
-    row.paid_at ||
-    row.payment_reference
-  )
-    return null;
+  if (!expiryHours || !row.created_at) return null;
   const deadline = new Date(
     new Date(row.created_at).getTime() + expiryHours * 3_600_000,
   );
@@ -285,13 +283,19 @@ function referenceDeadline(
   }).format(deadline);
 }
 
-function paymentLine(row: Reservation, deadline: string | null): string | null {
-  if (row.status !== "pending" && row.status !== "confirmed") return null;
-  if (row.paid_at) return "Down payment verified.";
+function paymentLine(row: Reservation, expiryHours?: number): string | null {
+  if (row.status === "confirmed")
+    return row.paid_at ? "Down payment received." : null;
+  if (row.paid_at)
+    return row.status === "completed"
+      ? null
+      : "Payment verified. GilMars will confirm your booking.";
+  if (row.status !== "pending") return null;
   if (row.payment_reference)
-    return `Reference sent (${row.payment_reference}). Staff will verify it.`;
+    return `Reference sent (${row.payment_reference}). GilMars will verify it.`;
+  const deadline = paymentDeadline(row, expiryHours);
   return deadline
-    ? `Down payment not paid yet. Send your payment reference by ${deadline} (Manila time) or the request expires.`
+    ? `Down payment not paid yet. Send your reference number by ${deadline} (Manila time) or the request expires.`
     : "Down payment not paid yet.";
 }
 
@@ -313,8 +317,9 @@ function ReservationItem({
   onReferenceSaved: (method: "GCash" | "Bank transfer", ref: string) => void;
 }) {
   const nights = nightsBetween(row.check_in, row.check_out);
-  const payment = paymentLine(row, referenceDeadline(row, expiryHours));
-  const canSendReference = row.status === "pending" && !row.paid_at;
+  const payment = paymentLine(row, expiryHours);
+  const step = bookingStep(row);
+  const canPay = row.status === "pending" && !row.paid_at;
   const itemRef = useRef<HTMLLIElement>(null);
 
   function printConfirmation() {
@@ -367,7 +372,8 @@ function ReservationItem({
       </div>
       <div className="min-w-0 flex-1 space-y-3">
         <p className="hidden text-sm text-ink print:block">
-          GilMars StaySync booking confirmation · Reference {row.id}
+          GilMars StaySync booking confirmation · Reference{" "}
+          {bookingCode(row.id)}
         </p>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -394,6 +400,11 @@ function ReservationItem({
           </div>
           <StatusBadge status={row.status} />
         </div>
+        <p className="text-sm text-ink-muted">
+          {bookingCode(row.id)} ·{" "}
+          {STAY_HOURS[isDayTour(row.stay_type) ? "day_tour" : "overnight"]}
+        </p>
+        {step && <BookingTimeline step={step} />}
         {unit && (
           <p className="text-sm tabular-nums text-ink">
             {isDayTour(row.stay_type) ? (
@@ -414,7 +425,7 @@ function ReservationItem({
             )}
           </p>
         )}
-        <p className="text-sm text-ink-muted">{nextStep(row.status)}</p>
+        <p className="text-sm text-ink-muted">{nextStep(row)}</p>
         {stayInfo && (
           <div className="rounded-control border border-rule p-3 text-sm">
             <h4 className="font-medium text-brand-dark">Arrival details</h4>
@@ -427,7 +438,34 @@ function ReservationItem({
           </div>
         )}
         {payment && <p className="text-sm text-ink">{payment}</p>}
+        {canPay && (
+          <details
+            open={!row.payment_reference}
+            className="no-print rounded-control border border-rule p-3"
+          >
+            <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">
+              {row.payment_reference
+                ? "Send a different reference number"
+                : "Pay the down payment"}
+            </summary>
+            <div className="pt-2">
+              <PaymentPanel
+                reservationId={row.id}
+                amount={row.deposit_amount ?? 1000}
+                onSaved={onReferenceSaved}
+              />
+            </div>
+          </details>
+        )}
         <div className="no-print flex flex-wrap items-center gap-x-4">
+          {row.paid_at && (
+            <Link
+              to={`/reservations/${row.id}/receipt`}
+              className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline"
+            >
+              View receipt
+            </Link>
+          )}
           <Link
             to={`/units/${row.unit_id}`}
             className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline"
@@ -454,24 +492,6 @@ function ReservationItem({
             </>
           )}
         </div>
-        {canSendReference && (
-          <details
-            open={!row.payment_reference}
-            className="no-print rounded-control border border-rule p-3"
-          >
-            <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">
-              {row.payment_reference
-                ? "Send an updated payment reference"
-                : "Send payment reference"}
-            </summary>
-            <div className="pt-2">
-              <PaymentReferenceForm
-                reservationId={row.id}
-                onSaved={onReferenceSaved}
-              />
-            </div>
-          </details>
-        )}
       </div>
     </li>
   );

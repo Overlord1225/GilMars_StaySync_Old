@@ -52,3 +52,7 @@ Run this once before launch and after any big schema change, using a throwaway p
 ## Recover from deleted project
 
 - Create new project, link, push migrations, run seed-required, restore data from backup (backups/), update .env, redeploy.
+
+## Payment accounts
+
+An admin enters the GCash name, number and QR image and the bank account under Booking rules in the app. They are stored in `payment_details`, never in the repository.

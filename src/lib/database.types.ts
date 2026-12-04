@@ -39,6 +39,29 @@ export type Database = {
   };
   public: {
     Tables: {
+      payment_details: {
+        Row: {
+          bank_account_name: string;
+          bank_account_number: string;
+          bank_name: string;
+          gcash_name: string;
+          gcash_number: string;
+          gcash_qr: string | null;
+          id: boolean;
+          updated_at: string;
+        };
+        Insert: { id?: boolean };
+        Update: {
+          bank_account_name?: string;
+          bank_account_number?: string;
+          bank_name?: string;
+          gcash_name?: string;
+          gcash_number?: string;
+          gcash_qr?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -663,7 +686,12 @@ export type Database = {
         Returns: undefined;
       };
       check_availability: {
-        Args: { p_check_in: string; p_check_out: string; p_unit_id: string };
+        Args: {
+          p_check_in: string;
+          p_check_out: string;
+          p_unit_id: string;
+          p_stay_type?: string;
+        };
         Returns: boolean;
       };
       confirm_reservation: {
@@ -713,11 +741,21 @@ export type Database = {
         Args: { p_inquiry_id: string };
         Returns: undefined;
       };
+      submit_deposit_reference: {
+        Args: {
+          p_method: string;
+          p_reference: string;
+          p_reservation_id: string;
+        };
+        Returns: undefined;
+      };
       get_booked_ranges: {
         Args: { p_from: string; p_to: string; p_unit_id: string };
         Returns: {
           check_in: string;
           check_out: string;
+          stay_type: string;
+          source: Database["public"]["Enums"]["reservation_source"];
         }[];
       };
       get_calendar_month: {
@@ -853,14 +891,6 @@ export type Database = {
         Args: {
           p_reservation_id: string;
           p_status: Database["public"]["Enums"]["reservation_status"];
-        };
-        Returns: undefined;
-      };
-      submit_deposit_reference: {
-        Args: {
-          p_method: string;
-          p_reference: string;
-          p_reservation_id: string;
         };
         Returns: undefined;
       };

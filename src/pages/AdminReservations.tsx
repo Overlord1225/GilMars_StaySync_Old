@@ -652,7 +652,9 @@ export default function AdminReservations() {
                           </span>
                         ) : (
                           <span className="text-ink-muted">
-                            Down payment pending
+                            {row.payment_reference
+                              ? `Reference to check: ${row.payment_method} · ${row.payment_reference}`
+                              : "Down payment pending"}
                           </span>
                         )}
                       </td>

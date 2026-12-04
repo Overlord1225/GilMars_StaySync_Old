@@ -24,7 +24,7 @@ DECLARE
   v_row public.reservations%ROWTYPE;
 BEGIN
   SELECT id INTO v_guest FROM public.profiles WHERE role = 'guest' AND is_active ORDER BY created_at LIMIT 1;
-  SELECT id INTO v_admin FROM public.profiles WHERE role = 'admin' AND is_active LIMIT 1;
+  SELECT id INTO v_admin FROM public.profiles WHERE role IN ('admin', 'super_admin') AND is_active LIMIT 1;
   SELECT id INTO v_unit FROM public.units WHERE is_active ORDER BY name LIMIT 1;
   SELECT * INTO v_rules FROM public.booking_rules WHERE id = true;
   IF v_guest IS NULL OR v_admin IS NULL OR v_unit IS NULL THEN
@@ -75,7 +75,7 @@ BEGIN
     IF SQLERRM LIKE 'FAILED:%' THEN RAISE; END IF;
   END;
 
-  -- 6. A request with no reference expires after the configured hours.
+  -- 6. An unpaid request expires after the configured hours.
   PERFORM pg_temp.act_as(v_guest);
   v_stale := public.create_reservation_request(v_unit, v_start + 5, v_start + 6, 1, p_terms_version => 'test');
   -- Backdate it outside any user session, so the guest update guard does not apply.

@@ -84,6 +84,6 @@ Manual security and workflow scenarios are in `supabase/tests/exploit_checks.md`
 - Booking status changes do not trigger app email or SMS notifications.
 - Removing a photo from a stay unlinks its URL but does not delete the Storage object.
 - Keyword matching can misclassify typos or ambiguous messages. It is rule-based and does not use machine learning or NLP.
-- Payments are recorded as external GCash or bank-transfer deposits; the app does not process payments.
+- Payments are made outside the app by GCash QR or bank transfer; staff verify the reference number. The app does not process payments.
 - Airbnb reservations are entered manually; Airbnb calendar sync is not implemented.
 - Multi-property support and refund tracking are out of scope.

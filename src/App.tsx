@@ -13,6 +13,7 @@ const Help = lazy(() => import("@/pages/Help"));
 const Landing = lazy(() => import("@/pages/Landing"));
 const Legal = lazy(() => import("@/pages/Legal"));
 const Login = lazy(() => import("@/pages/Login"));
+const Receipt = lazy(() => import("@/pages/Receipt"));
 const MyReservations = lazy(() => import("@/pages/MyReservations"));
 const MyInquiries = lazy(() => import("@/pages/MyInquiries"));
 const InquiryForm = lazy(() => import("@/pages/InquiryForm"));
@@ -203,6 +204,14 @@ export default function App() {
               element={
                 <RoutePage label="my reservations">
                   <MyReservations />
+                </RoutePage>
+              }
+            />
+            <Route
+              path="/reservations/:id/receipt"
+              element={
+                <RoutePage label="receipt">
+                  <Receipt />
                 </RoutePage>
               }
             />

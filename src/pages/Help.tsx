@@ -29,12 +29,12 @@ const questions = [
     title: "How much is the down payment, and how can I pay?",
     showDeposit: true,
     answer:
-      "It is non-refundable. Pay by GCash or bank transfer using the current verified account details shared by GilMars staff. Full payment is due on or before check-in. StaySync does not take online payments.",
+      "It is non-refundable. Pay by GCash QR or bank transfer using the accounts shown after you book, then enter the reference number in StaySync. The balance is due on or before check-in.",
   },
   {
     title: "How are rates charged, and do you offer day tours?",
     answer:
-      "Overnight rates are per night and depend on the number of guests; see each stay for its rates. Extra guests beyond the listed rates are charged per night. Day tours (PHP 1,599 for 1–2 guests, PHP 2,099 for 3, PHP 2,599 for 4, plus PHP 300 per extra guest) are arranged with the team through an inquiry and are not booked on StaySync. The regular rate applies on holidays and for concerts at the PH Arena.",
+      "Overnight rates are per night and depend on the number of guests; see each stay for its rates. Extra guests beyond the listed rates are charged per night. Day tours run 8:00 AM to 5:00 PM (PHP 1,599 for 1–2 guests, PHP 2,099 for 3, PHP 2,599 for 4, plus PHP 300 per extra guest) and are booked the same way as a stay. The regular rate applies on holidays and for concerts at the PH Arena.",
   },
   {
     title: "What time are check-in and check-out?",
@@ -48,7 +48,7 @@ const questions = [
   {
     title: "When are my dates held?",
     answer:
-      "Sending a request does not hold dates. GilMars staff must verify the down payment and confirm your request before the dates are held.",
+      "Your dates are held once GilMars verifies your down payment and the booking shows as Confirmed.",
   },
   {
     title: "How do I cancel a request?",
@@ -153,7 +153,7 @@ export default function Help() {
         </h2>
         <div className="flex flex-wrap gap-3">
           <Link to="/units" className={buttonClass("secondary")}>
-            Browse stays
+            Choose a room
           </Link>
         </div>
       </section>

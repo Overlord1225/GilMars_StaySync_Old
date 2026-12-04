@@ -27,3 +27,12 @@ export type AuthUser = {
   role: UserRole | null;
   is_active: boolean;
 };
+
+export type PaymentDetails = {
+  gcash_name: string;
+  gcash_number: string;
+  gcash_qr: string | null;
+  bank_name: string;
+  bank_account_name: string;
+  bank_account_number: string;
+};

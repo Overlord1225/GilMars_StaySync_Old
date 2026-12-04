@@ -14,6 +14,7 @@ import type {
   Reservation,
   ReservationStaffNote,
   Unit,
+  PaymentDetails,
 } from "@/lib/types";
 
 export async function getActiveUnits(): Promise<Unit[]> {
@@ -43,8 +44,11 @@ export async function getUnitById(id: string): Promise<Unit | null> {
 
 export async function getBlockedDateRanges(
   unitId: string,
-): Promise<{ check_in: string; check_out: string }[]> {
-  const from = todayManila();
+): Promise<
+  { check_in: string; check_out: string; stay_type: string; source: string }[]
+> {
+  // From yesterday, so a stay checking out today still counts for turnover.
+  const from = addDays(todayManila(), -1);
   const through = addDays(from, 730);
   const { data, error } = await supabase.rpc("get_booked_ranges", {
     p_unit_id: unitId,
@@ -59,11 +63,13 @@ export async function checkAvailability(
   unitId: string,
   checkIn: string,
   checkOut: string,
+  stayType: "overnight" | "day_tour" = "overnight",
 ): Promise<boolean> {
   const { data, error } = await supabase.rpc("check_availability", {
     p_unit_id: unitId,
     p_check_in: checkIn,
     p_check_out: checkOut,
+    p_stay_type: stayType,
   });
   if (error) throw error;
   return data;
@@ -241,6 +247,29 @@ export async function submitDepositReference(input: {
     p_method: input.method,
     p_reference: input.reference,
   });
+  if (error) throw error;
+}
+
+export async function getPaymentDetails(): Promise<PaymentDetails> {
+  const { data, error } = await supabase
+    .from("payment_details")
+    .select(
+      "gcash_name, gcash_number, gcash_qr, bank_name, bank_account_name, bank_account_number",
+    )
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updatePaymentDetails(
+  details: PaymentDetails,
+): Promise<void> {
+  const { error } = await supabase
+    .from("payment_details")
+    .update({ ...details, updated_at: new Date().toISOString() })
+    .eq("id", true)
+    .select("id")
+    .single();
   if (error) throw error;
 }
 

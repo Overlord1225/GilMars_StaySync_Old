@@ -7,6 +7,7 @@ import {
   isOverlapping,
   isValidRange,
   nightsBetween,
+  rangeUnavailable,
 } from "./dates";
 
 describe("reservation date ranges", () => {
@@ -78,5 +79,41 @@ describe("booking search helpers", () => {
     expect(bookingWindowLabel(180)).toBe("6 months");
     expect(bookingWindowLabel(90)).toBe("3 months");
     expect(bookingWindowLabel(30)).toBe("30 days");
+  });
+});
+
+describe("rangeUnavailable", () => {
+  const row = (
+    check_in: string,
+    check_out: string,
+    stay_type: string,
+    source = "staysync",
+  ) => ({ check_in, check_out, stay_type, source });
+  const booked = [
+    row("2026-12-10", "2026-12-12", "overnight"),
+    row("2026-12-20", "2026-12-21", "day_tour"),
+    row("2026-12-24", "2026-12-26", "overnight", "block"),
+  ];
+  const taken = (a: string, b: string, type: "overnight" | "day_tour") =>
+    rangeUnavailable(booked, a, b, type);
+
+  it("blocks a day tour on another stay's check-out date", () => {
+    expect(taken("2026-12-12", "2026-12-13", "day_tour")).toBe(true);
+    expect(taken("2026-12-12", "2026-12-13", "overnight")).toBe(false);
+  });
+
+  it("blocks an overnight stay ending on a day tour date", () => {
+    expect(taken("2026-12-19", "2026-12-20", "overnight")).toBe(true);
+    expect(taken("2026-12-21", "2026-12-22", "overnight")).toBe(false);
+  });
+
+  it("allows back-to-back day tours", () => {
+    expect(taken("2026-12-21", "2026-12-22", "day_tour")).toBe(false);
+    expect(taken("2026-12-19", "2026-12-20", "day_tour")).toBe(false);
+  });
+
+  it("ignores blocks for the turnover rule but not for overlap", () => {
+    expect(taken("2026-12-26", "2026-12-27", "day_tour")).toBe(false);
+    expect(taken("2026-12-25", "2026-12-26", "day_tour")).toBe(true);
   });
 });

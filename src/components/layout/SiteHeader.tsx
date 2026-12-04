@@ -10,6 +10,7 @@ import {
 } from "@/components/layout/siteNav";
 import { useDismissDetails } from "@/components/layout/useDismissDetails";
 import { useSignOut } from "@/components/layout/useSignOut";
+import { NextStayLabel } from "@/components/layout/NextStayLabel";
 import { Avatar } from "@/components/ui/Avatar";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { ThemeSwitch } from "@/components/ui/ThemeSwitch";
@@ -176,6 +177,7 @@ export function SiteHeader() {
           </details>
         </div>
       </div>
+      {role === "guest" && user && <NextStayLabel guestId={user.id} />}
     </header>
   );
 }

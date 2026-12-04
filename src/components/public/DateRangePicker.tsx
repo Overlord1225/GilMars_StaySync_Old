@@ -4,12 +4,13 @@ import {
   bookingWindowLabel,
   nightsBetween,
   todayManila,
+  rangeUnavailable,
+  type BookedRange,
 } from "../../lib/dates";
 import type { DayInfo } from "../../lib/calendar";
 import { formatStayDate } from "../../lib/format";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-type Range = { check_in: string; check_out: string };
 type Props = {
   checkIn: string;
   checkOut: string;
@@ -19,7 +20,8 @@ type Props = {
   maxDate?: string;
   /** Longest stay in nights. */
   maxNights?: number;
-  blockedRanges?: Range[];
+  blockedRanges?: BookedRange[];
+  stayType?: "overnight" | "day_tour";
   onChange?: (checkIn: string, checkOut: string) => void;
   /** Staff calendars only: it carries guest names. Never pass it on guest pages. */
   dayInfo?: Map<string, DayInfo>;
@@ -51,6 +53,7 @@ export function DateRangePicker({
   maxDate,
   maxNights,
   blockedRanges = [],
+  stayType,
   onChange,
   dayInfo,
   onInspect,
@@ -67,9 +70,7 @@ export function DateRangePicker({
       (range) => day >= range.check_in && day < range.check_out,
     );
   const isRangeBlocked = (start: string, end: string) =>
-    blockedRanges.some(
-      (range) => start < range.check_out && end > range.check_in,
-    );
+    rangeUnavailable(blockedRanges, start, end, stayType);
   const selectingCheckout = Boolean(checkIn && !checkOut);
   const nightCount = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
 
@@ -94,6 +95,12 @@ export function DateRangePicker({
     }
     if (day < minDate || tooFar(day) || (isBooked(day) && !selectingCheckout))
       return;
+    if (stayType === "day_tour" && isRangeBlocked(day, addDays(day, 1))) {
+      setAnnouncement(
+        "A day tour isn’t available on that date. Please choose another.",
+      );
+      return;
+    }
     if (!checkIn || checkOut || day <= checkIn) {
       onChange?.(day, "");
       setActiveDate(day);

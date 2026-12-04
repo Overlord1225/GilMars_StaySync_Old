@@ -121,13 +121,14 @@ function content(
           {
             title: "How booking works",
             body: list([
-              "Sending a request does not hold dates. A request stays Pending until staff confirm it.",
-              `A non-refundable down payment of ${deposit} must be paid and recorded before staff can confirm a direct booking.`,
+              "Dates are not held while a request is Pending. Staff confirm it after verifying the down payment.",
+              `A non-refundable down payment of ${deposit} must be paid and verified before a direct booking is confirmed.`,
+              "If your payment arrives after the dates are taken or the request has closed, GilMars returns it.",
               "Full payment is due on or before check-in. Meet GilMars staff at the clubhouse for contract signing and to complete payment.",
               "Bring valid IDs at check-in. Unregistered guests are strictly not allowed.",
               "Only Confirmed reservations block dates. Check-out is the day you leave and is not counted as a night, so back-to-back stays are allowed.",
               "Same-day bookings are not accepted. Requests must meet the minimum advance notice shown when you pick dates.",
-              "StaySync does not take online payments. Pay using the account details given by GilMars staff.",
+              "StaySync does not process payments. Pay by GCash or bank transfer to the accounts shown, and send the reference number.",
             ]),
           },
           {
