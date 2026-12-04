@@ -18,7 +18,6 @@ type NavGroup = {
 
 const dailyLinks: NavGroup["links"] = [
   ["Reservations", "/admin/reservations"],
-  ["Calendar", "/admin/calendar"],
   ["Inquiries", "/admin/inquiries"],
   ["Guests", "/admin/guests"],
 ];
@@ -44,7 +43,6 @@ const adminGroups: readonly NavGroup[] = [
 const adminShortcuts = {
   d: "/admin",
   r: "/admin/reservations",
-  c: "/admin/calendar",
   i: "/admin/inquiries",
   g: "/admin/guests",
 };

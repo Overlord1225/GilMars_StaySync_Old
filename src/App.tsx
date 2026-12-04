@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, Navigate } from "react-router-dom";
 import { GuestLayout } from "@/components/layout/GuestLayout";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { GuestOnly, ProtectedRoute } from "@/features/auth/ProtectedRoute";
@@ -32,7 +32,6 @@ const AuditLog = lazy(() => import("@/pages/AuditLog"));
 const StaffManagement = lazy(() => import("@/pages/StaffManagement"));
 const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
 const AdminReservations = lazy(() => import("@/pages/AdminReservations"));
-const AdminCalendar = lazy(() => import("@/pages/AdminCalendar"));
 const AdminInquiries = lazy(() => import("@/pages/AdminInquiries"));
 const AdminUnits = lazy(() => import("@/pages/AdminUnits"));
 const AdminGuests = lazy(() => import("@/pages/AdminGuests"));
@@ -263,7 +262,7 @@ export default function App() {
               path="calendar"
               element={
                 <RoutePage label="calendar">
-                  <AdminCalendar />
+                  <Navigate to="/admin/reservations" replace />
                 </RoutePage>
               }
             />

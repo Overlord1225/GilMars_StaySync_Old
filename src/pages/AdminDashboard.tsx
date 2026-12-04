@@ -179,12 +179,6 @@ export default function AdminDashboard() {
         actions={
           <>
             <Link
-              to="/admin/reservations?add=airbnb"
-              className={buttonClass("secondary")}
-            >
-              Add Airbnb booking
-            </Link>
-            <Link
               to="/admin/reservations?status=pending"
               className={buttonClass("primary")}
             >
@@ -199,7 +193,7 @@ export default function AdminDashboard() {
             "Today’s occupancy",
             `${occupied} / ${activeUnits.length}`,
             "units occupied",
-            "/admin/calendar",
+            "/admin/reservations",
           ],
           [
             "Pending requests",
