@@ -61,4 +61,13 @@ describe("staffDayInfo", () => {
     for (const day of ["2026-12-24", "2026-12-25", "2026-12-26"])
       expect(info.has(day)).toBe(false);
   });
+
+  it("frees the dates of a completed stay", () => {
+    const done = staffDayInfo(
+      [stay("done", "2026-12-08", "2026-12-10", { status: "completed" })],
+      "u1",
+      () => "Ana Cruz",
+    );
+    expect(done.size).toBe(0);
+  });
 });
