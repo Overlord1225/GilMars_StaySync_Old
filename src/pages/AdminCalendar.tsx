@@ -9,12 +9,16 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { useCalendarMonth } from "@/api/calendar";
+import { Tabs } from "@/components/ui/Tabs";
+import { useToast } from "@/components/ui/useToast";
+import { GuestViewCalendar } from "@/features/calendar/GuestViewCalendar";
+import { getCalendarMonth, useCalendarMonth } from "@/api/calendar";
 import { formatCurrency, formatStayDate } from "@/lib/format";
 import { isDayTour, nightlyRate, stayTotal } from "@/lib/pricing";
 import { nightsBetween, todayManila } from "@/lib/dates";
 import {
   longDate,
+  mapCalendarRow,
   monthLabel,
   sourceLabel,
   type CalendarDay,
@@ -297,7 +301,28 @@ export default function AdminCalendar() {
     (day) =>
       day.monthOffset === 0 && (day.occupied || day.checkOuts.length > 0),
   );
-  const reservation = reservations.find((item) => item.id === openId);
+  const { showToast } = useToast();
+  const [inspected, setInspected] = useState<
+    CalendarDay["reservations"][number] | null
+  >(null);
+  const reservation =
+    inspected ?? reservations.find((item) => item.id === openId);
+
+  async function inspectDay(day: string) {
+    try {
+      const rows = await getCalendarMonth(unitId, `${day.slice(0, 7)}-01`);
+      const found = rows.find(
+        (row) =>
+          row.status === "confirmed" &&
+          day >= row.check_in &&
+          day < row.check_out,
+      );
+      if (found) setInspected(mapCalendarRow(found));
+      else showToast("No confirmed stay covers that date.", "info");
+    } catch {
+      showToast("We couldn’t load that booking. Please try again.", "error");
+    }
+  }
 
   if (error) {
     return (
@@ -340,7 +365,7 @@ export default function AdminCalendar() {
           ) : undefined
         }
       />
-      <div className="grid gap-3 sm:grid-cols-3 items-end">
+      <div className="max-w-sm">
         <Select
           id="calendar-unit"
           label="Stay"
@@ -355,249 +380,293 @@ export default function AdminCalendar() {
             </option>
           ))}
         </Select>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              aria-label="Previous month"
-              onClick={() => {
-                const { year: prevYear, month: prevMonthValue } = prevMonth();
-                setYear(prevYear);
-                setMonth(prevMonthValue);
-              }}
-            >
-              ‹
-            </Button>
-            <span className="text-sm font-semibold text-ink">
-              {monthLabel(year, month)}
-            </span>
-            <Button
-              variant="outline"
-              aria-label="Next month"
-              onClick={() => {
-                const { year: nextYear, month: nextMonthValue } = nextMonth();
-                setYear(nextYear);
-                setMonth(nextMonthValue);
-              }}
-            >
-              ›
-            </Button>
-          </div>
-          <Button
-            variant="outline"
-            aria-label="Go to today"
-            onClick={() => {
-              setYear(Number(today.slice(0, 4)));
-              setMonth(Number(today.slice(5, 7)));
-            }}
-          >
-            Today
-          </Button>
-        </div>
       </div>
 
-      {unitsError ? (
-        <EmptyState
-          headingLevel={2}
-          title="Stays did not load"
-          description="Refresh the page to try again."
-        />
-      ) : !unitId ? (
-        <EmptyState headingLevel={2} title="Select a stay" />
-      ) : loading ? (
-        <Skeleton className="h-96 w-full rounded-card" label="Loading month" />
-      ) : (
-        <>
-          <ul
-            aria-label="Colour key"
-            className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-muted"
-          >
-            {[
-              ["StaySync, confirmed", "bg-success-50 border-solid"],
-              ["Airbnb, confirmed", "bg-brand-light border-solid"],
-              ["Blocked", "bg-status-cancelled-bg border-solid"],
-              ["Pending request", "bg-transparent border-dashed"],
-            ].map(([label, swatch]) => (
-              <li key={label} className="inline-flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className={`size-4 rounded border-2 border-ink-muted ${swatch}`}
-                />
-                {label}
-              </li>
-            ))}
-          </ul>
-          <Button
-            variant="outline"
-            aria-pressed={weekView}
-            onClick={() => setWeekView((value) => !value)}
-          >
-            {weekView ? "Show month" : "Show one week"}
-          </Button>
-          {weekView && (
-            <section aria-label="Week view" className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  aria-label="Previous week"
-                  disabled={weekIdx === 0}
-                  onClick={() =>
-                    setWeekPick({ key: monthKey, idx: weekIdx - 1 })
-                  }
-                >
-                  ‹
-                </Button>
-                <span className="text-sm font-semibold text-ink">
-                  {shownWeek[0] && longDate(shownWeek[0].date)} to{" "}
-                  {shownWeek.at(-1) && longDate(shownWeek.at(-1)!.date)}
-                </span>
-                <Button
-                  variant="outline"
-                  aria-label="Next week"
-                  disabled={weekIdx >= weeks.length - 1}
-                  onClick={() =>
-                    setWeekPick({ key: monthKey, idx: weekIdx + 1 })
-                  }
-                >
-                  ›
-                </Button>
-              </div>
-              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-7">
-                {shownWeek.map((day) => (
-                  <li
-                    key={day.date}
-                    className="rounded-card border border-rule bg-surface p-3"
+      <Tabs
+        label="Calendar views"
+        items={[
+          {
+            id: "month",
+            label: "Month grid",
+            content: (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      aria-label="Previous month"
+                      onClick={() => {
+                        const { year: prevYear, month: prevMonthValue } =
+                          prevMonth();
+                        setYear(prevYear);
+                        setMonth(prevMonthValue);
+                      }}
+                    >
+                      ‹
+                    </Button>
+                    <span className="text-sm font-semibold text-ink">
+                      {monthLabel(year, month)}
+                    </span>
+                    <Button
+                      variant="outline"
+                      aria-label="Next month"
+                      onClick={() => {
+                        const { year: nextYear, month: nextMonthValue } =
+                          nextMonth();
+                        setYear(nextYear);
+                        setMonth(nextMonthValue);
+                      }}
+                    >
+                      ›
+                    </Button>
+                  </div>
+                  <Button
+                    variant="outline"
+                    aria-label="Go to today"
+                    onClick={() => {
+                      setYear(Number(today.slice(0, 4)));
+                      setMonth(Number(today.slice(5, 7)));
+                    }}
                   >
-                    <h3 className="text-sm font-medium text-brand-dark">
-                      {longDate(day.date)}
-                    </h3>
-                    <div className="mt-2 flex flex-col gap-1.5">
-                      {day.reservations.length === 0 && (
-                        <p className="text-xs text-ink-muted">Free</p>
-                      )}
-                      {day.reservations.map((reservation) => (
-                        <OccupancyPill
-                          key={reservation.id}
-                          reservation={reservation}
-                          onView={() => setOpenId(reservation.id)}
-                        />
+                    Today
+                  </Button>
+                </div>
+                {unitsError ? (
+                  <EmptyState
+                    headingLevel={2}
+                    title="Stays did not load"
+                    description="Refresh the page to try again."
+                  />
+                ) : !unitId ? (
+                  <EmptyState headingLevel={2} title="Select a stay" />
+                ) : loading ? (
+                  <Skeleton
+                    className="h-96 w-full rounded-card"
+                    label="Loading month"
+                  />
+                ) : (
+                  <>
+                    <ul
+                      aria-label="Colour key"
+                      className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-muted"
+                    >
+                      {[
+                        ["StaySync, confirmed", "bg-success-50 border-solid"],
+                        ["Airbnb, confirmed", "bg-brand-light border-solid"],
+                        ["Blocked", "bg-status-cancelled-bg border-solid"],
+                        ["Pending request", "bg-transparent border-dashed"],
+                      ].map(([label, swatch]) => (
+                        <li
+                          key={label}
+                          className="inline-flex items-center gap-2"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`size-4 rounded border-2 border-ink-muted ${swatch}`}
+                          />
+                          {label}
+                        </li>
                       ))}
+                    </ul>
+                    <Button
+                      variant="outline"
+                      aria-pressed={weekView}
+                      onClick={() => setWeekView((value) => !value)}
+                    >
+                      {weekView ? "Show month" : "Show one week"}
+                    </Button>
+                    {weekView && (
+                      <section aria-label="Week view" className="space-y-3">
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            aria-label="Previous week"
+                            disabled={weekIdx === 0}
+                            onClick={() =>
+                              setWeekPick({ key: monthKey, idx: weekIdx - 1 })
+                            }
+                          >
+                            ‹
+                          </Button>
+                          <span className="text-sm font-semibold text-ink">
+                            {shownWeek[0] && longDate(shownWeek[0].date)} to{" "}
+                            {shownWeek.at(-1) &&
+                              longDate(shownWeek.at(-1)!.date)}
+                          </span>
+                          <Button
+                            variant="outline"
+                            aria-label="Next week"
+                            disabled={weekIdx >= weeks.length - 1}
+                            onClick={() =>
+                              setWeekPick({ key: monthKey, idx: weekIdx + 1 })
+                            }
+                          >
+                            ›
+                          </Button>
+                        </div>
+                        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-7">
+                          {shownWeek.map((day) => (
+                            <li
+                              key={day.date}
+                              className="rounded-card border border-rule bg-surface p-3"
+                            >
+                              <h3 className="text-sm font-medium text-brand-dark">
+                                {longDate(day.date)}
+                              </h3>
+                              <div className="mt-2 flex flex-col gap-1.5">
+                                {day.reservations.length === 0 && (
+                                  <p className="text-xs text-ink-muted">Free</p>
+                                )}
+                                {day.reservations.map((reservation) => (
+                                  <OccupancyPill
+                                    key={reservation.id}
+                                    reservation={reservation}
+                                    onView={() => setOpenId(reservation.id)}
+                                  />
+                                ))}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )}
+                    <div className={weekView ? "hidden" : "hidden md:block"}>
+                      <Card padded={false} className="overflow-hidden">
+                        <table
+                          role="grid"
+                          aria-label={`${monthLabel(year, month)} occupancy grid`}
+                          className="w-full table-fixed border-collapse text-center"
+                        >
+                          <thead>
+                            <tr>
+                              {WEEKDAYS.map((weekday) => (
+                                <th
+                                  key={weekday}
+                                  scope="col"
+                                  className="border-b border-rule bg-surface text-2xs font-medium text-ink-muted px-2 py-3"
+                                >
+                                  {weekday}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {weeks.map((week, weekIndex) => (
+                              <tr key={weekIndex}>
+                                {week.map((day) => (
+                                  <DayCell
+                                    key={day.date}
+                                    day={day}
+                                    unitId={unitId}
+                                    onView={setOpenId}
+                                  />
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </Card>
                     </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          <div className={weekView ? "hidden" : "hidden md:block"}>
-            <Card padded={false} className="overflow-hidden">
-              <table
-                role="grid"
-                aria-label={`${monthLabel(year, month)} occupancy grid`}
-                className="w-full table-fixed border-collapse text-center"
-              >
-                <thead>
-                  <tr>
-                    {WEEKDAYS.map((weekday) => (
-                      <th
-                        key={weekday}
-                        scope="col"
-                        className="border-b border-rule bg-surface text-2xs font-medium text-ink-muted px-2 py-3"
-                      >
-                        {weekday}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {weeks.map((week, weekIndex) => (
-                    <tr key={weekIndex}>
-                      {week.map((day) => (
-                        <DayCell
-                          key={day.date}
-                          day={day}
-                          unitId={unitId}
-                          onView={setOpenId}
+                    <div className={weekView ? "hidden" : "md:hidden"}>
+                      {activeDays.length === 0 ? (
+                        <EmptyState
+                          headingLevel={2}
+                          title="No stays this month"
+                          action={
+                            <Link
+                              to={`/admin/reservations?add=airbnb&unitId=${unitId}`}
+                              className={buttonClass("outline")}
+                            >
+                              Add Airbnb booking
+                            </Link>
+                          }
                         />
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
-          </div>
-          <div className={weekView ? "hidden" : "md:hidden"}>
-            {activeDays.length === 0 ? (
-              <EmptyState
-                headingLevel={2}
-                title="No stays this month"
-                action={
-                  <Link
-                    to={`/admin/reservations?add=airbnb&unitId=${unitId}`}
-                    className={buttonClass("outline")}
-                  >
-                    Add Airbnb booking
-                  </Link>
-                }
+                      ) : (
+                        <Card
+                          as="section"
+                          padded={false}
+                          aria-label="Stays by day"
+                        >
+                          <ul className="divide-y divide-rule">
+                            {activeDays.map((day) => {
+                              const outgoingOnly = day.checkOuts.filter(
+                                (checkout) =>
+                                  !day.checkIns.some(
+                                    (checkin) => checkin.id === checkout.id,
+                                  ),
+                              );
+                              return (
+                                <li key={day.date} className="p-4">
+                                  <h3 className="text-sm text-brand-dark">
+                                    {longDate(day.date)}
+                                  </h3>
+                                  {day.reservations.map((reservation) => (
+                                    <button
+                                      key={reservation.id}
+                                      type="button"
+                                      className="mt-1 block min-h-11 w-full rounded-control text-left text-sm transition-colors duration-ui ease-ui hover:bg-brand-light/40"
+                                      onClick={() => setOpenId(reservation.id)}
+                                    >
+                                      <span className="font-medium text-ink">
+                                        {reservation.guestDisplayName}
+                                      </span>
+                                      <span className="block text-xs text-ink-muted">
+                                        {formatStayDate(reservation.checkIn)} to{" "}
+                                        {formatStayDate(reservation.checkOut)} ·{" "}
+                                        {sourceLabel(reservation.source)} ·
+                                        <StatusBadge
+                                          status={reservation.status}
+                                        />
+                                      </span>
+                                    </button>
+                                  ))}
+                                  {outgoingOnly.length > 0 && (
+                                    <p className="mt-1 text-xs text-ink-muted">
+                                      Check-out:{" "}
+                                      {outgoingOnly
+                                        .map(
+                                          (reservation) =>
+                                            reservation.guestDisplayName,
+                                        )
+                                        .join(", ")}
+                                    </p>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </Card>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            ),
+          },
+          {
+            id: "guest",
+            label: "Guest calendar",
+            content: unitId ? (
+              <GuestViewCalendar
+                unitId={unitId}
+                onInspect={(day) => void inspectDay(day)}
               />
             ) : (
-              <Card as="section" padded={false} aria-label="Stays by day">
-                <ul className="divide-y divide-rule">
-                  {activeDays.map((day) => {
-                    const outgoingOnly = day.checkOuts.filter(
-                      (checkout) =>
-                        !day.checkIns.some(
-                          (checkin) => checkin.id === checkout.id,
-                        ),
-                    );
-                    return (
-                      <li key={day.date} className="p-4">
-                        <h3 className="text-sm text-brand-dark">
-                          {longDate(day.date)}
-                        </h3>
-                        {day.reservations.map((reservation) => (
-                          <button
-                            key={reservation.id}
-                            type="button"
-                            className="mt-1 block min-h-11 w-full rounded-control text-left text-sm transition-colors duration-ui ease-ui hover:bg-brand-light/40"
-                            onClick={() => setOpenId(reservation.id)}
-                          >
-                            <span className="font-medium text-ink">
-                              {reservation.guestDisplayName}
-                            </span>
-                            <span className="block text-xs text-ink-muted">
-                              {formatStayDate(reservation.checkIn)} to{" "}
-                              {formatStayDate(reservation.checkOut)} ·{" "}
-                              {sourceLabel(reservation.source)} ·
-                              <StatusBadge status={reservation.status} />
-                            </span>
-                          </button>
-                        ))}
-                        {outgoingOnly.length > 0 && (
-                          <p className="mt-1 text-xs text-ink-muted">
-                            Check-out:{" "}
-                            {outgoingOnly
-                              .map(
-                                (reservation) => reservation.guestDisplayName,
-                              )
-                              .join(", ")}
-                          </p>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </Card>
-            )}
-          </div>
-        </>
-      )}
+              <EmptyState headingLevel={2} title="Select a stay" />
+            ),
+          },
+        ]}
+      />
 
-      {openId && reservation && unit && (
+      {reservation && unit && (
         <ReservationModal
           reservation={reservation}
           unitName={unit.name}
           unit={unit}
-          onClose={() => setOpenId(null)}
+          onClose={() => {
+            setOpenId(null);
+            setInspected(null);
+          }}
         />
       )}
     </section>
