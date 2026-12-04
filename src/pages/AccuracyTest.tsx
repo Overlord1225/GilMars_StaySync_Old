@@ -4,9 +4,9 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { getActiveKeywords, getTestInquiries } from "@/lib/db";
+import { getActiveKeywords, getAllInquiries, getTestInquiries } from "@/lib/db";
 import { availabilityCases, isAvailable } from "@/lib/availability";
-import { categoryMetrics } from "@/lib/accuracy";
+import { categoryMetrics, guestAgreement } from "@/lib/accuracy";
 import { categorize, type Keyword } from "@/lib/categorize";
 import type { InquiryCategory } from "@/lib/types";
 
@@ -26,15 +26,18 @@ export default function AccuracyTest() {
       language: string;
     }[]
   >([]);
+  const [agreement, setAgreement] = useState({ agreed: 0, total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   const load = useCallback(async () => {
     try {
-      const [keywordRows, testRows] = await Promise.all([
+      const [keywordRows, testRows, inquiryRows] = await Promise.all([
         getActiveKeywords(),
         getTestInquiries(),
+        getAllInquiries(),
       ]);
+      setAgreement(guestAgreement(inquiryRows));
       setKeywords(
         keywordRows.map((row) => ({
           category: row.category,
@@ -249,6 +252,16 @@ export default function AccuracyTest() {
           </Card>
         </>
       )}
+      <Card>
+        <h2 className="font-heading text-xl text-brand-dark">
+          Guest choice vs keywords
+        </h2>
+        <p className="mt-1 text-sm">
+          {agreement.total
+            ? `${agreement.agreed} of ${agreement.total} real inquiries matched (${Math.round((agreement.agreed / agreement.total) * 100)}%).`
+            : "No inquiries with a guest-chosen category yet."}
+        </p>
+      </Card>
       <Card>
         <h2 className="font-heading text-xl text-brand-dark">
           Availability test

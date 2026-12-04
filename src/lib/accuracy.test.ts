@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryMetrics } from "./accuracy";
+import { categoryMetrics, guestAgreement } from "./accuracy";
 
 describe("categoryMetrics", () => {
   const results = [
@@ -27,5 +27,17 @@ describe("categoryMetrics", () => {
   it("returns null recall when nothing was expected", () => {
     expect(d?.recall).toBeNull();
     expect(d?.precision).toBeNull();
+  });
+});
+
+describe("guestAgreement", () => {
+  it("counts only inquiries where the guest chose a category", () => {
+    expect(
+      guestAgreement([
+        { guest_category: "complaint", original_category: "complaint" },
+        { guest_category: "complaint", original_category: "general_question" },
+        { guest_category: null, original_category: "complaint" },
+      ]),
+    ).toEqual({ agreed: 1, total: 2 });
   });
 });

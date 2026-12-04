@@ -31,3 +31,21 @@ export function categoryMetrics<C extends string>(
     };
   });
 }
+
+/**
+ * How often the guest's own choice matches the automatic keyword category.
+ * Inquiries sent before the dropdown existed have no choice and are skipped.
+ */
+export function guestAgreement(
+  rows: {
+    guest_category: string | null;
+    original_category: string | null;
+  }[],
+): { agreed: number; total: number } {
+  const chosen = rows.filter((row) => row.guest_category);
+  return {
+    agreed: chosen.filter((row) => row.guest_category === row.original_category)
+      .length,
+    total: chosen.length,
+  };
+}
