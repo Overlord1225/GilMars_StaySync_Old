@@ -111,7 +111,10 @@ export function SiteHeader() {
                 </span>
                 <span className="hidden md:inline">{chevron}</span>
               </summary>
-              <nav aria-label="Account navigation" className={panelClass}>
+              <nav
+                aria-label="Account navigation"
+                className={`${panelClass} max-md:-right-24`}
+              >
                 <p className="mb-1 border-b border-rule px-3 pb-2 pt-1 text-sm">
                   <span className="block font-semibold text-brand-dark">
                     {fullName}
