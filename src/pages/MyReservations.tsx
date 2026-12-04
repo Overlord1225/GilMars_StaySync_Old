@@ -182,7 +182,7 @@ export default function MyReservations() {
           description="Your stay requests will appear here after you send one."
           action={
             <Link className={buttonClass("primary")} to="/units">
-              Browse stays
+              Choose a room
             </Link>
           }
         />
@@ -237,7 +237,7 @@ export default function MyReservations() {
         title="My reservations"
         actions={
           <Link className={buttonClass("outline")} to="/units">
-            Browse stays
+            Choose a room
           </Link>
         }
       />

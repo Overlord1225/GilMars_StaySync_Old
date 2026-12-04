@@ -882,14 +882,6 @@ export type Database = {
         };
         Returns: undefined;
       };
-      submit_deposit_reference: {
-        Args: {
-          p_method: string;
-          p_reference: string;
-          p_reservation_id: string;
-        };
-        Returns: undefined;
-      };
     };
     Enums: {
       category_source: "auto" | "admin";

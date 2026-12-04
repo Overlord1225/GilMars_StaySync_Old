@@ -1,18 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import type { BookingRule, Unit } from "../lib/types";
+import type { BookingRule } from "../lib/types";
 import { addDays, earliestCheckIn } from "../lib/dates";
 import { formatCurrency } from "../lib/format";
-import { getActiveUnits, getBookingRules } from "../lib/db";
-import { guestTierSummary } from "../lib/pricing";
+import { getBookingRules } from "../lib/db";
 import { Button } from "../components/ui/Button";
 import { buttonClass, linkBase } from "../components/ui/buttonStyles";
-import { Card } from "../components/ui/Card";
 import { Input } from "../components/ui/Input";
-import { Skeleton } from "../components/ui/Skeleton";
-import { EmptyState } from "../components/ui/EmptyState";
 import { StayImage } from "../components/public/StayImage";
-import { UnitCard } from "../components/public/UnitCard";
 import { Head } from "../components/ui/Head";
 import poolPhoto from "../assets/pool.webp";
 import heroPhoto from "../assets/unit-g-studio.webp";
@@ -28,10 +23,7 @@ import { SITE_URL } from "@/lib/siteUrl";
 
 export default function Landing() {
   const navigate = useNavigate();
-  const [units, setUnits] = useState<Unit[]>([]);
   const [rules, setRules] = useState<BookingRule | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [loaded, setLoaded] = useState(false);
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [searchError, setSearchError] = useState<{
@@ -41,20 +33,12 @@ export default function Landing() {
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([getActiveUnits(), getBookingRules()])
-      .then(([unitRows, bookingRules]) => {
-        if (!mounted) return;
-        // Simulated study units stay on /units but not on the landing page.
-        setUnits(unitRows.filter((unit) => !/\(demo\)/i.test(unit.name)));
-        setRules(bookingRules);
-        setLoaded(true);
+    getBookingRules()
+      .then((bookingRules) => {
+        if (mounted) setRules(bookingRules);
       })
-      .catch(() => {
-        if (mounted) {
-          setLoadError(true);
-          setLoaded(true);
-        }
-      });
+      // The defaults below cover a failed load.
+      .catch(() => undefined);
     return () => {
       mounted = false;
     };
@@ -63,14 +47,6 @@ export default function Landing() {
   const minimumAdvanceDays = Math.max(1, rules?.min_advance_days ?? 1);
   const minimumDate = earliestCheckIn(minimumAdvanceDays);
   const depositAmount = rules?.deposit_amount ?? 1000;
-  // Only compare when the stays differ; today every other row is identical.
-  const unitsDiffer = units.some(
-    (unit) =>
-      unit.price_per_night !== units[0]?.price_per_night ||
-      unit.capacity !== units[0]?.capacity,
-  );
-  // Hero shows the Building G (Unit 530) cover: the best whole-room shot. Falls
-  // back to the first unit if that unit is renamed or inactive.
   const handleQuickSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const problem = !checkIn
@@ -130,7 +106,7 @@ export default function Landing() {
               </h1>
               <p className="mx-auto mt-4 max-w-md text-lg text-on-band">
                 GilMars stays, booked directly with the team. Pick your dates,
-                send a request, and we’ll confirm with you.
+                pay the down payment, and you’re confirmed.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Link
@@ -140,7 +116,7 @@ export default function Landing() {
                     "focus-visible:ring-2 focus-visible:ring-white",
                   )}
                 >
-                  Browse our stays
+                  Choose a room
                 </Link>
                 <Link
                   to="/inquire"
@@ -211,69 +187,24 @@ export default function Landing() {
         </section>
 
         <section aria-labelledby="units-heading" className="bg-paper">
-          <div className="reveal mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-            <div className="mb-8">
+          <div className="reveal mx-auto grid max-w-7xl gap-6 px-4 py-16 sm:px-6 md:grid-cols-12 md:items-end lg:px-8 lg:py-24">
+            <div className="md:col-span-8">
               <h2
                 id="units-heading"
                 className="text-3xl text-brand-dark sm:text-4xl"
               >
-                Our stays
+                Find your room
               </h2>
+              <p className="mt-3 max-w-md text-ink-muted">
+                Pick your dates and see which rooms are free, with the price for
+                your group.
+              </p>
             </div>
-            {loadError ? (
-              <Card className="p-5" role="alert">
-                <p className="text-sm text-danger-700">
-                  We couldn’t load the stays right now. Please try browsing all
-                  units.
-                </p>
-                <Link
-                  to="/units"
-                  className="mt-2 inline-flex min-h-11 items-center font-medium text-brand underline"
-                >
-                  Browse units
-                </Link>
-              </Card>
-            ) : !loaded ? (
-              <div className="grid gap-6 md:grid-cols-2">
-                {[1, 2].map((item) => (
-                  <div key={item} className="space-y-3">
-                    <Skeleton
-                      className="aspect-card w-full rounded-card"
-                      label="Loading stay photo"
-                    />
-                    <Skeleton className="h-6 w-2/3" label="Loading stay name" />
-                    <Skeleton
-                      className="h-4 w-full"
-                      label="Loading stay details"
-                    />
-                  </div>
-                ))}
-              </div>
-            ) : units.length === 0 ? (
-              <EmptyState
-                title="No stays are available yet"
-                description="Please check again soon, or browse all our stays when they reopen."
-                action={
-                  <Link
-                    to="/units"
-                    className="inline-flex min-h-11 items-center font-medium text-brand underline"
-                  >
-                    Browse stays
-                  </Link>
-                }
-              />
-            ) : (
-              <ul className="grid gap-6 md:grid-cols-2 md:gap-10">
-                {units.map((unit) => (
-                  <UnitCard
-                    key={unit.id}
-                    unit={unit}
-                    to={`/units/${unit.id}`}
-                    compact
-                  />
-                ))}
-              </ul>
-            )}
+            <div className="md:col-span-4 md:text-right">
+              <Link to="/units" className={buttonClass("primary")}>
+                Choose a room
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -293,15 +224,15 @@ export default function Landing() {
                 {[
                   {
                     title: "Choose your dates",
-                    text: `Select a stay and dates in advance. We need at least ${minimumAdvanceDays} ${minimumAdvanceDays === 1 ? "day" : "days"} notice.`,
+                    text: `Select your dates and a free room. We need at least ${minimumAdvanceDays} ${minimumAdvanceDays === 1 ? "day" : "days"} notice.`,
                   },
                   {
-                    title: "Send a request",
-                    text: "Share your guest details and review your stay before sending the request.",
+                    title: "Review and accept",
+                    text: "Check the price breakdown and accept the booking agreement and privacy policy.",
                   },
                   {
-                    title: "Verify your down payment",
-                    text: "Pay the down payment by GCash or bank transfer. Your dates are held once staff verify it and confirm.",
+                    title: "Pay the down payment",
+                    text: "Pay by GCash or card. Your booking is confirmed once the payment is received.",
                   },
                 ].map((step, index) => (
                   <li
@@ -323,105 +254,6 @@ export default function Landing() {
               </ol>
             </div>
           </section>
-
-          {unitsDiffer && (
-            <section
-              aria-labelledby="compare-heading"
-              className="reveal mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20"
-            >
-              <h2
-                id="compare-heading"
-                className="text-3xl text-brand-dark sm:text-4xl"
-              >
-                Compare our stays
-              </h2>
-              <div
-                className="mt-6 overflow-x-auto rounded-card border border-rule bg-surface-warm shadow-soft"
-                tabIndex={0}
-                role="region"
-                aria-label="Compare our stays"
-              >
-                <table className="w-full min-w-120 text-left text-sm">
-                  <caption className="sr-only">Compare our stays</caption>
-                  <thead className="bg-mango-light text-brand-dark">
-                    <tr>
-                      <th scope="col" className="p-4 font-semibold">
-                        Detail
-                      </th>
-                      {units.map((unit) => (
-                        <th
-                          key={unit.id}
-                          scope="col"
-                          className="p-4 font-heading text-lg"
-                        >
-                          {unit.name}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-rule tabular-nums">
-                    <tr>
-                      <th
-                        scope="row"
-                        className="p-4 font-medium text-ink-muted"
-                      >
-                        Nightly rate
-                      </th>
-                      {units.map((unit) => (
-                        <td key={unit.id} className="p-4">
-                          {formatCurrency(unit.price_per_night)}
-                          {guestTierSummary(unit) && (
-                            <span className="block text-sm text-ink-muted">
-                              {guestTierSummary(unit)}
-                            </span>
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                    <tr>
-                      <th
-                        scope="row"
-                        className="p-4 font-medium text-ink-muted"
-                      >
-                        Capacity
-                      </th>
-                      {units.map((unit) => (
-                        <td key={unit.id} className="p-4">
-                          Up to {unit.capacity} guests
-                        </td>
-                      ))}
-                    </tr>
-                    <tr>
-                      <th
-                        scope="row"
-                        className="p-4 font-medium text-ink-muted"
-                      >
-                        Down payment
-                      </th>
-                      {units.map((unit) => (
-                        <td key={unit.id} className="p-4">
-                          {formatCurrency(depositAmount)} (non-refundable)
-                        </td>
-                      ))}
-                    </tr>
-                    <tr>
-                      <th
-                        scope="row"
-                        className="p-4 font-medium text-ink-muted"
-                      >
-                        Check-in / check-out
-                      </th>
-                      {units.map((unit) => (
-                        <td key={unit.id} className="p-4">
-                          {CHECK_IN_TIME} / {CHECK_OUT_TIME}
-                        </td>
-                      ))}
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
         </div>
 
         <div className="border-y border-edge-warm bg-paper">
@@ -530,7 +362,7 @@ export default function Landing() {
                 {[
                   {
                     q: "How does the down payment work?",
-                    a: `A fixed ${formatCurrency(depositAmount)} non-refundable down payment. Your dates are held after we verify it and confirm your reservation.`,
+                    a: `A fixed ${formatCurrency(depositAmount)} non-refundable down payment. Pay it online by GCash or card; your booking is confirmed once it is received.`,
                   },
                   {
                     q: "What other deposits are there?",

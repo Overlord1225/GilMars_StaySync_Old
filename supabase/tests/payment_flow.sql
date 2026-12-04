@@ -1,4 +1,4 @@
--- End-to-end down payment flow: request, guest reference, staff verification,
+-- End-to-end down payment flow: request, staff-recorded payment,
 -- confirmation, overlap rejection and expiry. Everything runs inside
 -- BEGIN ... ROLLBACK, so nothing is kept. Run the whole file at once.
 -- A failed step raises "FAILED: ..."; success returns one row, 'payment flow passed'.
@@ -42,13 +42,6 @@ BEGIN
     RAISE EXCEPTION 'FAILED: new request is not a pending row with consent and down payment';
   END IF;
 
-  -- 2. Guest sends a reference; it is cleaned and the request stays unpaid.
-  PERFORM public.submit_deposit_reference(v_first, 'GCash', '1234 567 890123');
-  SELECT * INTO v_row FROM public.reservations WHERE id = v_first;
-  IF v_row.payment_reference <> '1234567890123' OR v_row.paid_at IS NOT NULL OR v_row.status <> 'pending' THEN
-    RAISE EXCEPTION 'FAILED: guest reference was not stored as unverified';
-  END IF;
-
   -- 3. Staff cannot confirm before verifying the payment.
   PERFORM pg_temp.act_as(v_admin);
   BEGIN
@@ -75,7 +68,7 @@ BEGIN
     IF SQLERRM LIKE 'FAILED:%' THEN RAISE; END IF;
   END;
 
-  -- 6. A request with no reference expires after the configured hours.
+  -- 6. An unpaid request expires after the configured hours.
   PERFORM pg_temp.act_as(v_guest);
   v_stale := public.create_reservation_request(v_unit, v_start + 5, v_start + 6, 1, p_terms_version => 'test');
   -- Backdate it outside any user session, so the guest update guard does not apply.

@@ -65,7 +65,7 @@ function content(
           },
           {
             title: "Who can see it",
-            body: "GilMars staff and the owner can see your account, bookings and inquiries. Supabase hosts our database and authentication as our service provider. We disclose data to others only when the law requires it.",
+            body: "GilMars staff and the owner can see your account, bookings and inquiries. Supabase hosts our database and authentication as our service provider. PayMongo processes online down payments; your card or wallet details go to PayMongo, not to StaySync. We disclose data to others only when the law requires it.",
           },
           {
             title: "How long we keep it",
@@ -121,13 +121,14 @@ function content(
           {
             title: "How booking works",
             body: list([
-              "Sending a request does not hold dates. A request stays Pending until staff confirm it.",
-              `A non-refundable down payment of ${deposit} must be paid and recorded before staff can confirm a direct booking.`,
+              "Dates are not held while a request is Pending. It is confirmed when the down payment is received, or by staff.",
+              `A non-refundable down payment of ${deposit} must be paid before a direct booking is confirmed.`,
+              "If a payment arrives after the dates are taken or the request has closed, GilMars refunds it.",
               "Full payment is due on or before check-in. Meet GilMars staff at the clubhouse for contract signing and to complete payment.",
               "Bring valid IDs at check-in. Unregistered guests are strictly not allowed.",
               "Only Confirmed reservations block dates. Check-out is the day you leave and is not counted as a night, so back-to-back stays are allowed.",
               "Same-day bookings are not accepted. Requests must meet the minimum advance notice shown when you pick dates.",
-              "StaySync does not take online payments. Pay using the account details given by GilMars staff.",
+              "The down payment is paid online through PayMongo by GCash or card. The balance is paid to GilMars on or before check-in.",
             ]),
           },
           {

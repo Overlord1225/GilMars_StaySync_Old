@@ -52,3 +52,10 @@ Run this once before launch and after any big schema change, using a throwaway p
 ## Recover from deleted project
 
 - Create new project, link, push migrations, run seed-required, restore data from backup (backups/), update .env, redeploy.
+
+## Online payment (PayMongo, test mode)
+
+1. Create a PayMongo account and enable GCash and card.
+2. Deploy `create-checkout` and `paymongo-webhook`.
+3. In PayMongo, add a webhook for `checkout_session.payment.paid` at `https://<project-ref>.supabase.co/functions/v1/paymongo-webhook`.
+4. In Supabase, add the Function secrets `PAYMONGO_SECRET_KEY` (a `sk_test_` key), `PAYMONGO_WEBHOOK_SECRET` (from the webhook) and `SITE_URL` (the site address, no trailing slash). Never put these in the repository or in `VITE_` variables.

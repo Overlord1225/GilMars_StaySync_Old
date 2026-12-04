@@ -32,6 +32,7 @@ import { useToast } from "@/components/ui/useToast";
 import {
   CHECK_IN_TIME,
   CHECK_OUT_TIME,
+  STAY_HOURS,
   CLEANING_DEPOSIT,
   SECURITY_DEPOSIT,
 } from "@/lib/policies";
@@ -566,6 +567,7 @@ export default function UnitDetails() {
                 onChange={updateStayType}
               />
             )}
+            <p className="text-sm text-ink-muted">{STAY_HOURS[stayType]}.</p>
             <GuestStepper
               value={guests}
               max={unit.capacity}
@@ -650,7 +652,7 @@ export default function UnitDetails() {
                         <strong>{formatCurrency(deposit)}</strong>
                       </p>
                       <p>
-                        Remainder due at check-in:{" "}
+                        Balance due on or before check-in:{" "}
                         <strong>
                           {formatCurrency(Math.max(0, priceEstimate - deposit))}
                         </strong>
@@ -669,7 +671,7 @@ export default function UnitDetails() {
                 to={requestHref}
                 className={buttonClass("primary", "w-full")}
               >
-                Request this stay
+                Book this room
               </Link>
             )}
             <details className="group text-sm text-ink-muted">
@@ -681,7 +683,8 @@ export default function UnitDetails() {
                 />
               </summary>
               <p className="pb-2">
-                The down payment confirms your stay. At check-in you also pay a{" "}
+                The down payment, paid online by GCash or card, confirms your
+                stay. At check-in you also pay a{" "}
                 {formatCurrency(SECURITY_DEPOSIT)} security deposit and a{" "}
                 {formatCurrency(CLEANING_DEPOSIT)} cleaning deposit. See the{" "}
                 <Link className="text-brand underline" to="/house-rules">
@@ -708,7 +711,7 @@ export default function UnitDetails() {
                   </span>
                 </p>
                 <Link to={requestHref} className={buttonClass("primary")}>
-                  Request this stay
+                  Book this room
                 </Link>
               </>
             ) : (
