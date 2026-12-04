@@ -9,7 +9,6 @@ import { Button } from "../components/ui/Button";
 import { buttonClass, linkBase } from "../components/ui/buttonStyles";
 import { Card } from "../components/ui/Card";
 import { Input } from "../components/ui/Input";
-import { Select } from "../components/ui/Select";
 import { Skeleton } from "../components/ui/Skeleton";
 import { EmptyState } from "../components/ui/EmptyState";
 import { StayImage } from "../components/public/StayImage";
@@ -35,7 +34,6 @@ export default function Landing() {
   const [loaded, setLoaded] = useState(false);
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
-  const [guests, setGuests] = useState(2);
   const [searchError, setSearchError] = useState<{
     field: string;
     message: string;
@@ -73,10 +71,6 @@ export default function Landing() {
   );
   // Hero shows the Building G (Unit 530) cover: the best whole-room shot. Falls
   // back to the first unit if that unit is renamed or inactive.
-  const maxGuests = units.length
-    ? Math.max(...units.map((unit) => unit.capacity))
-    : 6;
-  const searchGuests = Math.min(guests, maxGuests);
   const handleQuickSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const problem = !checkIn
@@ -100,7 +94,6 @@ export default function Landing() {
     const query = new URLSearchParams({
       check_in: checkIn,
       check_out: checkOut,
-      guests: String(searchGuests),
     });
     navigate(`/units?${query.toString()}`);
   };
@@ -164,11 +157,11 @@ export default function Landing() {
               <form
                 noValidate
                 onSubmit={handleQuickSearch}
-                className="grid gap-4 rounded-panel border border-edge-warm bg-mango-light p-5 shadow-raised sm:grid-cols-2 sm:p-6 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end"
+                className="grid gap-4 rounded-panel border border-edge-warm bg-mango-light p-5 shadow-raised sm:grid-cols-2 sm:p-6 md:grid-cols-[1fr_1fr_auto] md:items-end"
               >
                 <h2
                   id="quick-search-title"
-                  className="text-xl text-brand-dark sm:col-span-2 md:col-span-4"
+                  className="text-xl text-brand-dark sm:col-span-2 md:col-span-3"
                 >
                   Start with your dates
                 </h2>
@@ -206,21 +199,6 @@ export default function Landing() {
                     setSearchError(null);
                   }}
                 />
-                <Select
-                  id="home-guests"
-                  label="Guests"
-                  value={searchGuests}
-                  onChange={(event) => setGuests(Number(event.target.value))}
-                >
-                  {Array.from(
-                    { length: maxGuests },
-                    (_, index) => index + 1,
-                  ).map((count) => (
-                    <option key={count} value={count}>
-                      {count} {count === 1 ? "guest" : "guests"}
-                    </option>
-                  ))}
-                </Select>
                 <Button
                   type="submit"
                   className="w-full sm:col-span-2 md:col-span-1"

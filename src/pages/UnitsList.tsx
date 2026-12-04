@@ -1,42 +1,54 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../features/auth/useAuth";
 import { roleHome } from "../features/auth/roleRedirect";
 import { checkAvailability, getActiveUnits, getBookingRules } from "../lib/db";
-import { addDays, todayManila } from "../lib/dates";
-import { Badge } from "../components/ui/Badge";
+import { addDays, dateParam, nightsBetween, todayManila } from "../lib/dates";
+import { formatCurrency, formatStayDate } from "../lib/format";
+import { offersDayTour, stayTotal } from "../lib/pricing";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
-import { Input } from "../components/ui/Input";
 import { PageHeader } from "../components/ui/PageHeader";
-import { Select } from "../components/ui/Select";
 import { Skeleton } from "../components/ui/Skeleton";
+import { DateRangePicker } from "../components/public/DateRangePicker";
+import { StayTypeToggle } from "../components/public/StayTypeToggle";
 import { UnitCard } from "../components/public/UnitCard";
-import type { Unit } from "../lib/types";
+import type { BookingRule, Unit } from "../lib/types";
 
 export default function UnitsList() {
   const { user } = useAuth();
-  const [searchParams] = useSearchParams();
+  // The search lives in the URL, so going back from a stay keeps it.
+  const [searchParams, setSearchParams] = useSearchParams();
   const [units, setUnits] = useState<Unit[]>([]);
+  const [rules, setRules] = useState<BookingRule | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-  const [minimumDate, setMinimumDate] = useState(addDays(todayManila(), 1));
-  const [guests, setGuests] = useState(Number(searchParams.get("guests")) || 1);
-  const [checkIn, setCheckIn] = useState(searchParams.get("check_in") ?? "");
-  const [checkOut, setCheckOut] = useState(searchParams.get("check_out") ?? "");
+  const dayTour = searchParams.get("type") === "day_tour";
+  const checkIn = dateParam(searchParams.get("check_in"));
+  const checkOut =
+    dayTour && checkIn
+      ? addDays(checkIn, 1)
+      : dateParam(searchParams.get("check_out"));
+
+  function setSearch(nextIn: string, nextOut: string, nextDayTour: boolean) {
+    const query = new URLSearchParams();
+    if (nextIn) query.set("check_in", nextIn);
+    if (nextIn && (nextDayTour || nextOut))
+      query.set("check_out", nextDayTour ? addDays(nextIn, 1) : nextOut);
+    if (nextDayTour) query.set("type", "day_tour");
+    setSearchParams(query, { replace: true });
+  }
 
   useEffect(() => {
     let mounted = true;
     Promise.all([getActiveUnits(), getBookingRules()])
-      .then(([unitRows, rules]) => {
+      .then(([unitRows, bookingRules]) => {
         if (!mounted) return;
         setUnits(unitRows);
-        setMinimumDate(
-          addDays(todayManila(), Math.max(1, rules.min_advance_days ?? 1)),
-        );
+        setRules(bookingRules);
       })
       .catch((reason: unknown) => {
         if (mounted)
@@ -54,42 +66,58 @@ export default function UnitsList() {
     };
   }, [retry]);
 
-  // With a valid date range, ask the database which stays are free so the
-  // list reflects the dates the guest typed.
-  const [availability, setAvailability] = useState<Record<string, boolean>>({});
+  const minAdvanceDays = Math.max(1, rules?.min_advance_days ?? 1);
+  const minDate = addDays(todayManila(), minAdvanceDays);
+  const maxDate = addDays(todayManila(), rules?.max_advance_days ?? 365);
+  const maxNights = rules?.max_stay_nights ?? 30;
+  const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
   const rangeKey =
-    checkIn && checkOut && checkIn >= minimumDate && checkOut > checkIn
+    rules &&
+    nights > 0 &&
+    nights <= maxNights &&
+    checkIn >= minDate &&
+    checkIn <= maxDate
       ? `${checkIn}:${checkOut}`
       : "";
+
+  // Ask the database which stays are free for the chosen dates. A failed check
+  // leaves that stay listed; its own page checks again.
+  const [result, setResult] = useState<{
+    key: string;
+    taken: string[];
+    failed: boolean;
+  } | null>(null);
   useEffect(() => {
     if (!rangeKey || !units.length) return;
     let mounted = true;
     const [start, end] = rangeKey.split(":") as [string, string];
-    for (const unit of units) {
-      checkAvailability(unit.id, start, end)
-        .then((free) => {
-          if (mounted)
-            setAvailability((all) => ({
-              ...all,
-              [`${unit.id}:${rangeKey}`]: free,
-            }));
-        })
-        .catch(() => undefined);
-    }
+    void Promise.allSettled(
+      units.map((unit) => checkAvailability(unit.id, start, end)),
+    ).then((checks) => {
+      if (!mounted) return;
+      setResult({
+        key: rangeKey,
+        taken: units
+          .filter((_, index) => {
+            const check = checks[index];
+            return check?.status === "fulfilled" && !check.value;
+          })
+          .map((unit) => unit.id),
+        failed: checks.some((check) => check.status === "rejected"),
+      });
+    });
     return () => {
       mounted = false;
     };
-  }, [units, rangeKey]);
+  }, [units, rangeKey, retry]);
 
-  const matchingUnits = useMemo(
-    () => units.filter((unit) => unit.capacity >= guests),
-    [units, guests],
+  const checking = Boolean(rangeKey) && result?.key !== rangeKey;
+  const shownUnits = units.filter(
+    (unit) =>
+      (!dayTour || offersDayTour(unit)) &&
+      !(rangeKey && result?.key === rangeKey && result.taken.includes(unit.id)),
   );
-  const dateQuery = new URLSearchParams();
-  if (checkIn) dateQuery.set("check_in", checkIn);
-  if (checkOut) dateQuery.set("check_out", checkOut);
-  if (guests > 1) dateQuery.set("guests", String(guests));
-  const queryString = dateQuery.size ? `?${dateQuery.toString()}` : "";
+  const queryString = searchParams.size ? `?${searchParams.toString()}` : "";
   const retryLoad = () => {
     setError(null);
     setLoading(true);
@@ -118,40 +146,28 @@ export default function UnitsList() {
           }
         />
 
-        <Card className="p-4 shadow-raised sm:p-5">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_0.8fr] lg:items-end">
-            <Input
-              id="units-check-in"
-              label="Check-in date"
-              type="date"
-              min={minimumDate}
-              value={checkIn}
-              onChange={(event) => setCheckIn(event.target.value)}
+        {rules && (
+          <Card className="space-y-5 p-4 shadow-raised sm:p-6">
+            <h2 className="font-heading text-2xl text-brand-dark">
+              Start with your dates
+            </h2>
+            <StayTypeToggle
+              dayTour={dayTour}
+              onChange={(next) => setSearch(checkIn, "", next)}
             />
-            <Input
-              id="units-check-out"
-              label="Check-out date"
-              type="date"
-              min={checkIn ? addDays(checkIn, 1) : minimumDate}
-              value={checkOut}
-              onChange={(event) => setCheckOut(event.target.value)}
+            <DateRangePicker
+              checkIn={checkIn}
+              checkOut={checkOut}
+              minDate={minDate}
+              minAdvanceDays={minAdvanceDays}
+              maxDate={maxDate}
+              maxNights={dayTour ? 1 : maxNights}
+              onChange={(nextIn, nextOut) =>
+                setSearch(nextIn, nextOut, dayTour)
+              }
             />
-            <Select
-              id="units-guests"
-              label="Guests"
-              value={guests}
-              onChange={(event) => setGuests(Number(event.target.value))}
-            >
-              {Array.from({ length: 10 }, (_, index) => index + 1).map(
-                (count) => (
-                  <option value={count} key={count}>
-                    {count} {count === 1 ? "guest" : "guests"}
-                  </option>
-                ),
-              )}
-            </Select>
-          </div>
-        </Card>
+          </Card>
+        )}
 
         {error ? (
           <EmptyState
@@ -197,26 +213,40 @@ export default function UnitsList() {
               </Button>
             }
           />
-        ) : matchingUnits.length === 0 ? (
+        ) : checking ? (
+          <p role="status" className="text-sm text-ink-muted">
+            Checking which stays are free…
+          </p>
+        ) : shownUnits.length === 0 ? (
           <EmptyState
             headingLevel={2}
-            title="No stay fits that group size"
-            description="Try fewer guests and see which spaces could work for your group."
+            title={
+              dayTour && !rangeKey
+                ? "No stay offers day tours yet"
+                : "No stay is free on those dates"
+            }
+            description="Try another date or switch the type of stay."
             action={
-              <Button variant="outline" onClick={() => setGuests(1)}>
-                Show every stay
+              <Button
+                variant="outline"
+                onClick={() => setSearch("", "", false)}
+              >
+                Clear the search
               </Button>
             }
           />
         ) : (
           <div className="space-y-4">
             <p aria-live="polite" className="text-sm text-ink-muted">
-              Showing {matchingUnits.length}{" "}
-              {matchingUnits.length === 1 ? "stay" : "stays"} for up to {guests}{" "}
-              {guests === 1 ? "guest" : "guests"}.
+              {rangeKey
+                ? `${shownUnits.length} ${shownUnits.length === 1 ? "stay is" : "stays are"} free ${dayTour ? `on ${formatStayDate(checkIn)}` : `from ${formatStayDate(checkIn)} to ${formatStayDate(checkOut)}`}.`
+                : "Choose your dates above to see which stays are free."}
+              {rangeKey &&
+                result?.failed &&
+                " Some stays couldn’t be checked; open one to check it."}
             </p>
             <div className="grid gap-6 md:grid-cols-2 md:gap-10">
-              {matchingUnits.map((unit) => (
+              {shownUnits.map((unit) => (
                 <UnitCard
                   key={unit.id}
                   as="article"
@@ -224,22 +254,22 @@ export default function UnitsList() {
                   unit={unit}
                   to={`/units/${unit.id}${queryString}`}
                 >
-                  {rangeKey &&
-                    availability[`${unit.id}:${rangeKey}`] !== undefined && (
-                      <p>
-                        <Badge
-                          variant={
-                            availability[`${unit.id}:${rangeKey}`]
-                              ? "confirmed"
-                              : "rejected"
-                          }
-                        >
-                          {availability[`${unit.id}:${rangeKey}`]
-                            ? "Available for your dates"
-                            : "Not available for your dates"}
-                        </Badge>
-                      </p>
-                    )}
+                  {rangeKey && (
+                    <p className="text-sm font-semibold tabular-nums text-brand-dark">
+                      {dayTour
+                        ? "Day tour"
+                        : `${nights} ${nights === 1 ? "night" : "nights"}`}{" "}
+                      from{" "}
+                      {formatCurrency(
+                        stayTotal(
+                          unit,
+                          1,
+                          dayTour ? "day_tour" : "overnight",
+                          nights,
+                        ),
+                      )}
+                    </p>
+                  )}
                   {unit.description && (
                     <p className="line-clamp-2 text-sm leading-5 text-ink-muted">
                       {unit.description}

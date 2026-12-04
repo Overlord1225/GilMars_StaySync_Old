@@ -1,33 +1,50 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { useAuth } from "../features/auth/useAuth";
 import { createInquiry } from "../lib/db";
+import { dateParam } from "../lib/dates";
+import { formatStayDate } from "../lib/format";
+import { categoryLabels } from "../lib/inquiryLabels";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Input } from "../components/ui/Input";
+import { Select } from "../components/ui/Select";
 import { Textarea } from "../components/ui/Textarea";
 import { useToast } from "../components/ui/useToast";
 import { useUnsavedChangesGuard } from "../hooks/useUnsavedChangesGuard";
-import type { Inquiry } from "../lib/types";
+import type { Inquiry, InquiryCategory } from "../lib/types";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function InquiryForm() {
   const { user } = useAuth();
   const { showToast } = useToast();
+  // A booking page links here with the stay and dates the guest was looking at.
+  const [searchParams] = useSearchParams();
+  const unitParam = searchParams.get("unit") ?? "";
+  const unitId = UUID.test(unitParam) ? unitParam : null;
+  const checkIn = dateParam(searchParams.get("check_in"));
+  const checkOut = dateParam(searchParams.get("check_out"));
+  const stub =
+    checkIn && checkOut
+      ? `About ${formatStayDate(checkIn)} to ${formatStayDate(checkOut)}: `
+      : "";
+  const [category, setCategory] = useState<InquiryCategory | "">("");
   const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(stub);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [sentInquiry, setSentInquiry] = useState<Inquiry | null>(null);
   const { dialog: unsavedDialog } = useUnsavedChangesGuard(
-    Boolean((subject.trim() || message.trim()) && !sentInquiry),
+    Boolean((subject.trim() || message !== stub) && !sentInquiry),
     "You have an unsent message. Leave this page and discard it?",
   );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!user || !message.trim() || saving) return;
+    if (!user || !category || !message.trim() || saving) return;
     setSaving(true);
     setError("");
     try {
@@ -35,7 +52,8 @@ export default function InquiryForm() {
         guest_id: user.id,
         message: message.trim(),
         subject: subject.trim() || null,
-        unit_id: null,
+        unit_id: unitId,
+        guest_category: category,
         category: null,
         category_source: "auto",
         corrected_at: null,
@@ -97,6 +115,22 @@ export default function InquiryForm() {
       />
       <Card className="p-5 sm:p-7">
         <form onSubmit={(event) => void submit(event)} className="space-y-5">
+          <Select
+            id="inquiry-category"
+            label="What is this about?"
+            required
+            value={category}
+            onChange={(event) =>
+              setCategory(event.target.value as InquiryCategory | "")
+            }
+          >
+            <option value="">Choose one…</option>
+            {Object.entries(categoryLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
           <Input
             id="inquiry-subject"
             label="Subject (optional)"
@@ -136,7 +170,7 @@ export default function InquiryForm() {
             <Button
               type="submit"
               loading={saving}
-              disabled={saving || !message.trim()}
+              disabled={saving || !category || !message.trim()}
             >
               Send question
             </Button>

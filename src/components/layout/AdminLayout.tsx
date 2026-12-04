@@ -4,6 +4,7 @@ import { useAuth } from "@/features/auth/useAuth";
 import { Button } from "@/components/ui/Button";
 import { useDismissDetails } from "@/components/layout/useDismissDetails";
 import { useSignOut } from "@/components/layout/useSignOut";
+import { Avatar } from "@/components/ui/Avatar";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Modal } from "@/components/ui/Modal";
 import { ThemeSwitch } from "@/components/ui/ThemeSwitch";
@@ -77,7 +78,8 @@ const superGroups: readonly NavGroup[] = [
 ];
 
 export function AdminLayout() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const fullName = profile?.full_name?.trim() || user?.email || "Staff";
   const { signingOut, handleSignOut } = useSignOut();
   const { pathname } = useLocation();
   const menuRef = useRef<HTMLDetailsElement>(null);
@@ -159,6 +161,7 @@ export function AdminLayout() {
         </Link>
         <div className="flex items-center gap-2">
           <ThemeSwitch />
+          <Avatar name={fullName} size="sm" title={fullName} />
           <details ref={menuRef} className="relative">
             <summary className="flex min-h-11 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden rounded-control px-3 py-2 font-medium text-brand">
               Menu
@@ -195,6 +198,13 @@ export function AdminLayout() {
               </span>
             </span>
           </Link>
+          <p className="mb-3 flex items-center gap-2 border-b border-rule px-3 pb-3 text-sm">
+            <Avatar name={fullName} size="sm" aria-hidden="true" />
+            <span className="min-w-0 truncate font-medium text-ink">
+              <span className="sr-only">Signed in as </span>
+              {fullName}
+            </span>
+          </p>
           <nav
             aria-label="Admin navigation"
             className="sticky top-3 flex flex-col gap-0.5"

@@ -30,7 +30,7 @@ import {
 } from "@/lib/db";
 import { useReservationsRealtime } from "@/hooks/useRealtime";
 import { buildCsv } from "@/lib/csv";
-import { formatCurrency, formatStayDate } from "@/lib/format";
+import { formatCurrency, formatStayDate, formatTimestamp } from "@/lib/format";
 import { nightsBetween, todayManila } from "@/lib/dates";
 import { isDayTour, stayRate, stayTotal } from "@/lib/pricing";
 import type {
@@ -942,6 +942,13 @@ export default function AdminReservations() {
                         colSpan={6}
                         className="block space-y-3 px-3 pb-3 md:table-cell md:px-4 md:pb-4"
                       >
+                        {row.terms_accepted_at && (
+                          <p className="text-sm text-ink-muted">
+                            Terms accepted{" "}
+                            {formatTimestamp(row.terms_accepted_at)}, version{" "}
+                            {row.terms_version}
+                          </p>
+                        )}
                         {row.notes && (
                           <p className="text-sm">
                             <span className="text-ink-muted">Notes </span>

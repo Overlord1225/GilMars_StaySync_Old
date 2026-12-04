@@ -93,3 +93,15 @@ export function isOverlapping(
 ): boolean {
   return aCheckIn < bCheckOut && aCheckOut > bCheckIn;
 }
+
+/** A URL value if it is a real 'YYYY-MM-DD' date, else "". */
+export function dateParam(value: string | null): string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(time) && addDays(value, 0) === value ? value : "";
+}
+
+/** "12 months" for long booking windows, "45 days" for short ones. */
+export function bookingWindowLabel(days: number): string {
+  return days >= 60 ? `${Math.round(days / 30.4)} months` : `${days} days`;
+}

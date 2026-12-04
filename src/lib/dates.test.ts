@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  bookingWindowLabel,
+  dateParam,
   earliestCheckIn,
   isOverlapping,
   isValidRange,
@@ -59,5 +61,22 @@ describe("month, year and leap-day boundaries", () => {
     expect(
       isOverlapping("2026-12-29", "2027-01-01", "2027-01-01", "2027-01-03"),
     ).toBe(false);
+  });
+});
+
+describe("booking search helpers", () => {
+  it("keeps only real dates from the URL", () => {
+    expect(dateParam("2026-12-10")).toBe("2026-12-10");
+    expect(dateParam("2026-02-31")).toBe("");
+    expect(dateParam("2026-13-01")).toBe("");
+    expect(dateParam("soon")).toBe("");
+    expect(dateParam(null)).toBe("");
+  });
+
+  it("describes the booking window", () => {
+    expect(bookingWindowLabel(365)).toBe("12 months");
+    expect(bookingWindowLabel(180)).toBe("6 months");
+    expect(bookingWindowLabel(90)).toBe("3 months");
+    expect(bookingWindowLabel(30)).toBe("30 days");
   });
 });

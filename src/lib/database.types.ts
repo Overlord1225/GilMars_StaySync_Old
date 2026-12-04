@@ -233,6 +233,8 @@ export type Database = {
           corrected_at: string | null;
           corrected_by: string | null;
           created_at: string | null;
+          guest_category:
+            Database["public"]["Enums"]["inquiry_category"] | null;
           guest_id: string;
           id: string;
           matched_keywords: string[];
@@ -250,6 +252,8 @@ export type Database = {
           corrected_at?: string | null;
           corrected_by?: string | null;
           created_at?: string | null;
+          guest_category?:
+            Database["public"]["Enums"]["inquiry_category"] | null;
           guest_id: string;
           id: string;
           matched_keywords: string[];
@@ -267,6 +271,8 @@ export type Database = {
           corrected_at?: string | null;
           corrected_by?: string | null;
           created_at?: string | null;
+          guest_category?:
+            Database["public"]["Enums"]["inquiry_category"] | null;
           guest_id?: string;
           id?: string;
           matched_keywords?: string[];
@@ -384,6 +390,8 @@ export type Database = {
           payment_reference: string | null;
           rescheduled_at: string | null;
           stay_type: string;
+          terms_accepted_at: string | null;
+          terms_version: string | null;
           reviewed_at: string | null;
           reviewed_by: string | null;
           source: Database["public"]["Enums"]["reservation_source"];
@@ -406,6 +414,8 @@ export type Database = {
           payment_reference?: string | null;
           rescheduled_at?: string | null;
           stay_type?: string;
+          terms_accepted_at?: string | null;
+          terms_version?: string | null;
           reviewed_at?: string | null;
           reviewed_by?: string | null;
           source: Database["public"]["Enums"]["reservation_source"];
@@ -428,6 +438,8 @@ export type Database = {
           payment_reference?: string | null;
           rescheduled_at?: string | null;
           stay_type?: string;
+          terms_accepted_at?: string | null;
+          terms_version?: string | null;
           reviewed_at?: string | null;
           reviewed_by?: string | null;
           source?: Database["public"]["Enums"]["reservation_source"];
@@ -689,6 +701,7 @@ export type Database = {
           p_notes?: string;
           p_num_guests: number;
           p_stay_type?: string;
+          p_terms_version?: string;
           p_unit_id: string;
         };
         Returns: string;

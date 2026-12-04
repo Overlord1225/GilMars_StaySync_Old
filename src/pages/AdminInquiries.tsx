@@ -532,6 +532,9 @@ export default function AdminInquiries() {
                   {row.matched_keywords.length
                     ? row.matched_keywords.join(", ")
                     : "none"}
+                  {row.guest_category &&
+                    row.guest_category !== row.category &&
+                    ` · Guest chose: ${categoryLabels[row.guest_category]}`}
                   {row.category_source === "admin" && (
                     <>
                       {" · "}

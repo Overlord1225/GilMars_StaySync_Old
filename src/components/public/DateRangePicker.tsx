@@ -1,5 +1,10 @@
 import { useId, useState, type KeyboardEvent } from "react";
-import { addDays, nightsBetween } from "../../lib/dates";
+import {
+  addDays,
+  bookingWindowLabel,
+  nightsBetween,
+  todayManila,
+} from "../../lib/dates";
 import { formatStayDate } from "../../lib/format";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -14,7 +19,9 @@ type Props = {
   /** Longest stay in nights. */
   maxNights?: number;
   blockedRanges?: Range[];
-  onChange: (checkIn: string, checkOut: string) => void;
+  onChange?: (checkIn: string, checkOut: string) => void;
+  /** View mode for staff: nothing is selected, booked dates report a click. */
+  onInspect?: (day: string) => void;
 };
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -42,6 +49,7 @@ export function DateRangePicker({
   maxNights,
   blockedRanges = [],
   onChange,
+  onInspect,
 }: Props) {
   const id = useId();
   const [visibleMonth, setVisibleMonth] = useState(
@@ -67,10 +75,14 @@ export function DateRangePicker({
       : maxDate !== undefined && day > maxDate;
 
   function chooseDate(day: string) {
+    if (onInspect) {
+      if (isBooked(day)) onInspect(day);
+      return;
+    }
     if (day < minDate || tooFar(day) || (isBooked(day) && !selectingCheckout))
       return;
     if (!checkIn || checkOut || day <= checkIn) {
-      onChange(day, "");
+      onChange?.(day, "");
       setActiveDate(day);
       setAnnouncement(
         `Check-in selected: ${formatStayDate(day)}. Choose a check-out date.`,
@@ -83,7 +95,7 @@ export function DateRangePicker({
       );
       return;
     }
-    onChange(checkIn, day);
+    onChange?.(checkIn, day);
     setActiveDate(day);
     setAnnouncement(
       `${nightsBetween(checkIn, day)} nights selected, from ${formatStayDate(checkIn)} to ${formatStayDate(day)}. Check-out is not an included night.`,
@@ -105,6 +117,7 @@ export function DateRangePicker({
       const direction = shifts[event.key] ?? 0;
       let next = addDays(day, direction);
       for (let attempts = 0; attempts < 730; attempts += 1) {
+        if (onInspect) break;
         if (next < minDate) {
           next = minDate;
           break;
@@ -127,7 +140,7 @@ export function DateRangePicker({
     } else if (event.key === "Escape") {
       event.preventDefault();
       if (checkIn || checkOut) {
-        onChange("", "");
+        onChange?.("", "");
         setAnnouncement("Date selection cleared.");
       }
     }
@@ -171,10 +184,12 @@ export function DateRangePicker({
               day > checkIn &&
               isRangeBlocked(checkIn, day);
             const disabled =
-              day < minDate ||
-              tooFar(day) ||
-              (bookedRangeDay && !selectingCheckout && !endDay) ||
-              blockedByRange;
+              onInspect && bookedRangeDay
+                ? false
+                : day < minDate ||
+                  tooFar(day) ||
+                  (bookedRangeDay && !selectingCheckout && !endDay) ||
+                  blockedByRange;
             const label = endDay
               ? `${formatStayDate(day)}, check-out, exclusive`
               : blockedByRange
@@ -242,7 +257,11 @@ export function DateRangePicker({
   return (
     <section aria-label="Choose stay dates" className="@container space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-ink">Select your dates</p>
+        <p className="text-sm font-semibold text-ink">
+          {onInspect
+            ? "What guests see. Select a booked date for details."
+            : "Select your dates"}
+        </p>
         <div className="flex gap-1">
           <button
             type="button"
@@ -300,10 +319,11 @@ export function DateRangePicker({
         day isn’t counted as a night.
         {maxNights !== undefined && ` Stays can be up to ${maxNights} nights.`}
         {maxDate !== undefined &&
-          ` Check-in is open until ${formatStayDate(maxDate)}.`}
+          ` Bookings open up to ${bookingWindowLabel(nightsBetween(todayManila(), maxDate))} ahead: check-in until ${formatStayDate(maxDate)}.`}
       </p>
       <p
         aria-live="polite"
+        hidden={Boolean(onInspect)}
         className="min-h-5 text-sm font-medium text-brand-dark"
       >
         {nightCount > 0

@@ -26,3 +26,15 @@ export function formatExpiryDeadline(createdAt: string, hours: number): string {
     timeZone: "Asia/Manila",
   }).format(deadline);
 }
+
+/** The Manila calendar date and time of a stored timestamp. */
+export function formatTimestamp(value: string): string {
+  return new Intl.DateTimeFormat("en-PH", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Manila",
+  }).format(new Date(value));
+}
