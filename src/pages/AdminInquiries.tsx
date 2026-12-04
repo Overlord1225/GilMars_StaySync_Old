@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -17,6 +17,7 @@ import {
   addReplyTemplate,
   deleteReplyTemplate,
   getAllInquiries,
+  hideInquiry,
   getAllProfiles,
   getInquiryReplies,
   getReplyTemplates,
@@ -61,6 +62,7 @@ export default function AdminInquiries() {
   } | null>(null);
   const [reload, setReload] = useState(0);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Inquiry | null>(null);
   const [templates, setTemplates] = useState<ReplyTemplate[]>([]);
   const [newTitle, setNewTitle] = useState("");
   const [newBody, setNewBody] = useState("");
@@ -144,6 +146,20 @@ export default function AdminInquiries() {
       showToast("The inquiry could not be updated. Please try again.", "error");
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function remove(row: Inquiry) {
+    setBusyId(row.id);
+    try {
+      await hideInquiry(row.id);
+      setRows((current) => current.filter((item) => item.id !== row.id));
+      showToast("Inquiry deleted.", "success");
+    } catch {
+      showToast("The inquiry could not be deleted. Please try again.", "error");
+    } finally {
+      setBusyId(null);
+      setDeleteTarget(null);
     }
   }
 
@@ -414,21 +430,21 @@ export default function AdminInquiries() {
                       {row.subject || "Guest message"}
                     </h2>
                   </div>
-                  <StatusBadge status={row.status} />
+                  <div className="flex items-center gap-3">
+                    <StatusBadge status={row.status} />
+                    <Button
+                      variant="danger"
+                      disabled={busyId === row.id}
+                      aria-label={`Delete inquiry: ${row.subject || "Guest message"}`}
+                      onClick={() => setDeleteTarget(row)}
+                    >
+                      Delete
+                    </Button>
+                  </div>
                 </div>
                 <p className="whitespace-pre-wrap text-sm leading-6 text-ink">
                   {row.message}
                 </p>
-                {row.category === "booking_request" && (
-                  <p className="text-sm">
-                    <Link
-                      className="font-medium text-brand underline"
-                      to={`/admin/search?q=${encodeURIComponent(names.get(row.guest_id) ?? "")}`}
-                    >
-                      See this guest’s reservations
-                    </Link>
-                  </p>
-                )}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Select
                     id={`category-${row.id}`}
@@ -549,6 +565,18 @@ export default function AdminInquiries() {
           </ul>
         </Card>
       )}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) void remove(deleteTarget);
+        }}
+        loading={Boolean(deleteTarget) && busyId === deleteTarget?.id}
+        title="Delete this inquiry?"
+        consequence="It disappears for you and the guest. This cannot be undone here."
+        confirmLabel="Delete inquiry"
+        cancelLabel="Keep inquiry"
+      />
       <ConfirmDialog
         open={bulkOpen}
         onClose={() => setBulkOpen(false)}
