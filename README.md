@@ -53,7 +53,7 @@ Public routes: `/` (landing), `/login`, `/register`, `/forgot-password`, `/reset
 
 Each role stays in its own area. Guest routes (`/reservations/request/:id`, `/my-bookings`, `/my-inquiries`, `/inquire`, `/account`) are guest-only.
 
-Admin (staff) routes under `/admin`: dashboard, `reservations` (with the room calendar), `inquiries`, `units`, `guests`, `keywords`, `booking-rules`, `accuracy`, `account`.
+Admin (staff) routes under `/admin`: dashboard, `reservations` (with the room calendar), `inquiries`, `units`, `guests`, `keywords`, `booking-rules`, `account`.
 
 Super-admin (owner) routes under `/super`: dashboard (reservation, inquiry and unit charts), `accounts` (guest and admin accounts in tabs), `account`. The owner is also a special admin: super admins manage accounts and can also use every admin page (`/admin/*`) and change reservations, units, keywords and rules.
 

@@ -38,7 +38,6 @@ const AdminUnits = lazy(() => import("@/pages/AdminUnits"));
 const AdminGuests = lazy(() => import("@/pages/AdminGuests"));
 const KeywordManagement = lazy(() => import("@/pages/KeywordManagement"));
 const BookingRules = lazy(() => import("@/pages/BookingRules"));
-const AccuracyTest = lazy(() => import("@/pages/AccuracyTest"));
 
 function RouteLoading({ label }: { label: string }) {
   return (
@@ -320,14 +319,6 @@ export default function App() {
               element={
                 <RoutePage label="booking rules">
                   <BookingRules />
-                </RoutePage>
-              }
-            />
-            <Route
-              path="accuracy"
-              element={
-                <RoutePage label="accuracy test">
-                  <AccuracyTest />
                 </RoutePage>
               }
             />

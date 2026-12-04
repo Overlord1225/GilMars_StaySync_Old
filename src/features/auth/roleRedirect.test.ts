@@ -29,8 +29,8 @@ describe("roleRedirect", () => {
     expect(roleRedirect("super_admin", "/admin/reservations")).toBe(
       "/admin/reservations",
     );
-    expect(roleRedirect("super_admin", "/admin/accuracy")).toBe(
-      "/admin/accuracy",
+    expect(roleRedirect("super_admin", "/admin/keywords")).toBe(
+      "/admin/keywords",
     );
   });
 
@@ -39,7 +39,7 @@ describe("roleRedirect", () => {
     expect(roleRedirect("super_admin", "/inquire")).toBe("/super");
     expect(roleRedirect("admin", "/account")).toBe("/admin/account");
     expect(roleRedirect("guest", "/account")).toBe("/account");
-    expect(roleRedirect("admin", "/admin/accuracy")).toBe("/admin/accuracy");
+    expect(roleRedirect("admin", "/admin/keywords")).toBe("/admin/keywords");
     expect(roleRedirect("super_admin", "/account")).toBe("/super/account");
   });
 
