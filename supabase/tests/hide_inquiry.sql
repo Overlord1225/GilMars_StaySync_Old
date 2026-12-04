@@ -39,13 +39,37 @@ BEGIN
   PERFORM pg_temp.act_as(v_admin);
   INSERT INTO public.inquiry_replies (inquiry_id, staff_id, message)
   VALUES (v_id, v_admin, 'reply');
+END;
+$run$;
 
+-- A direct write, as the real database role PostgREST uses.
+SELECT pg_temp.act_as(admin) FROM fixture;
+SET LOCAL ROLE authenticated;
+DO $run$
+DECLARE
+  v_new uuid;
+BEGIN
   BEGIN
-    UPDATE public.inquiries SET deleted_at = now() WHERE id = v_id;
+    UPDATE public.inquiries i SET deleted_at = now() FROM fixture f WHERE i.id = f.inquiry;
     RAISE EXCEPTION 'FAILED: deleted_at changed without hide_inquiry';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
+  INSERT INTO public.inquiries (guest_id, subject, message, deleted_at)
+  SELECT guest, 'hide test 2', 'hide test', now() FROM fixture
+  RETURNING id INTO v_new;
+  IF EXISTS (SELECT 1 FROM public.inquiries WHERE id = v_new AND deleted_at IS NOT NULL) THEN
+    RAISE EXCEPTION 'FAILED: inquiry was inserted already hidden';
+  END IF;
+END;
+$run$;
+RESET ROLE;
+
+SELECT pg_temp.act_as(admin) FROM fixture;
+DO $run$
+DECLARE
+  v_id uuid := (SELECT inquiry FROM fixture);
+BEGIN
   PERFORM public.hide_inquiry(v_id);
   IF NOT EXISTS (SELECT 1 FROM public.inquiries WHERE id = v_id AND deleted_at IS NOT NULL) THEN
     RAISE EXCEPTION 'FAILED: deleted_at was not set';
