@@ -35,7 +35,7 @@ export default function AccuracyTest() {
       const [keywordRows, testRows, inquiryRows] = await Promise.all([
         getActiveKeywords(),
         getTestInquiries(),
-        getAllInquiries(),
+        getAllInquiries({ includeDeleted: true }),
       ]);
       setAgreement(guestAgreement(inquiryRows));
       setKeywords(

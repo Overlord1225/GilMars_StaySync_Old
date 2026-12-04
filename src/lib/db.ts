@@ -121,7 +121,7 @@ export async function cancelReservation(id: string): Promise<void> {
 }
 
 export async function createInquiry(
-  inquiry: Omit<Inquiry, "id" | "created_at" | "updated_at">,
+  inquiry: Omit<Inquiry, "id" | "created_at" | "updated_at" | "deleted_at">,
 ): Promise<Inquiry> {
   const { data, error } = await supabase
     .from("inquiries")
@@ -326,13 +326,21 @@ export async function updateReservationStatus(
   if (error) throw error;
 }
 
-export async function getAllInquiries(): Promise<Inquiry[]> {
+/** Hidden ("deleted") rows are left out unless asked for. */
+export async function getAllInquiries(
+  options: { includeDeleted?: boolean } = {},
+): Promise<Inquiry[]> {
   const { data, error } = await supabase
     .from("inquiries")
     .select("*")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return data;
+  return options.includeDeleted ? data : data.filter((row) => !row.deleted_at);
+}
+
+export async function hideInquiry(id: string): Promise<void> {
+  const { error } = await supabase.rpc("hide_inquiry", { p_inquiry_id: id });
+  if (error) throw error;
 }
 
 export async function updateInquiry(

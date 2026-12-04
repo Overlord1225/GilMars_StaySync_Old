@@ -233,6 +233,7 @@ export type Database = {
           corrected_at: string | null;
           corrected_by: string | null;
           created_at: string | null;
+          deleted_at: string | null;
           guest_category:
             Database["public"]["Enums"]["inquiry_category"] | null;
           guest_id: string;
@@ -252,6 +253,7 @@ export type Database = {
           corrected_at?: string | null;
           corrected_by?: string | null;
           created_at?: string | null;
+          deleted_at?: string | null;
           guest_category?:
             Database["public"]["Enums"]["inquiry_category"] | null;
           guest_id: string;
@@ -271,6 +273,7 @@ export type Database = {
           corrected_at?: string | null;
           corrected_by?: string | null;
           created_at?: string | null;
+          deleted_at?: string | null;
           guest_category?:
             Database["public"]["Enums"]["inquiry_category"] | null;
           guest_id?: string;
@@ -705,6 +708,10 @@ export type Database = {
           p_unit_id: string;
         };
         Returns: string;
+      };
+      hide_inquiry: {
+        Args: { p_inquiry_id: string };
+        Returns: undefined;
       };
       get_booked_ranges: {
         Args: { p_from: string; p_to: string; p_unit_id: string };

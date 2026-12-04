@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -7,11 +7,16 @@ import {
   Legend,
   Pie,
   PieChart,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import { ChartCard } from "@/components/admin/ChartCard";
+import {
+  axisProps,
+  monthTickFor,
+  tooltipStyle,
+} from "@/components/admin/chartTheme";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -45,60 +50,10 @@ const categoryLabel: Record<string, string> = {
   general_question: "General",
   complaint: "Concern",
 };
-const axisProps = {
-  tick: { fill: "var(--color-ink-muted)", fontSize: 12 },
-  stroke: "var(--color-rule)",
-};
-
-const MONTH_NAMES = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
 // Legend text uses the ink token; only the swatch carries the series colour.
 const legendFormatter = (value: string) => (
   <span style={{ color: "var(--color-ink)" }}>{value}</span>
 );
-
-function ChartCard({
-  title,
-  empty,
-  summary,
-  children,
-}: {
-  title: string;
-  empty: boolean;
-  summary: string;
-  children: ReactNode;
-}) {
-  return (
-    <Card>
-      <h2 className="font-heading text-lg text-brand-dark">{title}</h2>
-      {empty ? (
-        <p className="mt-4 text-sm text-ink-muted">No data yet.</p>
-      ) : (
-        <div
-          role="img"
-          aria-label={`${title}. ${summary}`}
-          className="mt-4 h-64"
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            {children as React.ReactElement}
-          </ResponsiveContainer>
-        </div>
-      )}
-    </Card>
-  );
-}
 
 // Read-only overview: super admin manages accounts, not day-to-day operations.
 export default function SuperDashboard() {
@@ -187,23 +142,13 @@ export default function SuperDashboard() {
     ],
   ];
   const monthly = reservationsByMonth(reservations, todayManila());
-  const multiYear = new Set(monthly.map((m) => m.month.slice(0, 4))).size > 1;
-  const monthTick = (iso: string) => {
-    const name = MONTH_NAMES[Number(iso.slice(5, 7)) - 1] ?? iso;
-    return multiYear ? `${name} ${iso.slice(0, 4)}` : name;
-  };
+  const monthTick = monthTickFor(monthly.map((m) => m.month));
   const split = statusSplit(reservations);
   const byCategory = inquiriesByCategory(inquiries).map((row) => ({
     ...row,
     label: categoryLabel[row.category],
   }));
   const byUnit = confirmedByUnit(reservations, units);
-  const tooltipStyle = {
-    background: "var(--color-surface)",
-    border: "1px solid var(--color-rule)",
-    borderRadius: 8,
-    color: "var(--color-ink)",
-  };
 
   return (
     <section className="space-y-6">

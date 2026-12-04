@@ -4,7 +4,6 @@ import { useAuth } from "@/features/auth/useAuth";
 import { Button } from "@/components/ui/Button";
 import { useDismissDetails } from "@/components/layout/useDismissDetails";
 import { useSignOut } from "@/components/layout/useSignOut";
-import { Avatar } from "@/components/ui/Avatar";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Modal } from "@/components/ui/Modal";
 import { ThemeSwitch } from "@/components/ui/ThemeSwitch";
@@ -22,7 +21,6 @@ const dailyLinks: NavGroup["links"] = [
   ["Calendar", "/admin/calendar"],
   ["Inquiries", "/admin/inquiries"],
   ["Guests", "/admin/guests"],
-  ["Search", "/admin/search"],
 ];
 
 const setupGroup: NavGroup = {
@@ -49,7 +47,6 @@ const adminShortcuts = {
   c: "/admin/calendar",
   i: "/admin/inquiries",
   g: "/admin/guests",
-  s: "/admin/search",
 };
 // The owner is also a special admin: owner pages first, then every admin page.
 const superShortcuts = {
@@ -87,7 +84,6 @@ export function AdminLayout() {
   const isSuper = user?.role === "super_admin";
   const home = isSuper ? "/super" : "/admin";
   const groups = isSuper ? superGroups : adminGroups;
-  const role = isSuper ? "Owner" : "Admin";
   const shortcuts = isSuper ? superShortcuts : adminShortcuts;
   const { helpOpen, setHelpOpen } = useAdminShortcuts(shortcuts);
   // Close the mobile menu after navigating.
@@ -154,14 +150,10 @@ export function AdminLayout() {
           className="flex items-center gap-2 whitespace-nowrap font-heading text-lg font-semibold text-brand-dark"
         >
           <BrandMark className="h-8 w-auto" />
-          StaySync{" "}
-          <span className="hidden font-sans text-sm font-medium text-ink-muted min-[400px]:inline">
-            {role}
-          </span>
+          StaySync
         </Link>
         <div className="flex items-center gap-2">
           <ThemeSwitch />
-          <Avatar name={fullName} size="sm" title={fullName} />
           <details ref={menuRef} className="relative">
             <summary className="flex min-h-11 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden rounded-control px-3 py-2 font-medium text-brand">
               Menu
@@ -170,6 +162,10 @@ export function AdminLayout() {
               aria-label="Admin menu"
               className="absolute right-0 top-12 z-dropdown flex min-w-56 flex-col gap-1 rounded-card border border-rule bg-surface p-2 shadow-raised"
             >
+              <p className="truncate border-b border-rule px-3 pb-2 text-sm font-medium text-ink">
+                <span className="sr-only">Signed in as </span>
+                {fullName}
+              </p>
               {navItems}
               {utilityLinks}
               <Button
@@ -191,19 +187,11 @@ export function AdminLayout() {
             className="mb-3 flex items-center gap-2 px-3 py-2 font-heading text-lg font-semibold text-brand-dark"
           >
             <BrandMark className="h-8 w-auto" />
-            <span className="flex flex-col leading-tight">
-              StaySync
-              <span className="font-sans text-sm font-medium text-ink-muted">
-                {role}
-              </span>
-            </span>
+            StaySync
           </Link>
-          <p className="mb-3 flex items-center gap-2 border-b border-rule px-3 pb-3 text-sm">
-            <Avatar name={fullName} size="sm" aria-hidden="true" />
-            <span className="min-w-0 truncate font-medium text-ink">
-              <span className="sr-only">Signed in as </span>
-              {fullName}
-            </span>
+          <p className="mb-3 truncate border-b border-rule px-3 pb-3 text-sm font-medium text-ink">
+            <span className="sr-only">Signed in as </span>
+            {fullName}
           </p>
           <nav
             aria-label="Admin navigation"

@@ -79,3 +79,21 @@ export function confirmedByUnit(reservations: Reservation[], units: Unit[]) {
     ).length,
   }));
 }
+
+// Verified direct down payments, grouped by the Asia/Manila month (UTC+8) of paid_at.
+export function downPaymentsByMonth(
+  reservations: Reservation[],
+  today: string,
+  months = 6,
+) {
+  const rows = lastMonths(today, months).map((month) => ({ month, total: 0 }));
+  for (const r of reservations) {
+    if (r.source !== "staysync" || !r.paid_at) continue;
+    const month = new Date(Date.parse(r.paid_at) + 8 * 3_600_000)
+      .toISOString()
+      .slice(0, 7);
+    const row = rows.find((x) => x.month === month);
+    if (row) row.total += Number(r.deposit_amount);
+  }
+  return rows;
+}

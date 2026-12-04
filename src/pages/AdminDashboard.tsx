@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
+import { ChartCard } from "@/components/admin/ChartCard";
+import {
+  axisProps,
+  monthTickFor,
+  tooltipStyle,
+} from "@/components/admin/chartTheme";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { buttonClass } from "@/components/ui/buttonStyles";
@@ -23,7 +30,11 @@ import { todayManila } from "@/lib/dates";
 import { categoryLabels } from "@/lib/inquiryLabels";
 import { formatCurrency, formatStayDate } from "@/lib/format";
 import { monthBounds, monthMetrics } from "@/lib/metrics";
-import { stayRate } from "@/lib/pricing";
+import {
+  downPaymentsByMonth,
+  inquiriesByCategory,
+  reservationsByMonth,
+} from "@/lib/dashboardStats";
 import type { Inquiry, Profile, Reservation, Unit } from "@/lib/types";
 
 export default function AdminDashboard() {
@@ -139,30 +150,26 @@ export default function AdminDashboard() {
       ? (guestNames.get(row.guest_id) ?? "Guest")
       : (row.manual_guest_name ?? "Airbnb guest");
   const unitNames = new Map(units.map((unit) => [unit.id, unit.name]));
-  const unitsById = new Map(units.map((unit) => [unit.id, unit]));
   const month = monthBounds(today);
-  const monthRows = monthMetrics(
+  const occupancy = monthMetrics(
     reservations,
     activeUnits.map((unit) => unit.id),
     month.start,
     month.end,
-    (row) => {
-      const unit = unitsById.get(row.unit_id);
-      return unit ? stayRate(unit, row.num_guests, row.stay_type) : 0;
-    },
-  );
-  const categories = (
-    [
-      "booking_request",
-      "availability_inquiry",
-      "general_question",
-      "complaint",
-    ] as const
-  ).map((category) => ({
-    category,
-    rows: openInquiries.filter(
-      (row) => (row.category ?? "general_question") === category,
-    ),
+    () => 0,
+  ).map((entry) => ({
+    unit: unitNames.get(entry.unitId) ?? "Stay",
+    percent: entry.occupancyPct,
+  }));
+  const monthly = reservationsByMonth(
+    reservations.filter((row) => row.source !== "block"),
+    today,
+  ).map((row) => ({ month: row.month, count: row.confirmed + row.completed }));
+  const monthTick = monthTickFor(monthly.map((row) => row.month));
+  const payments = downPaymentsByMonth(reservations, today);
+  const byCategory = inquiriesByCategory(inquiries).map((row) => ({
+    label: categoryLabels[row.category],
+    count: row.count,
   }));
 
   return (
@@ -403,74 +410,89 @@ export default function AdminDashboard() {
           </ul>
         </Card>
       </div>
-      <Card as="section" aria-labelledby="month-heading">
-        <h2
-          id="month-heading"
-          className="mb-1 font-heading text-xl text-brand-dark"
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ChartCard
+          title="Bookings per month"
+          empty={monthly.every((row) => row.count === 0)}
+          summary={monthly
+            .map((row) => `${monthTick(row.month)}: ${row.count}`)
+            .join(", ")}
         >
-          This month
-        </h2>
-        <p className="mb-4 text-sm text-ink-muted">
-          Confirmed and completed stays. Blocked nights are left out of
-          occupancy. Revenue is an estimate from nightly rates for direct
-          bookings, not money received.
-        </p>
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {monthRows.map((entry) => (
-            <li key={entry.unitId}>
-              <p className="font-medium text-ink">
-                {unitNames.get(entry.unitId) ?? "Stay"}
-              </p>
-              <p className="font-heading text-2xl tabular-nums text-brand">
-                {entry.occupancyPct}% occupied
-              </p>
-              <p className="text-sm text-ink-muted">
-                {entry.directNights} direct · {entry.airbnbNights} Airbnb ·{" "}
-                {entry.blockedNights} blocked nights
-              </p>
-              <p className="text-sm text-ink-muted">
-                Est. direct revenue {formatCurrency(entry.directRevenue)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <Card as="section" aria-labelledby="inquiries-heading">
-        <h2
-          id="inquiries-heading"
-          className="mb-4 font-heading text-xl text-brand-dark"
+          <BarChart data={monthly}>
+            <CartesianGrid stroke="var(--color-rule)" vertical={false} />
+            <XAxis dataKey="month" tickFormatter={monthTick} {...axisProps} />
+            <YAxis allowDecimals={false} {...axisProps} />
+            <Tooltip contentStyle={tooltipStyle} />
+            <Bar
+              dataKey="count"
+              name="Bookings"
+              fill="var(--color-chart-brand)"
+            />
+          </BarChart>
+        </ChartCard>
+        <ChartCard
+          title="Occupancy this month"
+          empty={occupancy.length === 0}
+          summary={occupancy
+            .map((row) => `${row.unit}: ${row.percent}%`)
+            .join(", ")}
         >
-          Inquiries by category
-        </h2>
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {categories.map(({ category, rows }) => (
-            <li key={category} className="border-t border-rule pt-4">
-              <p className="font-medium text-ink">
-                {categoryLabels[category]} ({rows.length})
-              </p>
-              {rows.length === 0 ? (
-                <p className="text-sm text-ink-muted">Nothing open.</p>
-              ) : (
-                <ul className="mt-2 space-y-2">
-                  {rows.slice(0, 3).map((row) => (
-                    <li key={row.id}>
-                      <Link
-                        to={`/admin/inquiries?id=${row.id}`}
-                        className="font-medium text-brand underline"
-                      >
-                        {row.subject || "Guest message"}
-                      </Link>
-                      <p className="line-clamp-1 text-sm text-ink-muted">
-                        {row.message}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Card>
+          <BarChart data={occupancy} layout="vertical">
+            <CartesianGrid stroke="var(--color-rule)" horizontal={false} />
+            <XAxis type="number" domain={[0, 100]} unit="%" {...axisProps} />
+            <YAxis type="category" dataKey="unit" width={110} {...axisProps} />
+            <Tooltip contentStyle={tooltipStyle} />
+            <Bar
+              dataKey="percent"
+              name="Occupied %"
+              fill="var(--color-chart-brand)"
+            />
+          </BarChart>
+        </ChartCard>
+        <ChartCard
+          title="Down payments verified"
+          empty={payments.every((row) => row.total === 0)}
+          summary={payments
+            .map(
+              (row) => `${monthTick(row.month)}: ${formatCurrency(row.total)}`,
+            )
+            .join(", ")}
+        >
+          <BarChart data={payments}>
+            <CartesianGrid stroke="var(--color-rule)" vertical={false} />
+            <XAxis dataKey="month" tickFormatter={monthTick} {...axisProps} />
+            <YAxis width={70} {...axisProps} />
+            <Tooltip
+              contentStyle={tooltipStyle}
+              formatter={(value) => formatCurrency(Number(value))}
+            />
+            <Bar
+              dataKey="total"
+              name="Down payments"
+              fill="var(--color-chart-confirmed)"
+            />
+          </BarChart>
+        </ChartCard>
+        <ChartCard
+          title="Inquiries by category"
+          empty={inquiries.length === 0}
+          summary={byCategory
+            .map((row) => `${row.label}: ${row.count}`)
+            .join(", ")}
+        >
+          <BarChart data={byCategory} layout="vertical">
+            <CartesianGrid stroke="var(--color-rule)" horizontal={false} />
+            <XAxis type="number" allowDecimals={false} {...axisProps} />
+            <YAxis type="category" dataKey="label" width={130} {...axisProps} />
+            <Tooltip contentStyle={tooltipStyle} />
+            <Bar
+              dataKey="count"
+              name="Inquiries"
+              fill="var(--color-chart-completed)"
+            />
+          </BarChart>
+        </ChartCard>
+      </div>
       <ConfirmDialog
         open={Boolean(rejectTarget)}
         onClose={() => setRejectTarget(null)}
