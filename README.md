@@ -53,9 +53,9 @@ Public routes: `/` (landing), `/login`, `/register`, `/forgot-password`, `/reset
 
 Each role stays in its own area. Guest routes (`/reservations/request/:id`, `/my-bookings`, `/my-inquiries`, `/inquire`, `/account`) are guest-only.
 
-Admin (staff) routes under `/admin`: dashboard, `reservations` (with the room calendar), `inquiries`, `units`, `guests`, `keywords`, `booking-rules`, `account`.
+Admin (staff) routes under `/admin`: dashboard, `reservations` (with the room calendar), `inquiries`, `units`, `guests`, `booking-rules`, `account`.
 
-Super-admin (owner) routes under `/super`: dashboard (reservation, inquiry and unit charts), `accounts` (guest and admin accounts in tabs), `account`. The owner is also a special admin: super admins manage accounts and can also use every admin page (`/admin/*`) and change reservations, units, keywords and rules.
+Super-admin (owner) routes under `/super`: dashboard (reservation, inquiry and unit charts), `accounts` (guest and admin accounts in tabs), `account`. The owner is also a special admin: super admins manage accounts and can also use every admin page (`/admin/*`) and change reservations, units and rules.
 
 Staff account creation uses `supabase/functions/create-staff`. It checks that the caller is an active super admin, validates input, and uses a service-role key stored in Supabase Function secrets only.
 
@@ -83,7 +83,7 @@ Manual security and workflow scenarios are in `supabase/tests/exploit_checks.md`
 - No Content-Security-Policy yet; other security headers are set in `vercel.json`.
 - Booking status changes do not trigger app email or SMS notifications.
 - Removing a photo from a stay unlinks its URL but does not delete the Storage object.
-- Keyword matching can misclassify typos or ambiguous messages. It is rule-based and does not use machine learning or NLP.
+- Keyword matching can misclassify typos or ambiguous messages. It is rule-based and does not use machine learning or NLP. Keywords are maintained in the database; the app has no screen for them.
 - Payments are made outside the app by GCash QR or bank transfer; staff verify the reference number. The app does not process payments.
 - Airbnb reservations are entered manually; Airbnb calendar sync is not implemented.
 - Multi-property support and refund tracking are out of scope.
