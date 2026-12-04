@@ -29,7 +29,7 @@ const questions = [
     title: "How much is the down payment, and how can I pay?",
     showDeposit: true,
     answer:
-      "It is non-refundable. Pay it online by GCash or card on PayMongo’s page when you book; StaySync does not see or store your card or wallet details. The balance is due on or before check-in.",
+      "It is non-refundable. Pay by GCash QR or bank transfer using the accounts shown after you book, then enter the reference number in StaySync. The balance is due on or before check-in.",
   },
   {
     title: "How are rates charged, and do you offer day tours?",
@@ -48,7 +48,7 @@ const questions = [
   {
     title: "When are my dates held?",
     answer:
-      "Your dates are held once your down payment is received and the booking shows as Confirmed. An unpaid request does not hold them.",
+      "Your dates are held once GilMars verifies your down payment and the booking shows as Confirmed.",
   },
   {
     title: "How do I cancel a request?",

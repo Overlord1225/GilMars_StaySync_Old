@@ -10,7 +10,6 @@ import {
   getUnitById,
   getBookingRules,
   createReservationRequest,
-  startCheckout,
   getBlockedDateRanges,
 } from "../lib/db";
 import {
@@ -40,8 +39,7 @@ import { DateRangePicker } from "../components/public/DateRangePicker";
 import { GuestStepper } from "../components/public/GuestStepper";
 import { StayImage } from "../components/public/StayImage";
 import { StayTypeToggle } from "../components/public/StayTypeToggle";
-import { PayNowButton } from "../components/public/PayNowButton";
-import { bookingCode } from "../lib/booking";
+import { PaymentPanel } from "../components/public/PaymentPanel";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { Card } from "../components/ui/Card";
@@ -249,15 +247,7 @@ export default function ReservationRequest() {
         termsVersion: POLICY_VERSION,
       });
       setRequestId(id);
-      // The request exists now. If the payment page fails, "Pay now" remains.
-      try {
-        window.location.assign(await startCheckout(id));
-      } catch {
-        showToast(
-          "Your request is saved, but the payment page did not open.",
-          "error",
-        );
-      }
+      showToast("Your booking request was saved.", "success");
     } catch (cause) {
       const databaseError =
         typeof cause === "object" && cause !== null
@@ -345,7 +335,7 @@ export default function ReservationRequest() {
         ]}
       />
       <Stepper
-        steps={[{ label: "Your stay" }, { label: "Review and pay" }]}
+        steps={[{ label: "Your stay" }, { label: "Review and confirm" }]}
         currentStep={requestId ? 2 : step}
       />
 
@@ -356,12 +346,12 @@ export default function ReservationRequest() {
               Pay the down payment to confirm
             </h2>
             <p className="mt-1 text-sm leading-6 text-ink">
-              Reference {bookingCode(requestId)}. Your dates aren’t held until
-              the payment is received. An unpaid request expires after{" "}
+              Your dates aren’t held until GilMars confirms the payment. A
+              request with no reference number expires after{" "}
               {rules.pending_expiry_hours} hours.
             </p>
           </div>
-          <PayNowButton
+          <PaymentPanel
             reservationId={requestId}
             amount={rules.deposit_amount}
           />
@@ -468,7 +458,7 @@ export default function ReservationRequest() {
                   id="review-title"
                   className="font-heading text-2xl text-brand-dark"
                 >
-                  Review and pay
+                  Review and confirm
                 </h2>
                 <dl className="divide-y divide-rule">
                   <SummaryRow label="Stay" value={unit.name} />
@@ -543,9 +533,9 @@ export default function ReservationRequest() {
                     />
                   </dl>
                   <p className="mt-2 text-sm leading-6 text-ink-muted">
-                    {STAY_HOURS[stayType]}. You pay by GCash or card on
-                    PayMongo’s page. Your booking is confirmed as soon as the
-                    payment is received.
+                    {STAY_HOURS[stayType]}. After this step you pay by GCash QR
+                    or bank transfer and enter the reference number. GilMars
+                    then confirms your booking.
                   </p>
                 </div>
                 <p className="text-sm leading-6 text-ink-muted">
@@ -661,7 +651,7 @@ export default function ReservationRequest() {
                   disabled={saving || !accepted}
                   onClick={() => void submitRequest()}
                 >
-                  Confirm and pay {formatCurrency(rules.deposit_amount)}
+                  Confirm booking
                 </Button>
               )}
             </div>

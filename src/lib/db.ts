@@ -14,6 +14,7 @@ import type {
   Reservation,
   ReservationStaffNote,
   Unit,
+  PaymentDetails,
 } from "@/lib/types";
 
 export async function getActiveUnits(): Promise<Unit[]> {
@@ -236,24 +237,40 @@ export async function recordReservationDeposit(input: {
   if (error) throw error;
 }
 
-export async function startCheckout(reservationId: string): Promise<string> {
-  const { data, error } = await supabase.functions.invoke("create-checkout", {
-    body: { reservationId },
+export async function submitDepositReference(input: {
+  reservationId: string;
+  method: "GCash" | "Bank transfer";
+  reference: string;
+}): Promise<void> {
+  const { error } = await supabase.rpc("submit_deposit_reference", {
+    p_reservation_id: input.reservationId,
+    p_method: input.method,
+    p_reference: input.reference,
   });
   if (error) throw error;
-  const url = (data as { url?: unknown } | null)?.url;
-  if (typeof url !== "string") throw new Error("No checkout page returned");
-  return url;
 }
 
-/** Reservations holding a payment that GilMars has to refund. Admins only. */
-export async function getRefundNeededIds(): Promise<Set<string>> {
+export async function getPaymentDetails(): Promise<PaymentDetails> {
   const { data, error } = await supabase
-    .from("payment_checkouts")
-    .select("reservation_id")
-    .eq("outcome", "needs_refund");
+    .from("payment_details")
+    .select(
+      "gcash_name, gcash_number, gcash_qr, bank_name, bank_account_name, bank_account_number",
+    )
+    .single();
   if (error) throw error;
-  return new Set(data.map((row) => row.reservation_id));
+  return data;
+}
+
+export async function updatePaymentDetails(
+  details: PaymentDetails,
+): Promise<void> {
+  const { error } = await supabase
+    .from("payment_details")
+    .update({ ...details, updated_at: new Date().toISOString() })
+    .eq("id", true)
+    .select("id")
+    .single();
+  if (error) throw error;
 }
 
 export async function confirmReservation(id: string): Promise<void> {

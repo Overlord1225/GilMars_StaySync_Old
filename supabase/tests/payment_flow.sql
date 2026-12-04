@@ -1,4 +1,4 @@
--- End-to-end down payment flow: request, staff-recorded payment,
+-- End-to-end down payment flow: request, guest reference, staff verification,
 -- confirmation, overlap rejection and expiry. Everything runs inside
 -- BEGIN ... ROLLBACK, so nothing is kept. Run the whole file at once.
 -- A failed step raises "FAILED: ..."; success returns one row, 'payment flow passed'.
@@ -40,6 +40,13 @@ BEGIN
   SELECT * INTO v_row FROM public.reservations WHERE id = v_first;
   IF v_row.status <> 'pending' OR v_row.terms_accepted_at IS NULL OR v_row.deposit_amount <> v_rules.deposit_amount THEN
     RAISE EXCEPTION 'FAILED: new request is not a pending row with consent and down payment';
+  END IF;
+
+  -- 2. Guest sends a reference; it is cleaned and the request stays unpaid.
+  PERFORM public.submit_deposit_reference(v_first, 'GCash', '1234 567 890123');
+  SELECT * INTO v_row FROM public.reservations WHERE id = v_first;
+  IF v_row.payment_reference <> '1234567890123' OR v_row.paid_at IS NOT NULL OR v_row.status <> 'pending' THEN
+    RAISE EXCEPTION 'FAILED: guest reference was not stored as unverified';
   END IF;
 
   -- 3. Staff cannot confirm before verifying the payment.

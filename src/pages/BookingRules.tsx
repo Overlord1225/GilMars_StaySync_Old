@@ -1,3 +1,4 @@
+import { PaymentDetailsCard } from "@/components/admin/PaymentDetailsCard";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -159,6 +160,7 @@ export default function BookingRules() {
           </Button>
         </form>
       </Card>
+      <PaymentDetailsCard />
     </section>
   );
 }

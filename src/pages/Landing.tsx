@@ -106,7 +106,7 @@ export default function Landing() {
               </h1>
               <p className="mx-auto mt-4 max-w-md text-lg text-on-band">
                 GilMars stays, booked directly with the team. Pick your dates,
-                pay the down payment, and you’re confirmed.
+                pay the down payment, and we’ll confirm with you.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Link
@@ -232,7 +232,7 @@ export default function Landing() {
                   },
                   {
                     title: "Pay the down payment",
-                    text: "Pay by GCash or card. Your booking is confirmed once the payment is received.",
+                    text: "Pay by GCash QR or bank transfer and send the reference number. We confirm once we verify it.",
                   },
                 ].map((step, index) => (
                   <li
@@ -362,7 +362,7 @@ export default function Landing() {
                 {[
                   {
                     q: "How does the down payment work?",
-                    a: `A fixed ${formatCurrency(depositAmount)} non-refundable down payment. Pay it online by GCash or card; your booking is confirmed once it is received.`,
+                    a: `A fixed ${formatCurrency(depositAmount)} non-refundable down payment. Pay by GCash QR or bank transfer; your dates are held after we verify it and confirm.`,
                   },
                   {
                     q: "What other deposits are there?",

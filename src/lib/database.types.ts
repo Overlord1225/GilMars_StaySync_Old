@@ -39,23 +39,27 @@ export type Database = {
   };
   public: {
     Tables: {
-      payment_checkouts: {
+      payment_details: {
         Row: {
-          amount_centavos: number;
-          created_at: string;
-          method: string | null;
-          outcome: string | null;
-          paid_at: string | null;
-          payment_id: string | null;
-          reservation_id: string;
-          session_id: string;
+          bank_account_name: string;
+          bank_account_number: string;
+          bank_name: string;
+          gcash_name: string;
+          gcash_number: string;
+          gcash_qr: string | null;
+          id: boolean;
+          updated_at: string;
         };
-        Insert: {
-          amount_centavos: number;
-          reservation_id: string;
-          session_id: string;
+        Insert: { id?: boolean };
+        Update: {
+          bank_account_name?: string;
+          bank_account_number?: string;
+          bank_name?: string;
+          gcash_name?: string;
+          gcash_number?: string;
+          gcash_qr?: string | null;
+          updated_at?: string;
         };
-        Update: { outcome?: string | null };
         Relationships: [];
       };
       audit_log: {
@@ -735,6 +739,14 @@ export type Database = {
       };
       hide_inquiry: {
         Args: { p_inquiry_id: string };
+        Returns: undefined;
+      };
+      submit_deposit_reference: {
+        Args: {
+          p_method: string;
+          p_reference: string;
+          p_reservation_id: string;
+        };
         Returns: undefined;
       };
       get_booked_ranges: {

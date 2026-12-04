@@ -27,7 +27,9 @@ export function NextStayLabel({ guestId }: { guestId: string }) {
             ? "Confirmed"
             : row.paid_at
               ? "Paid, waiting for GilMars"
-              : "Waiting for down payment";
+              : row.payment_reference
+                ? "Checking your payment"
+                : "Waiting for down payment";
         setText(`${room} · ${formatStayDate(row.check_in)} · ${status}`);
       })
       // A nicety: without it the header simply has no label.

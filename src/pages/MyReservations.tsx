@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { buildStayIcs } from "../lib/ics";
 import { CLEANING_DEPOSIT, SECURITY_DEPOSIT } from "../lib/policies";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "../features/auth/useAuth";
 import {
   getReservationsByGuest,
@@ -14,7 +14,7 @@ import { nightsBetween, todayManila } from "../lib/dates";
 import { formatCurrency, formatStayDate } from "../lib/format";
 import { dayTourRate, isDayTour, nightlyRate } from "../lib/pricing";
 import { BookingTimeline } from "../components/public/BookingTimeline";
-import { PayNowButton } from "../components/public/PayNowButton";
+import { PaymentPanel } from "../components/public/PaymentPanel";
 import { bookingCode, bookingStep } from "../lib/booking";
 import { STAY_HOURS } from "../lib/policies";
 import { StayImage } from "../components/public/StayImage";
@@ -37,8 +37,8 @@ import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 function nextStep(row: Reservation): string {
   switch (row.status) {
     case "pending":
-      return row.paid_at
-        ? "GilMars is reviewing your payment."
+      return row.paid_at || row.payment_reference
+        ? "GilMars is checking your payment."
         : "Pay the down payment to confirm your booking.";
     case "confirmed":
       return "Confirmed. Staff will share arrival details.";
@@ -54,10 +54,6 @@ function nextStep(row: Reservation): string {
 export default function MyReservations() {
   const { user } = useAuth();
   const { showToast } = useToast();
-  // Where PayMongo sends the guest back. Only the database says "paid".
-  const [searchParams] = useSearchParams();
-  const returnedId = searchParams.get("paid");
-  const paymentCancelled = searchParams.get("payment") === "cancelled";
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [unitsById, setUnitsById] = useState<Record<string, Unit>>({});
   const [loading, setLoading] = useState(true);
@@ -191,7 +187,6 @@ export default function MyReservations() {
       </div>
     );
 
-  const returnedRow = reservations.find((row) => row.id === returnedId);
   const today = todayManila();
   const isUpcoming = (row: Reservation) =>
     (row.status === "pending" || row.status === "confirmed") &&
@@ -224,9 +219,20 @@ export default function MyReservations() {
                     : undefined
                 }
                 expiryHours={expiryHours}
-                // Just back from PayMongo: do not invite a second payment.
-                awaitingPayment={row.id === returnedId}
                 onCancel={() => setCancelTarget(row)}
+                onReferenceSaved={(method, reference) =>
+                  setReservations((all) =>
+                    all.map((item) =>
+                      item.id === row.id
+                        ? {
+                            ...item,
+                            payment_method: method,
+                            payment_reference: reference,
+                          }
+                        : item,
+                    ),
+                  )
+                }
               />
             ))}
           </ul>
@@ -245,24 +251,6 @@ export default function MyReservations() {
           </Link>
         }
       />
-      {returnedRow?.status === "pending" && !returnedRow.paid_at && (
-        <p
-          role="status"
-          className="rounded-control border border-rule bg-brand-light p-3 text-sm text-brand-dark"
-        >
-          Waiting for payment confirmation. This page updates by itself; you can
-          also reload it in a minute.
-        </p>
-      )}
-      {paymentCancelled && (
-        <p
-          role="status"
-          className="rounded-control border border-rule bg-mango-light p-3 text-sm text-brand-dark"
-        >
-          Payment was not completed and nothing was charged. Use Pay now to try
-          again.
-        </p>
-      )}
       {renderSection("upcoming-heading", "Upcoming", upcoming)}
       {renderSection("past-heading", "Past and closed", past)}
       <ConfirmDialog
@@ -301,11 +289,13 @@ function paymentLine(row: Reservation, expiryHours?: number): string | null {
   if (row.paid_at)
     return row.status === "completed"
       ? null
-      : "We received your payment but could not confirm these dates. GilMars will confirm or refund you.";
+      : "Payment verified. GilMars will confirm your booking.";
   if (row.status !== "pending") return null;
+  if (row.payment_reference)
+    return `Reference sent (${row.payment_reference}). GilMars will verify it.`;
   const deadline = paymentDeadline(row, expiryHours);
   return deadline
-    ? `Down payment not paid yet. Pay by ${deadline} (Manila time) or the request expires.`
+    ? `Down payment not paid yet. Send your reference number by ${deadline} (Manila time) or the request expires.`
     : "Down payment not paid yet.";
 }
 
@@ -315,21 +305,21 @@ function ReservationItem({
   unit,
   stayInfo,
   expiryHours,
-  awaitingPayment,
   onCancel,
+  onReferenceSaved,
 }: {
   row: Reservation;
   unitName: string;
   unit?: Unit;
   stayInfo?: string;
   expiryHours?: number;
-  awaitingPayment: boolean;
   onCancel: () => void;
+  onReferenceSaved: (method: "GCash" | "Bank transfer", ref: string) => void;
 }) {
   const nights = nightsBetween(row.check_in, row.check_out);
   const payment = paymentLine(row, expiryHours);
   const step = bookingStep(row);
-  const canPay = row.status === "pending" && !row.paid_at && !awaitingPayment;
+  const canPay = row.status === "pending" && !row.paid_at;
   const itemRef = useRef<HTMLLIElement>(null);
 
   function printConfirmation() {
@@ -449,12 +439,23 @@ function ReservationItem({
         )}
         {payment && <p className="text-sm text-ink">{payment}</p>}
         {canPay && (
-          <div className="no-print">
-            <PayNowButton
-              reservationId={row.id}
-              amount={row.deposit_amount ?? 1000}
-            />
-          </div>
+          <details
+            open={!row.payment_reference}
+            className="no-print rounded-control border border-rule p-3"
+          >
+            <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">
+              {row.payment_reference
+                ? "Send a different reference number"
+                : "Pay the down payment"}
+            </summary>
+            <div className="pt-2">
+              <PaymentPanel
+                reservationId={row.id}
+                amount={row.deposit_amount ?? 1000}
+                onSaved={onReferenceSaved}
+              />
+            </div>
+          </details>
         )}
         <div className="no-print flex flex-wrap items-center gap-x-4">
           {row.paid_at && (

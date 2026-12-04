@@ -683,10 +683,10 @@ export default function UnitDetails() {
                 />
               </summary>
               <p className="pb-2">
-                The down payment, paid online by GCash or card, confirms your
-                stay. At check-in you also pay a{" "}
-                {formatCurrency(SECURITY_DEPOSIT)} security deposit and a{" "}
-                {formatCurrency(CLEANING_DEPOSIT)} cleaning deposit. See the{" "}
+                The down payment, by GCash or bank transfer, confirms your stay.
+                At check-in you also pay a {formatCurrency(SECURITY_DEPOSIT)}{" "}
+                security deposit and a {formatCurrency(CLEANING_DEPOSIT)}{" "}
+                cleaning deposit. See the{" "}
                 <Link className="text-brand underline" to="/house-rules">
                   house rules
                 </Link>
