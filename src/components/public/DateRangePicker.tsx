@@ -308,14 +308,18 @@ export function DateRangePicker({
   if (!monthOptions.includes(visibleMonth)) monthOptions.push(visibleMonth);
   return (
     <section aria-label="Choose stay dates" className="@container space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
+      <div
+        className={
+          staff ? "space-y-2" : "flex flex-wrap items-end justify-between gap-2"
+        }
+      >
         <p className="text-sm font-semibold text-ink">
           {staff
             ? "Pick dates to block or add, or a booked date to open it"
             : "Select your dates"}
         </p>
         {staff ? (
-          <div>
+          <div className="w-fit">
             <Select
               id={`${id}-month`}
               className="select-below"
