@@ -11,7 +11,6 @@ import {
 import type { DayInfo } from "../../lib/calendar";
 import { formatStayDate } from "../../lib/format";
 import { STAY_HOURS } from "../../lib/policies";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Select } from "../ui/Select";
 
 type Props = {
@@ -193,23 +192,13 @@ export function DateRangePicker({
     }
   }
 
-  function renderMonth(value: string, second = false) {
+  function renderMonth(value: string) {
     const first = fromDate(monthStart(value));
     const mondayOffset = (first.getUTCDay() + 6) % 7;
     const start = addDays(dateKey(first), -mondayOffset);
     return (
-      <section
-        key={value}
-        aria-label={monthTitle(value)}
-        className={second ? "hidden @2xl:block" : "min-w-0"}
-      >
-        <h3
-          className={
-            staff ? "sr-only" : "mb-3 text-center text-sm text-brand-dark"
-          }
-        >
-          {monthTitle(value)}
-        </h3>
+      <section key={value} aria-label={monthTitle(value)} className="min-w-0">
+        <h3 className="sr-only">{monthTitle(value)}</h3>
         <div aria-label={monthTitle(value)} className="grid grid-cols-7 gap-1">
           {WEEKDAYS.map((weekday) => (
             <div
@@ -317,18 +306,18 @@ export function DateRangePicker({
     }
   }
 
-  // Staff see one month and jump with a drop-down; guests see up to two.
+  // One month at a time, chosen from a drop-down. A bounded calendar ends where
+  // the last possible check-out falls.
   const monthOptions = Array.from({ length: 24 }, (_, index) =>
     shiftMonth(monthStart(minDate), index),
+  ).filter(
+    (month) =>
+      maxDate === undefined || month <= addDays(maxDate, maxNights ?? 0),
   );
   if (!monthOptions.includes(visibleMonth)) monthOptions.push(visibleMonth);
   return (
-    <section aria-label="Choose stay dates" className="@container space-y-4">
-      <div
-        className={
-          staff ? "space-y-2" : "flex flex-wrap items-end justify-between gap-2"
-        }
-      >
+    <section aria-label="Choose stay dates" className="space-y-4">
+      <div className="space-y-2">
         <p className="text-sm font-semibold text-ink">
           {!staff
             ? "Select your dates"
@@ -336,50 +325,23 @@ export function DateRangePicker({
               ? "Select a date to add a day tour or block it. Select a booked date to see its details."
               : "Select a check-in and check-out date to block them or add a booking. Select a booked date to see its details."}
         </p>
-        {staff ? (
-          <div className="w-52">
-            <Select
-              id={`${id}-month`}
-              className="select-below"
-              label="Month"
-              value={visibleMonth}
-              onChange={(event) => goToMonth(event.target.value)}
-            >
-              {monthOptions.map((month) => (
-                <option key={month} value={month}>
-                  {monthTitle(month)}
-                </option>
-              ))}
-            </Select>
-          </div>
-        ) : (
-          <div className="flex gap-1">
-            <button
-              type="button"
-              aria-label="Previous month"
-              onClick={() => goToMonth(shiftMonth(visibleMonth, -1))}
-              disabled={shiftMonth(visibleMonth, -1) < monthStart(minDate)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border border-rule text-brand transition-colors duration-ui ease-ui hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ChevronLeft className="size-4" strokeWidth={1.5} />
-            </button>
-            <button
-              type="button"
-              aria-label="Next month"
-              onClick={() => goToMonth(shiftMonth(visibleMonth, 1))}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border border-rule text-brand transition-colors duration-ui ease-ui hover:bg-brand-light"
-            >
-              <ChevronRight className="size-4" strokeWidth={1.5} />
-            </button>
-          </div>
-        )}
+        <div className="w-52">
+          <Select
+            id={`${id}-month`}
+            className="select-below"
+            label="Month"
+            value={visibleMonth}
+            onChange={(event) => goToMonth(event.target.value)}
+          >
+            {monthOptions.map((month) => (
+              <option key={month} value={month}>
+                {monthTitle(month)}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
-      <div
-        className={`grid grid-cols-1 gap-5 ${staff ? "" : "@2xl:grid-cols-2"}`}
-      >
-        {renderMonth(visibleMonth)}
-        {!staff && renderMonth(shiftMonth(visibleMonth, 1), true)}
-      </div>
+      {renderMonth(visibleMonth)}
       <ul
         className="grid gap-2 border-t border-rule pt-3 text-xs text-ink-muted sm:grid-cols-2"
         aria-label="Calendar legend"
@@ -424,9 +386,7 @@ export function DateRangePicker({
         Book at least {minAdvanceDays} {minAdvanceDays === 1 ? "day" : "days"}{" "}
         ahead
         {minDate ? ` (earliest: ${formatStayDate(minDate)})` : ""}.
-        {dayTour
-          ? ` Day tour hours are ${STAY_HOURS.day_tour} on the selected date.`
-          : " The check-out day is not counted as a night."}
+        {!dayTour && " The check-out day is not counted as a night."}
         {!dayTour &&
           maxNights !== undefined &&
           ` Stays can be up to ${maxNights} nights.`}

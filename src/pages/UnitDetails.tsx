@@ -21,7 +21,6 @@ import { StayImage } from "../components/public/StayImage";
 import type { BookingRule, Unit } from "../lib/types";
 import { useAuth } from "@/features/auth/useAuth";
 import { useToast } from "@/components/ui/useToast";
-import { CHECK_IN_TIME, CHECK_OUT_TIME } from "@/lib/policies";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { Head } from "@/components/ui/Head";
 import { unitJsonLd } from "@/lib/seo";
@@ -380,30 +379,16 @@ export default function UnitDetails() {
               )}
             </section>
             <UnitReviews unitId={unit.id} />
-            <section className="reveal border-t border-rule-strong pt-6">
+            <section className="reveal">
               <h2 className="font-heading text-3xl text-brand-dark sm:text-4xl">
                 House rules
               </h2>
-              <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <dt className="text-sm text-ink-muted">Check-in</dt>
-                  <dd className="font-heading text-2xl tabular-nums text-brand-dark">
-                    {CHECK_IN_TIME}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-ink-muted">Check-out</dt>
-                  <dd className="font-heading text-2xl tabular-nums text-brand-dark">
-                    {CHECK_OUT_TIME}
-                  </dd>
-                </div>
-              </dl>
               <p className="mt-3 text-sm text-ink-muted">
-                See the{" "}
+                Read the{" "}
                 <Link className="text-brand underline" to="/house-rules">
                   house rules
                 </Link>{" "}
-                for everything else.
+                before booking.
               </p>
             </section>
           </div>
