@@ -477,14 +477,6 @@ export async function getAuditLog(
 }
 
 /** Up to 2000 matching rows for CSV export. */
-export async function getAuditLogForExport(
-  filters: AuditFilters,
-): Promise<AuditLogEntry[]> {
-  const { data, error } = await filteredAudit(filters).range(0, 1999);
-  if (error) throw error;
-  return data ?? [];
-}
-
 export async function auditLog(input: {
   action: string;
   targetTable?: string;

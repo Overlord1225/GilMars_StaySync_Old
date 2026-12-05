@@ -19,7 +19,6 @@ import {
   getInquiryReplies,
   updateInquiry,
 } from "@/lib/db";
-import { buildCsv, downloadCsv } from "@/lib/csv";
 import { formatStayDate } from "@/lib/format";
 import { categoryLabels, statusLabels } from "@/lib/inquiryLabels";
 import type {
@@ -198,23 +197,6 @@ export default function AdminInquiries() {
     }
   }
 
-  function exportCsv() {
-    downloadCsv(
-      "inquiries.csv",
-      buildCsv(
-        ["Guest", "Received", "Subject", "Category", "Status", "Message"],
-        filtered.map((row) => [
-          names.get(row.guest_id) ?? "Guest",
-          (row.created_at ?? "").slice(0, 10),
-          row.subject,
-          categoryLabels[row.category ?? "general_question"],
-          statusLabels[row.status],
-          row.message,
-        ]),
-      ),
-    );
-  }
-
   async function sendReply(row: Inquiry) {
     const message = (drafts[row.id] ?? "").trim();
     if (!message || !user) return;
@@ -260,13 +242,6 @@ export default function AdminInquiries() {
         title="Inquiry inbox"
         actions={
           <>
-            <Button
-              variant="outline"
-              disabled={filtered.length === 0}
-              onClick={exportCsv}
-            >
-              Export CSV
-            </Button>
             <Button
               variant="outline"
               disabled={unresolved.length === 0 || busyId === "bulk"}

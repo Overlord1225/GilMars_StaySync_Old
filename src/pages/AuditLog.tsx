@@ -1,17 +1,13 @@
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Head } from "@/components/ui/Head";
 import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { useToast } from "@/components/ui/useToast";
-import { buildCsv, downloadCsv } from "@/lib/csv";
 import {
   AUDIT_PAGE_SIZE,
   getAuditLog,
-  getAuditLogForExport,
   type AuditFilters,
 } from "@/lib/db";
 import type { AuditLogEntry } from "@/lib/types";
@@ -39,7 +35,6 @@ function actionLabel(action: string) {
 }
 
 export default function AuditLog() {
-  const { showToast } = useToast();
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<AuditFilters>({
     actor: "",
@@ -55,7 +50,6 @@ export default function AuditLog() {
     total: number;
   } | null>(null);
   const [error, setError] = useState(false);
-  const [exporting, setExporting] = useState(false);
   const requestKey = `${page}|${JSON.stringify(applied)}`;
 
   useEffect(() => {
@@ -84,32 +78,6 @@ export default function AuditLog() {
     setPage(1);
   }
 
-  async function exportCsv() {
-    if (exporting) return;
-    setExporting(true);
-    try {
-      const rows = await getAuditLogForExport(filters);
-      downloadCsv(
-        "audit-log.csv",
-        buildCsv(
-          ["When (Manila)", "Actor", "Role", "Action", "Target", "Details"],
-          rows.map((row) => [
-            whenFormat.format(new Date(row.created_at)),
-            row.actor_email,
-            row.actor_role,
-            row.action,
-            row.target_table,
-            row.target_details ? JSON.stringify(row.target_details) : "",
-          ]),
-        ),
-      );
-    } catch {
-      showToast("The export did not work. Please try again.", "error");
-    } finally {
-      setExporting(false);
-    }
-  }
-
   const loading = !error && data?.key !== requestKey;
   const pageCount = Math.max(
     1,
@@ -122,15 +90,6 @@ export default function AuditLog() {
       <PageHeader
         title="Audit log"
         description="Staff account actions, newest first. Times are Asia/Manila."
-        actions={
-          <Button
-            variant="outline"
-            loading={exporting}
-            onClick={() => void exportCsv()}
-          >
-            Export CSV
-          </Button>
-        }
       />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Input
