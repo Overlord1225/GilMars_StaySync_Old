@@ -333,7 +333,7 @@ export default function AdminUnits() {
             </h2>
             <Input
               id="unit-price"
-              label="Price per night, 1-2 guests (PHP)"
+              label="Price per night, 1-2 guests (₱)"
               type="number"
               min="0.01"
               step="0.01"
@@ -347,37 +347,37 @@ export default function AdminUnits() {
               [
                 [
                   "unit-price3",
-                  "Price per night, 3 guests (PHP, optional)",
+                  "Price per night, 3 guests (₱, optional)",
                   "price3",
                 ],
                 [
                   "unit-price4",
-                  "Price per night, 4 guests (PHP, optional)",
+                  "Price per night, 4 guests (₱, optional)",
                   "price4",
                 ],
                 [
                   "unit-extra-fee",
-                  "Fee per guest beyond 4 (PHP, optional)",
+                  "Fee per guest beyond 4 (₱, optional)",
                   "extraFee",
                 ],
                 [
                   "unit-day-price",
-                  "Day tour price, 1-2 guests (PHP, leave empty if not offered)",
+                  "Day tour price, 1-2 guests (₱, leave empty if not offered)",
                   "dayPrice",
                 ],
                 [
                   "unit-day-price3",
-                  "Day tour price, 3 guests (PHP, optional)",
+                  "Day tour price, 3 guests (₱, optional)",
                   "dayPrice3",
                 ],
                 [
                   "unit-day-price4",
-                  "Day tour price, 4 guests (PHP, optional)",
+                  "Day tour price, 4 guests (₱, optional)",
                   "dayPrice4",
                 ],
                 [
                   "unit-day-extra-fee",
-                  "Day tour fee per guest beyond 4 (PHP, optional)",
+                  "Day tour fee per guest beyond 4 (₱, optional)",
                   "dayExtraFee",
                 ],
               ] as const

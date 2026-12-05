@@ -108,7 +108,7 @@ export default function BookingRules() {
           />
           <Input
             id="deposit-amount"
-            label="Down payment (PHP, non-refundable)"
+            label="Down payment (₱, non-refundable)"
             type="number"
             min="0"
             step="0.01"
