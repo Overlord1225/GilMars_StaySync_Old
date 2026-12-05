@@ -72,8 +72,8 @@ export function SiteFooter() {
                 className="inline-flex min-h-11 items-center underline hover:text-on-band"
               >
                 Facebook
-              </a>{" "}
-              and Instagram: {SOCIAL_NAME}
+              </a>
+              : {SOCIAL_NAME}
             </p>
           </div>
           <Column title="Explore" links={exploreLinks} />

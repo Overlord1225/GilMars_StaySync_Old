@@ -157,8 +157,8 @@ export default function Help() {
               rel="noreferrer"
             >
               Facebook
-            </a>{" "}
-            and Instagram.
+            </a>
+            .
           </p>
           {!isStaff && (
             <Link to="/inquire" className={buttonClass("primary")}>
