@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartCard } from "@/components/admin/ChartCard";
+import { StatStrip } from "@/components/admin/StatStrip";
 import {
   axisProps,
   monthTickFor,
@@ -29,6 +30,7 @@ import {
 import { todayManila } from "@/lib/dates";
 import { categoryLabels } from "@/lib/inquiryLabels";
 import { formatCurrency, formatStayDate } from "@/lib/format";
+import { isDayTour } from "@/lib/pricing";
 import { monthBounds, monthMetrics } from "@/lib/metrics";
 import {
   downPaymentsByMonth,
@@ -175,57 +177,42 @@ export default function AdminDashboard() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Admin dashboard"
+        title="Dashboard"
+        description={`Operations overview for ${formatStayDate(today)}.`}
         actions={
-          <>
-            <Link
-              to="/admin/reservations?status=pending"
-              className={buttonClass("primary")}
-            >
-              Review pending requests
-            </Link>
-          </>
+          <Link to="/admin/reservations" className={buttonClass("primary")}>
+            Manage reservations
+          </Link>
         }
       />
-      <section aria-label="Summary" className="grid gap-4 sm:grid-cols-3">
-        {[
-          [
-            "Today’s occupancy",
-            `${occupied} / ${activeUnits.length}`,
-            "units occupied",
-            "/admin/reservations",
-          ],
-          [
-            "Pending requests",
-            String(pending.length),
-            "awaiting a decision",
-            "/admin/reservations?status=pending",
-          ],
-          [
-            "Open inquiries",
-            String(openInquiries.length),
-            "not yet resolved",
-            "/admin/inquiries",
-          ],
-        ].map(([label, value, note, href]) => (
-          <Card
-            key={label}
-            className="relative p-5 transition-colors duration-ui ease-ui hover:bg-brand-light/40"
-          >
-            <p className="font-sans text-sm text-ink-muted">{label}</p>
-            <p className="mt-1">
-              <Link
-                to={String(href)}
-                aria-label={`${label}: ${value} ${note}`}
-                className="font-heading text-3xl font-semibold tabular-nums text-brand after:absolute after:inset-0"
-              >
-                {value}
-              </Link>
-            </p>
-            <p className="text-sm text-ink-muted">{note}</p>
-          </Card>
-        ))}
-      </section>
+      <StatStrip
+        stats={[
+          {
+            label: "Occupancy today",
+            value: `${occupied} / ${activeUnits.length}`,
+            note: "units occupied or blocked",
+            to: "/admin/reservations",
+          },
+          {
+            label: "Pending requests",
+            value: String(pending.length),
+            note: "awaiting review",
+            to: "/admin/reservations?status=pending",
+          },
+          {
+            label: "Check-ins and check-outs",
+            value: `${arrivals.length} / ${departures.length}`,
+            note: "scheduled today",
+            to: "/admin/reservations",
+          },
+          {
+            label: "Open inquiries",
+            value: String(openInquiries.length),
+            note: "not yet resolved",
+            to: "/admin/inquiries",
+          },
+        ]}
+      />
       <Card as="section" padded={false} aria-labelledby="pending-heading">
         <h2
           id="pending-heading"
@@ -235,7 +222,7 @@ export default function AdminDashboard() {
         </h2>
         {pending.length === 0 ? (
           <p className="px-5 pb-5 text-sm text-ink-muted">
-            No pending requests right now.
+            There are no pending requests.
           </p>
         ) : (
           <div className="px-2 pb-3 sm:px-3">
@@ -253,8 +240,9 @@ export default function AdminDashboard() {
                         {guestName(row)}
                       </span>
                       <span className="text-ink-muted">
-                        {formatStayDate(row.check_in)} to{" "}
-                        {formatStayDate(row.check_out)}
+                        {isDayTour(row.stay_type)
+                          ? `${formatStayDate(row.check_in)} · Day tour`
+                          : `${formatStayDate(row.check_in)} to ${formatStayDate(row.check_out)}`}
                       </span>
                     </span>
                   ),
@@ -366,6 +354,7 @@ export default function AdminDashboard() {
                     <span className="font-normal text-ink-muted">
                       {" "}
                       · {unitNames.get(row.unit_id) ?? "Stay"}
+                      {isDayTour(row.stay_type) && " · Day tour"}
                     </span>
                   </p>
                   <span className="text-sm text-ink-muted">{label}</span>
@@ -406,7 +395,7 @@ export default function AdminDashboard() {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCard
-          title="Bookings per month"
+          title="Bookings per month, last 6 months"
           empty={monthly.every((row) => row.count === 0)}
           summary={monthly
             .map((row) => `${monthTick(row.month)}: ${row.count}`)
@@ -425,7 +414,7 @@ export default function AdminDashboard() {
           </BarChart>
         </ChartCard>
         <ChartCard
-          title="Occupancy this month"
+          title="Occupancy rate this month"
           empty={occupancy.length === 0}
           summary={occupancy
             .map((row) => `${row.unit}: ${row.percent}%`)
@@ -444,7 +433,7 @@ export default function AdminDashboard() {
           </BarChart>
         </ChartCard>
         <ChartCard
-          title="Down payments verified"
+          title="Verified down payments, last 6 months"
           empty={payments.every((row) => row.total === 0)}
           summary={payments
             .map(
@@ -468,7 +457,7 @@ export default function AdminDashboard() {
           </BarChart>
         </ChartCard>
         <ChartCard
-          title="Inquiries by category"
+          title="Inquiries by category, all time"
           empty={inquiries.length === 0}
           summary={byCategory
             .map((row) => `${row.label}: ${row.count}`)
