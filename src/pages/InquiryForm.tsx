@@ -51,8 +51,7 @@ export default function InquiryForm() {
     let mounted = true;
     getActiveUnits()
       .then((rows) => {
-        // Inquiries are about the two GilMars rooms only.
-        if (mounted) setUnits(rows.filter((unit) => unit.is_protected));
+        if (mounted) setUnits(rows);
       })
       // A failed load leaves the list empty; submitting then asks for a room.
       .catch(() => undefined);
