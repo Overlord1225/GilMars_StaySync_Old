@@ -15,7 +15,6 @@ export function accountLinks(role: UserRole | null): NavLinkItem[] {
     return [
       { label: "My reservations", to: "/my-bookings" },
       { label: "My inquiries", to: "/my-inquiries" },
-      inquire,
       { label: "Account", to: "/account" },
     ];
   }
