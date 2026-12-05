@@ -412,6 +412,32 @@ export type Database = {
         };
         Relationships: [];
       };
+      reviews: {
+        Row: {
+          comment: string | null;
+          created_at: string;
+          first_name: string | null;
+          guest_id: string;
+          hidden_at: string | null;
+          id: string;
+          rating: number;
+          reservation_id: string;
+          unit_id: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      reservation_emails: {
+        Row: {
+          claimed_at: string;
+          reservation_id: string;
+          sent_at: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       reservations: {
         Row: {
           check_in: string;
@@ -847,6 +873,27 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      submit_review: {
+        Args: {
+          p_reservation_id: string;
+          p_rating: number;
+          p_comment?: string;
+        };
+        Returns: undefined;
+      };
+      get_unit_reviews: {
+        Args: { p_unit_id: string };
+        Returns: {
+          rating: number;
+          comment: string | null;
+          first_name: string | null;
+          created_at: string;
+        }[];
+      };
+      hide_review: {
+        Args: { p_review_id: string };
+        Returns: undefined;
       };
       reject_reservation: {
         Args: { p_note?: string; p_reservation_id: string };

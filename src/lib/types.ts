@@ -10,6 +10,11 @@ export type CategorySource = Enums<"category_source">;
 export type Profile = Tables<"profiles">;
 export type Unit = Tables<"units">;
 export type Reservation = Tables<"reservations">;
+export type Review = Tables<"reviews">;
+export type PublicReview = Pick<
+  Review,
+  "rating" | "comment" | "first_name" | "created_at"
+>;
 export type Inquiry = Tables<"inquiries">;
 export type InquiryReply = Tables<"inquiry_replies">;
 export type ReservationStaffNote = Tables<"reservation_staff_notes">;

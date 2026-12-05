@@ -7,6 +7,9 @@ project_id = "GilMars_StaySync"
 [functions.create-staff]
 verify_jwt = true
 
+[functions.send-confirmation]
+verify_jwt = true
+
 [api]
 enabled = true
 # Port to use for the API URL.
