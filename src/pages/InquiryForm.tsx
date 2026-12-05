@@ -5,6 +5,9 @@ import { roleHome } from "../features/auth/roleRedirect";
 import { useAuth } from "../features/auth/useAuth";
 import { getActiveUnits, submitInquiry } from "../lib/db";
 import { addDays, dateParam, todayManila } from "../lib/dates";
+import { offersDayTour } from "../lib/pricing";
+import { GuestStepper } from "../components/public/GuestStepper";
+import { StayTypeToggle } from "../components/public/StayTypeToggle";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { Card } from "../components/ui/Card";
@@ -33,15 +36,22 @@ export default function InquiryForm() {
   const [checkOut, setCheckOut] = useState(() =>
     dateParam(searchParams.get("check_out")),
   );
+  const [dayTourPick, setDayTourPick] = useState<boolean | null>(() => {
+    if (searchParams.get("type") === "day_tour") return true;
+    return checkIn ? false : null;
+  });
+  const [guests, setGuests] = useState(
+    () => Number(searchParams.get("guests")) || 1,
+  );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const [unitsFailed, setUnitsFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const { dialog: unsavedDialog } = useUnsavedChangesGuard(
-    Boolean((subject.trim() || message.trim()) && !sent),
+    Boolean(message.trim() && !sent),
     "You have an unsent message. Leave this page and discard it?",
   );
 
@@ -51,8 +61,9 @@ export default function InquiryForm() {
       .then((rows) => {
         if (mounted) setUnits(rows);
       })
-      // The room is optional, so a failed load only leaves the list empty.
-      .catch(() => undefined);
+      .catch(() => {
+        if (mounted) setUnitsFailed(true);
+      });
     return () => {
       mounted = false;
     };
@@ -62,10 +73,17 @@ export default function InquiryForm() {
   if (user?.role && user.role !== "guest")
     return <Navigate to={roleHome(user.role)} replace />;
 
+  const unit = units.find((item) => item.id === unitId);
+  const canDayTour = !unit || offersDayTour(unit);
+  const dayTour = canDayTour ? dayTourPick : false;
+  const capacity = unit?.capacity ?? 4;
+  const guestCount = Math.min(guests, capacity);
+  const date = dayTour === null ? "" : checkIn;
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!message.trim() || saving) return;
-    if (checkOut && (!checkIn || checkOut <= checkIn)) {
+    if (!message.trim() || !unit || saving) return;
+    if (dayTour === false && checkOut && (!date || checkOut <= date)) {
       setError("Please choose a check-out date after the check-in date.");
       return;
     }
@@ -74,10 +92,11 @@ export default function InquiryForm() {
     try {
       await submitInquiry({
         message: message.trim(),
-        subject: subject.trim() || null,
         unitId,
-        checkIn,
-        checkOut,
+        stayType: dayTour === null ? null : dayTour ? "day_tour" : "overnight",
+        guests: date ? guestCount : null,
+        checkIn: date,
+        checkOut: dayTour === false ? checkOut : "",
         name: user ? null : name.trim(),
         email: user ? null : email.trim(),
       });
@@ -149,43 +168,75 @@ export default function InquiryForm() {
               value={user ? (user.email ?? "") : email}
               onChange={(event) => setEmail(event.target.value)}
             />
-            <Input
-              id="inquiry-check-in"
-              label="Preferred check-in (optional)"
-              type="date"
-              min={todayManila()}
-              value={checkIn}
-              onChange={(event) => setCheckIn(event.target.value)}
-            />
-            <Input
-              id="inquiry-check-out"
-              label="Preferred check-out (optional)"
-              type="date"
-              min={addDays(checkIn || todayManila(), 1)}
-              value={checkOut}
-              onChange={(event) => setCheckOut(event.target.value)}
-            />
           </div>
           <Select
             id="inquiry-unit"
-            label="Room (optional)"
+            label="Room"
+            required
             value={unitId}
             onChange={(event) => setUnitId(event.target.value)}
+            error={
+              unitsFailed
+                ? "The rooms did not load. Please reload the page."
+                : undefined
+            }
           >
-            <option value="">No particular room</option>
-            {units.map((unit) => (
-              <option key={unit.id} value={unit.id}>
-                {unit.name}
+            <option value="">Choose a room</option>
+            {units.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
               </option>
             ))}
           </Select>
-          <Input
-            id="inquiry-subject"
-            label="Subject (optional)"
-            value={subject}
-            onChange={(event) => setSubject(event.target.value)}
-            maxLength={100}
-          />
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-ink">
+              Type of stay (optional)
+            </p>
+            {canDayTour ? (
+              <StayTypeToggle
+                dayTour={dayTour}
+                onChange={(next) =>
+                  setDayTourPick(next === dayTour ? null : next)
+                }
+              />
+            ) : (
+              <p className="text-sm text-ink-muted">
+                This room offers overnight stays only.
+              </p>
+            )}
+          </div>
+          {dayTour !== null && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                id="inquiry-check-in"
+                label={dayTour ? "Date" : "Check-in"}
+                type="date"
+                min={todayManila()}
+                value={checkIn}
+                onChange={(event) => setCheckIn(event.target.value)}
+              />
+              {!dayTour && (
+                <Input
+                  id="inquiry-check-out"
+                  label="Check-out"
+                  type="date"
+                  min={addDays(checkIn || todayManila(), 1)}
+                  value={checkOut}
+                  onChange={(event) => setCheckOut(event.target.value)}
+                />
+              )}
+            </div>
+          )}
+          {date && (
+            <div className="max-w-xs">
+              <GuestStepper
+                id="inquiry-guests"
+                value={guestCount}
+                max={capacity}
+                onChange={setGuests}
+              />
+            </div>
+          )}
           <div>
             <Textarea
               id="inquiry-message"
@@ -194,7 +245,7 @@ export default function InquiryForm() {
               maxLength={1000}
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              hint="Include your group size if relevant. Do not include bank or card details."
+              hint="Do not include bank or card details."
             />
             <p className="mt-1 text-right text-xs text-ink-muted">
               {message.length}/1,000 characters
@@ -212,7 +263,7 @@ export default function InquiryForm() {
             <Button
               type="submit"
               loading={saving}
-              disabled={saving || !message.trim()}
+              disabled={saving || !message.trim() || !unit}
             >
               Send inquiry
             </Button>

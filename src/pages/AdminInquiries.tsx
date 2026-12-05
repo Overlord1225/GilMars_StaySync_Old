@@ -220,8 +220,8 @@ export default function AdminInquiries() {
     }
   }
 
-  async function sendReply(row: Inquiry) {
-    const message = (drafts[row.id] ?? "").trim();
+  async function sendReply(row: Inquiry, text: string) {
+    const message = text.trim();
     if (!message || !user) return;
     setBusyId(row.id);
     try {
@@ -349,12 +349,12 @@ export default function AdminInquiries() {
                 )}
                 rules={rules}
                 today={todayManila()}
-                draft={drafts[row.id] ?? ""}
+                draft={drafts[row.id]}
                 busy={busyId === row.id}
                 onDraft={(value) =>
                   setDrafts((current) => ({ ...current, [row.id]: value }))
                 }
-                onReply={() => void sendReply(row)}
+                onReply={(text) => void sendReply(row, text)}
                 onStatus={(status) => void setStatus(row, status)}
                 onDelete={() => setDeleteTarget(row)}
               />

@@ -252,6 +252,8 @@ export type Database = {
           contact_name: string | null;
           preferred_check_in: string | null;
           preferred_check_out: string | null;
+          stay_type: string | null;
+          guests: number | null;
           category: Database["public"]["Enums"]["inquiry_category"] | null;
           category_source: Database["public"]["Enums"]["category_source"];
           corrected_at: string | null;
@@ -645,6 +647,8 @@ export type Database = {
           p_check_in?: string;
           p_check_out?: string;
           p_email?: string;
+          p_guests?: number;
+          p_stay_type?: string;
           p_message: string;
           p_name?: string;
           p_subject?: string;

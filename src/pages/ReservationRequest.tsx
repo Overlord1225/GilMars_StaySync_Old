@@ -458,7 +458,7 @@ export default function ReservationRequest() {
                     Have a question about this stay?{" "}
                     <Link
                       className="font-medium text-brand underline"
-                      to={`/inquire?${new URLSearchParams({ unit: unit.id, check_in: checkIn, check_out: checkOut }).toString()}`}
+                      to={`/inquire?${new URLSearchParams({ unit: unit.id, check_in: checkIn, check_out: checkOut, type: stayType, guests: String(guestCount) }).toString()}`}
                     >
                       Send an inquiry
                     </Link>

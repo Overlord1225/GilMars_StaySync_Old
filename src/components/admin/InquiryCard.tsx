@@ -39,10 +39,11 @@ type Props = {
   /** Undefined until loaded. */
   rules: BookingRule | undefined;
   today: string;
-  draft: string;
+  /** Undefined until staff type, so the availability text can stand in. */
+  draft: string | undefined;
   busy: boolean;
   onDraft: (value: string) => void;
-  onReply: () => void;
+  onReply: (message: string) => void;
   onStatus: (status: InquiryStatus) => void;
   onDelete: () => void;
 };
@@ -78,13 +79,16 @@ export function InquiryCard({
     unitId?: string;
     stayType?: "overnight" | "day_tour";
   }>({});
-  const stayType = edit.stayType ?? "overnight";
+  const stayType =
+    edit.stayType ??
+    (inquiry.stay_type === "day_tour" ? "day_tour" : "overnight");
   const dayTour = stayType === "day_tour";
   const checkIn = edit.checkIn ?? stay?.checkIn ?? "";
   const checkOut = dayTour
     ? checkIn && addDays(checkIn, 1)
     : (edit.checkOut ?? stay?.checkOut ?? "");
-  const guests = edit.guests ?? "2";
+  const guests = edit.guests ?? String(inquiry.guests ?? 2);
+  const assumedGuests = !edit.guests && !inquiry.guests;
   const unitId =
     edit.unitId ?? (named.length === 1 ? (named[0]?.id ?? "") : "");
   // "Any room" picked by staff drops the room the guest named.
@@ -117,6 +121,21 @@ export function InquiryCard({
   });
 
   const notReady = Boolean(checkIn && checkOut && !request);
+  // A first answer, or one staff just re-checked, starts from the result.
+  const suggest =
+    request && (replies.length === 0 || Object.keys(edit).length > 0);
+  const text = draft ?? (suggest ? template.slice(0, 2000) : "");
+  const roomLabel =
+    chosen.length === 1 && chosen[0] ? chosen[0].name : "Any room";
+  const summary = request
+    ? [
+        roomLabel,
+        dayTour
+          ? `Day tour ${formatStayDate(checkIn)}`
+          : `${formatStayDate(checkIn)} to ${formatStayDate(checkOut)}`,
+        `${guests} ${guests === "1" ? "guest" : "guests"}${assumedGuests ? " (assumed)" : ""}`,
+      ].join(" · ")
+    : "Check dates";
 
   const convert = new URLSearchParams();
   if (chosen.length === 1 && chosen[0]) convert.set("unit", chosen[0].id);
@@ -130,10 +149,6 @@ export function InquiryCard({
     stayType,
     notes: `From an inquiry. Email: ${email}`,
   };
-  const aboutStay =
-    Boolean(stay) ||
-    inquiry.category === "booking_request" ||
-    inquiry.category === "availability_inquiry";
 
   return (
     <li className="space-y-4 p-4 sm:p-5">
@@ -171,9 +186,35 @@ export function InquiryCard({
         </p>
       </div>
 
-      <details open={aboutStay} className="rounded-card border border-rule p-3">
-        <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">
-          Check dates
+      <details className="rounded-card border border-rule px-3 py-1">
+        <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand-dark">
+          {summary}
+          <span className="ml-2 text-brand underline">Edit</span>
+          {request && (
+            <span className="mt-1 flex flex-wrap gap-2" role="status">
+              {request.problem ? (
+                <Badge variant="warning">Cannot book: {request.problem}</Badge>
+              ) : request.rooms.length ? (
+                request.rooms.map((room) => (
+                  <Badge
+                    key={room.id}
+                    variant={room.available ? "success" : "rejected"}
+                  >
+                    <span aria-hidden="true">{room.available ? "✓" : "✕"}</span>
+                    {room.name}{" "}
+                    {room.available
+                      ? `available · ${formatCurrency(room.total)}`
+                      : "unavailable"}
+                    {room.pending > 0 && ` · ${room.pending} pending`}
+                  </Badge>
+                ))
+              ) : (
+                <Badge variant={request.others.length ? "success" : "rejected"}>
+                  {request.others.length} of {activeUnits.length} rooms free
+                </Badge>
+              )}
+            </span>
+          )}
         </summary>
         <p className="mb-3 text-sm text-ink-muted">
           Match these to the guest’s message. The reply and the booking use
@@ -255,31 +296,6 @@ export function InquiryCard({
             it.
           </p>
         )}
-        {request && (
-          <div className="mt-3 flex flex-wrap gap-2" role="status">
-            {request.problem ? (
-              <Badge variant="warning">Cannot book: {request.problem}</Badge>
-            ) : request.rooms.length ? (
-              request.rooms.map((room) => (
-                <Badge
-                  key={room.id}
-                  variant={room.available ? "success" : "rejected"}
-                >
-                  <span aria-hidden="true">{room.available ? "✓" : "✕"}</span>
-                  {room.name}{" "}
-                  {room.available
-                    ? `available · ${formatCurrency(room.total)}`
-                    : "unavailable"}
-                  {room.pending > 0 && ` · ${room.pending} pending`}
-                </Badge>
-              ))
-            ) : (
-              <Badge variant={request.others.length ? "success" : "rejected"}>
-                {request.others.length} of {activeUnits.length} rooms free
-              </Badge>
-            )}
-          </div>
-        )}
       </details>
 
       {replies.map((reply) => (
@@ -295,7 +311,7 @@ export function InquiryCard({
         className="space-y-2"
         onSubmit={(event) => {
           event.preventDefault();
-          onReply();
+          onReply(text);
         }}
       >
         {inquiry.guest_id && (
@@ -303,32 +319,16 @@ export function InquiryCard({
             id={`reply-${inquiry.id}`}
             label="Reply to guest"
             maxLength={2000}
-            rows={draft.length > 200 ? 10 : 3}
-            value={draft}
+            rows={text.length > 200 ? 10 : 3}
+            value={text}
             onChange={(event) => onDraft(event.target.value)}
           />
         )}
         <div className="flex flex-wrap gap-2">
           {inquiry.guest_id ? (
             <>
-              <Button type="submit" disabled={busy || !draft.trim()}>
+              <Button type="submit" disabled={busy || !text.trim()}>
                 Send reply
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={notReady}
-                onClick={() =>
-                  // Never overwrite what staff already typed.
-                  onDraft(
-                    (draft.trim()
-                      ? `${draft.trim()}\n\n${template}`
-                      : template
-                    ).slice(0, 2000),
-                  )
-                }
-              >
-                Insert availability reply
               </Button>
             </>
           ) : notReady ? null : (
