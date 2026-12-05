@@ -148,4 +148,21 @@ describe("checkRequest and reply", () => {
   it("asks for dates when there are none", () => {
     expect(reply(null)).toContain("preferred dates");
   });
+
+  it("checks and prices a day tour as one day", () => {
+    const tour = { ...f, day_tour_price: 1599 };
+    const request = ask({
+      stayType: "day_tour",
+      checkOut: "",
+      named: [tour],
+      rooms: [tour, g],
+      rows: [{ ...confirmed, check_in: "2026-12-23", check_out: "2026-12-25" }],
+    });
+    // The overnight guest leaves that morning, so the day tour is blocked.
+    expect(request.checkOut).toBe("2026-12-26");
+    expect(request.rooms[0]).toMatchObject({ available: false, total: 1599 });
+    // Unit 530 has no day-tour price, so it is not offered instead.
+    expect(request.others).toEqual([]);
+    expect(reply(request)).toContain("for a day tour on");
+  });
 });

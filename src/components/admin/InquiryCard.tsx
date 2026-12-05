@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Textarea } from "@/components/ui/Textarea";
+import { addDays } from "@/lib/dates";
 import { formatCurrency, formatStayDate, formatTimestamp } from "@/lib/format";
 import {
   availabilityReply,
@@ -75,18 +76,28 @@ export function InquiryCard({
     checkOut?: string;
     guests?: string;
     unitId?: string;
+    stayType?: "overnight" | "day_tour";
   }>({});
+  const stayType = edit.stayType ?? "overnight";
+  const dayTour = stayType === "day_tour";
   const checkIn = edit.checkIn ?? stay?.checkIn ?? "";
-  const checkOut = edit.checkOut ?? stay?.checkOut ?? "";
+  const checkOut = dayTour
+    ? checkIn && addDays(checkIn, 1)
+    : (edit.checkOut ?? stay?.checkOut ?? "");
   const guests = edit.guests ?? "2";
   const unitId =
     edit.unitId ?? (named.length === 1 ? (named[0]?.id ?? "") : "");
+  // "Any room" picked by staff drops the room the guest named.
   const chosen = unitId
     ? activeUnits.filter((unit) => unit.id === unitId)
-    : named;
+    : edit.unitId === ""
+      ? []
+      : named.filter((unit) => unit.is_active);
+  const notOffered = named.filter((unit) => !unit.is_active);
   const request =
     checkIn && checkOut && reservations && rules
       ? checkRequest({
+          stayType,
           checkIn,
           checkOut,
           guests: Math.max(1, Number(guests) || 1),
@@ -105,14 +116,18 @@ export function InquiryCard({
     securityDeposit: formatCurrency(SECURITY_DEPOSIT),
   });
 
+  const notReady = Boolean(checkIn && checkOut && !request);
+
   const convert = new URLSearchParams();
-  if (unitId) convert.set("unit", unitId);
-  const usable = request && !request.problem;
+  if (chosen.length === 1 && chosen[0]) convert.set("unit", chosen[0].id);
+  // Staff may book past the guest rules, so only impossible dates are dropped.
+  const usable = checkIn >= today && checkOut > checkIn;
   const prefill = {
     guestName,
     checkIn: usable ? checkIn : "",
     checkOut: usable ? checkOut : "",
     guests,
+    stayType,
     notes: `From an inquiry. Email: ${email}`,
   };
   const aboutStay =
@@ -164,10 +179,25 @@ export function InquiryCard({
           Match these to the guest’s message. The reply and the booking use
           them.
         </p>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <Select
+            id={`type-${inquiry.id}`}
+            label="Stay type"
+            value={stayType}
+            onChange={(event) =>
+              setEdit({
+                ...edit,
+                stayType:
+                  event.target.value === "day_tour" ? "day_tour" : "overnight",
+              })
+            }
+          >
+            <option value="overnight">Overnight</option>
+            <option value="day_tour">Day tour</option>
+          </Select>
           <Input
             id={`in-${inquiry.id}`}
-            label="Check-in"
+            label={dayTour ? "Date" : "Check-in"}
             type="date"
             min={today}
             value={checkIn}
@@ -175,16 +205,18 @@ export function InquiryCard({
               setEdit({ ...edit, checkIn: event.target.value })
             }
           />
-          <Input
-            id={`out-${inquiry.id}`}
-            label="Check-out"
-            type="date"
-            min={checkIn || today}
-            value={checkOut}
-            onChange={(event) =>
-              setEdit({ ...edit, checkOut: event.target.value })
-            }
-          />
+          {!dayTour && (
+            <Input
+              id={`out-${inquiry.id}`}
+              label="Check-out"
+              type="date"
+              min={checkIn || today}
+              value={checkOut}
+              onChange={(event) =>
+                setEdit({ ...edit, checkOut: event.target.value })
+              }
+            />
+          )}
           <Input
             id={`guests-${inquiry.id}`}
             label="Guests"
@@ -211,6 +243,18 @@ export function InquiryCard({
             ))}
           </Select>
         </div>
+        {notOffered.length > 0 && (
+          <p className="mt-3 text-sm text-warning-800">
+            {notOffered.map((unit) => unit.name).join(", ")} is not taking
+            bookings now.
+          </p>
+        )}
+        {notReady && (
+          <p className="mt-3 text-sm text-warning-800">
+            Availability has not loaded. Refresh the page before replying with
+            it.
+          </p>
+        )}
         {request && (
           <div className="mt-3 flex flex-wrap gap-2" role="status">
             {request.problem ? (
@@ -273,6 +317,7 @@ export function InquiryCard({
               <Button
                 type="button"
                 variant="outline"
+                disabled={notReady}
                 onClick={() =>
                   // Never overwrite what staff already typed.
                   onDraft(
@@ -286,7 +331,7 @@ export function InquiryCard({
                 Insert availability reply
               </Button>
             </>
-          ) : (
+          ) : notReady ? null : (
             <a
               className={buttonClass("outline")}
               href={`mailto:${email}?subject=${encodeURIComponent("Your GilMars inquiry")}&body=${encodeURIComponent(template)}`}

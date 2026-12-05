@@ -6,7 +6,7 @@ import {
   rangeUnavailable,
 } from "./dates";
 import { formatCurrency, formatStayDate } from "./format";
-import { stayTotal } from "./pricing";
+import { isDayTour, offersDayTour, stayTotal, type StayType } from "./pricing";
 
 export type Stay = { checkIn: string; checkOut: string };
 
@@ -56,6 +56,7 @@ export function unitAvailability(
   unitId: string,
   stay: Stay,
   rows: BookingRow[],
+  stayType: StayType = "overnight",
 ): { available: boolean; pending: number } {
   const own = rows.filter((row) => row.unit_id === unitId);
   return {
@@ -63,6 +64,7 @@ export function unitAvailability(
       own.filter((row) => row.status === "confirmed"),
       stay.checkIn,
       stay.checkOut,
+      stayType,
     ),
     pending: own.filter(
       (row) =>
@@ -95,6 +97,7 @@ export type RoomResult = {
 };
 
 export type RequestCheck = Stay & {
+  stayType: StayType;
   guests: number;
   nights: number;
   /** The booking rule this request breaks, if any. */
@@ -127,8 +130,9 @@ function ruleProblem(
 }
 
 export function checkRequest({
+  stayType = "overnight",
   checkIn,
-  checkOut,
+  checkOut: askedOut,
   guests,
   named,
   rooms,
@@ -136,6 +140,7 @@ export function checkRequest({
   rules,
   today,
 }: Stay & {
+  stayType?: StayType;
   guests: number;
   named: Room[];
   rooms: Room[];
@@ -143,13 +148,16 @@ export function checkRequest({
   rules: Rules;
   today: string;
 }): RequestCheck {
+  const dayTour = isDayTour(stayType);
+  // A day tour is stored as the one-night range [D, D+1).
+  const checkOut = dayTour ? addDays(checkIn, 1) : askedOut;
   const stay = { checkIn, checkOut };
   const nights = Math.max(0, nightsBetween(checkIn, checkOut));
   const result = (room: Room): RoomResult => ({
     id: room.id,
     name: room.name,
-    ...unitAvailability(room.id, stay, rows),
-    total: stayTotal(room, guests, "overnight", nights),
+    ...unitAvailability(room.id, stay, rows, stayType),
+    total: stayTotal(room, guests, stayType, nights),
     taken: rows
       .filter(
         (row) =>
@@ -169,14 +177,21 @@ export function checkRequest({
   );
   return {
     ...stay,
+    stayType,
     guests,
     nights,
-    problem: ruleProblem(stay, guests, capacity, rules, today),
+    problem:
+      ruleProblem(stay, guests, capacity, rules, today) ??
+      (dayTour && named.length && !named.some(offersDayTour)
+        ? "that room does not offer day tours"
+        : null),
     rooms: named.map(result),
     others: rooms
       .filter(
         (room) =>
-          room.capacity >= guests && !named.some((item) => item.id === room.id),
+          room.capacity >= guests &&
+          (!dayTour || offersDayTour(room)) &&
+          !named.some((item) => item.id === room.id),
       )
       .map(result)
       .filter((room) => room.available),
@@ -192,8 +207,11 @@ const priced = (rooms: RoomResult[]) =>
     .join(", ");
 
 function availabilityLines(request: RequestCheck): string[] {
-  const dates = range(request);
-  const size = `${plural(request.nights, "night")}, ${plural(request.guests, "guest")}`;
+  const dayTour = isDayTour(request.stayType);
+  const dates = dayTour
+    ? `a day tour on ${formatStayDate(request.checkIn)}`
+    : range(request);
+  const size = `${dayTour ? "day tour" : plural(request.nights, "night")}, ${plural(request.guests, "guest")}`;
   if (request.problem)
     return [`We cannot book ${dates} because ${request.problem}.`];
   if (!request.rooms.length)

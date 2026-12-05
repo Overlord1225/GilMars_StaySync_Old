@@ -206,11 +206,12 @@ export default function AdminDashboard() {
     const stay = currentStay(unit.id);
     const next = nextStay(unit.id);
     const isBlocked = stay?.source === "block";
-    const detail = stay
-      ? `${isBlocked ? "" : `${guestName(stay)}, `}until ${formatStayDate(stay.check_out)}`
-      : next
-        ? `Next: ${formatStayDate(next.check_in)}${next.source === "block" ? "" : ` · ${guestName(next)}`}`
-        : null;
+    const lines = [
+      stay &&
+        `${isBlocked ? "" : `${guestName(stay)}, `}until ${formatStayDate(stay.check_out)}`,
+      next &&
+        `Next: ${formatStayDate(next.check_in)}${next.source === "block" ? "" : ` · ${guestName(next)}`}`,
+    ].filter(Boolean);
     return (
       <li key={unit.id} className="py-2">
         <div className="flex items-center justify-between gap-2">
@@ -219,7 +220,11 @@ export default function AdminDashboard() {
             {isBlocked ? "Blocked" : stay ? "Occupied" : "Vacant"}
           </Badge>
         </div>
-        {detail && <p className="text-sm text-ink-muted">{detail}</p>}
+        {lines.map((line) => (
+          <p key={String(line)} className="text-sm text-ink-muted">
+            {line}
+          </p>
+        ))}
       </li>
     );
   };

@@ -21,6 +21,7 @@ export type BookingPrefill = {
   checkIn: string;
   checkOut: string;
   guests: string;
+  stayType: "overnight" | "day_tour";
   notes: string;
 };
 
@@ -71,7 +72,9 @@ export function ReservationCalendar({
   );
   const [busy, setBusy] = useState(false);
   const unit = units.find((item) => item.id === unitId);
-  const [wantsDayTour, setWantsDayTour] = useState(false);
+  const [wantsDayTour, setWantsDayTour] = useState(
+    prefill?.stayType === "day_tour",
+  );
   const dayTour = wantsDayTour && Boolean(unit && offersDayTour(unit));
   const stayType = dayTour ? "day_tour" : "overnight";
 
