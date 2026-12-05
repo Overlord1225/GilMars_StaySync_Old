@@ -39,7 +39,9 @@ export function accountLinks(role: UserRole | null): NavLinkItem[] {
 
 export function headerLinks(role: UserRole | null): NavLinkItem[] {
   // Signed-out visitors can inquire without an account.
-  return [...explore, ...(role ? accountLinks(role) : [inquire])];
+  if (role) return [...explore, ...accountLinks(role)];
+  const [rooms, faq] = explore as [NavLinkItem, NavLinkItem];
+  return [rooms, inquire, faq];
 }
 
 export { explore as exploreLinks };
