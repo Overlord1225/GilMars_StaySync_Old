@@ -108,10 +108,7 @@ export function ReservationCalendar({
             ))}
           </Select>
         </div>
-        <p className="text-sm text-ink-muted">
-          Overnight: {STAY_HOURS.overnight}. Day tour: {STAY_HOURS.day_tour}.
-        </p>
-        {unit && offersDayTour(unit) && (
+        {unit && offersDayTour(unit) ? (
           <StayTypeToggle
             dayTour={dayTour}
             onChange={(next) => {
@@ -124,6 +121,8 @@ export function ReservationCalendar({
               );
             }}
           />
+        ) : (
+          <p className="text-sm text-ink-muted">{STAY_HOURS.overnight}.</p>
         )}
         <DateRangePicker
           checkIn={checkIn}

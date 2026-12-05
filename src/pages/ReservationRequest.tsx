@@ -407,9 +407,11 @@ export default function ReservationRequest() {
                         setFieldError(null);
                       }}
                     />
-                    <p className="text-sm text-ink-muted">
-                      {STAY_HOURS[stayType]}.
-                    </p>
+                    {!canDayTour && (
+                      <p className="text-sm text-ink-muted">
+                        {STAY_HOURS[stayType]}.
+                      </p>
+                    )}
                     {blockedError && (
                       <p className="text-sm text-ink-muted">
                         We were unable to load booked dates. Staff will check

@@ -71,10 +71,11 @@ export function BookingPanel({
         Check your dates
       </h2>
       {picker}
-      {offersDayTour(unit) && (
+      {offersDayTour(unit) ? (
         <StayTypeToggle dayTour={wantsDayTour} onChange={setDayTour} />
+      ) : (
+        <p className="text-sm text-ink-muted">{STAY_HOURS[stayType]}.</p>
       )}
-      <p className="text-sm text-ink-muted">{STAY_HOURS[stayType]}.</p>
       <GuestStepper value={guests} max={unit.capacity} onChange={setGuests} />
       <div aria-busy={blockedLoading}>
         <DateRangePicker
