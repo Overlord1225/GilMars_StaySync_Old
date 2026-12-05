@@ -166,6 +166,7 @@ export default function UnitsList() {
               minAdvanceDays={minAdvanceDays}
               maxDate={maxDate}
               maxNights={dayTour ? 1 : maxNights}
+              stayType={dayTour ? "day_tour" : "overnight"}
               onChange={(nextIn, nextOut) =>
                 setSearch(nextIn, nextOut, dayTour)
               }
