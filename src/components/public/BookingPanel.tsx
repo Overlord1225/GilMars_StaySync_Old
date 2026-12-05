@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { Card } from "@/components/ui/Card";
@@ -18,21 +17,18 @@ import {
 import type { BookingRule, Unit } from "@/lib/types";
 import type { Booking } from "@/components/public/useBooking";
 
-/** The booking box on a room page and on Our rooms. */
+/** The booking box on a room page. */
 export function BookingPanel({
   unit,
   rules,
   booking,
   isStaff,
-  picker,
   className = "",
 }: {
   unit: Unit;
   rules: BookingRule | null;
   booking: Booking;
   isStaff: boolean;
-  /** Room selector, on pages that are not already about one room. */
-  picker?: ReactNode;
   className?: string;
 }) {
   const {
@@ -75,7 +71,6 @@ export function BookingPanel({
       <h2 className="font-heading text-2xl text-brand-dark">
         Check your dates
       </h2>
-      {picker}
       {offersDayTour(unit) ? (
         <StayTypeToggle dayTour={wantsDayTour} onChange={setDayTour} />
       ) : (
