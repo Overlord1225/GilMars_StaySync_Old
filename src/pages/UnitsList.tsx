@@ -1,35 +1,27 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "../features/auth/useAuth";
 import { roleHome } from "../features/auth/roleRedirect";
-import { getActiveUnits, getBookingRules } from "../lib/db";
+import { getActiveUnits } from "../lib/db";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
-import { Select } from "../components/ui/Select";
 import { Skeleton } from "../components/ui/Skeleton";
-import { BookingPanel } from "../components/public/BookingPanel";
-import { useBooking } from "../components/public/useBooking";
 import { UnitCard } from "../components/public/UnitCard";
-import type { BookingRule, Unit } from "../lib/types";
+import type { Unit } from "../lib/types";
 
 export default function UnitsList() {
   const { user } = useAuth();
-  // The search lives in the URL, so going back from a stay keeps it.
-  const [searchParams, setSearchParams] = useSearchParams();
   const [units, setUnits] = useState<Unit[]>([]);
-  const [rules, setRules] = useState<BookingRule | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let mounted = true;
-    Promise.all([getActiveUnits(), getBookingRules()])
-      .then(([unitRows, bookingRules]) => {
-        if (!mounted) return;
-        setUnits(unitRows);
-        setRules(bookingRules);
+    getActiveUnits()
+      .then((unitRows) => {
+        if (mounted) setUnits(unitRows);
       })
       .catch((reason: unknown) => {
         if (mounted)
@@ -47,39 +39,6 @@ export default function UnitsList() {
     };
   }, [retry]);
 
-  // Only the two GilMars rooms can be picked in the booking box.
-  const rooms = units.filter((unit) => unit.is_protected);
-  const room =
-    rooms.find((unit) => unit.id === searchParams.get("room")) ??
-    rooms[0] ??
-    null;
-  const [roomId, setRoomId] = useState("");
-  const selected = rooms.find((unit) => unit.id === roomId) ?? room;
-  const booking = useBooking(selected, searchParams);
-  const { checkIn, checkOut, guests, wantsDayTour } = booking;
-
-  // The choice lives in the URL, so coming back to this page keeps it.
-  const selectedId = selected?.id;
-  useEffect(() => {
-    if (!selectedId) return;
-    const query = new URLSearchParams({ room: selectedId });
-    if (checkIn) query.set("check_in", checkIn);
-    if (checkOut) query.set("check_out", checkOut);
-    if (guests > 1) query.set("guests", String(guests));
-    if (wantsDayTour) query.set("type", "day_tour");
-    // Writing an unchanged query would navigate again on every render.
-    if (query.toString() !== searchParams.toString())
-      setSearchParams(query, { replace: true });
-  }, [
-    selectedId,
-    checkIn,
-    checkOut,
-    guests,
-    wantsDayTour,
-    searchParams,
-    setSearchParams,
-  ]);
-
   const retryLoad = () => {
     setError(null);
     setLoading(true);
@@ -90,7 +49,7 @@ export default function UnitsList() {
     <div className="min-h-[70vh] bg-paper px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
       <div className="reveal mx-auto max-w-7xl space-y-8 lg:space-y-10">
         <PageHeader
-          title="Find your stay"
+          title="Our rooms"
           breadcrumbs={[{ label: "Home", href: "/" }, { label: "Our rooms" }]}
           actions={
             user ? (
@@ -107,30 +66,6 @@ export default function UnitsList() {
             ) : undefined
           }
         />
-
-        {selected && (
-          <BookingPanel
-            unit={selected}
-            rules={rules}
-            booking={booking}
-            isStaff={user?.role === "admin" || user?.role === "super_admin"}
-            className="mx-auto max-w-3xl"
-            picker={
-              <Select
-                id="booking-room"
-                label="Room"
-                value={selected.id}
-                onChange={(event) => setRoomId(event.target.value)}
-              >
-                {rooms.map((unit) => (
-                  <option key={unit.id} value={unit.id}>
-                    {unit.name}
-                  </option>
-                ))}
-              </Select>
-            }
-          />
-        )}
 
         {error ? (
           <EmptyState
