@@ -75,7 +75,7 @@ export default function AdminUnits() {
       setUnits(await getAllUnits());
       setError("");
     } catch {
-      setError("We could not load units. Please try again.");
+      setError("We were unable to load units. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -159,7 +159,7 @@ export default function AdminUnits() {
         .eq("id", unit.id);
       if (deleteError) {
         showToast(
-          "We couldn’t delete this stay. If it has reservations, turn off “Accepting requests” instead.",
+          "We were unable to delete this stay. If it has reservations, turn off “Accepting requests” instead.",
           "error",
         );
         return;

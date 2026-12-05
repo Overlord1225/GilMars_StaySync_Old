@@ -43,7 +43,7 @@ export default function AdminGuests() {
       setRequests(deletionRequests);
       setError("");
     } catch {
-      setError("We couldn’t load guests. Please try again.");
+      setError("We were unable to load guests. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -75,7 +75,10 @@ export default function AdminGuests() {
       );
       showToast("Deletion request marked as handled.", "success");
     } catch {
-      showToast("We couldn’t clear that request. Please try again.", "error");
+      showToast(
+        "We were unable to clear that request. Please try again.",
+        "error",
+      );
     } finally {
       setHandlingId(null);
     }
@@ -101,7 +104,7 @@ export default function AdminGuests() {
       .eq("id", target.id);
     if (updateError)
       showToast(
-        "We couldn’t change that guest’s status. Please try again.",
+        "We were unable to change that guest’s status. Please try again.",
         "error",
       );
     else {

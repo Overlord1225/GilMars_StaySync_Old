@@ -94,7 +94,7 @@ export default function Landing() {
     <>
       <Head
         title="Home"
-        description="A welcoming stay in the Philippines — find a comfortable place for your next visit at GilMars StaySync."
+        description="Overnight stays and day tours at GilMars, booked directly through StaySync."
         jsonLd={siteJsonLd(SITE_URL)}
       />
       <div className="bg-paper">
@@ -121,8 +121,8 @@ export default function Landing() {
                 A little more room to feel at home.
               </h1>
               <p className="mx-auto mt-4 max-w-md text-lg text-on-band">
-                GilMars stays, booked directly with the team. Pick your dates,
-                pay the down payment, and we’ll confirm with you.
+                Book directly with GilMars. Choose your dates and pay the down
+                payment, and our team will confirm your reservation.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Link
@@ -156,7 +156,7 @@ export default function Landing() {
                   Our rooms
                 </h2>
                 <p className="mt-3 max-w-md text-ink-muted">
-                  Overnight stays and day tours, with the price for your group.
+                  Overnight stays and day tours.
                 </p>
               </div>
             </div>
@@ -190,21 +190,21 @@ export default function Landing() {
                 id="steps-heading"
                 className="text-3xl text-brand-dark sm:text-4xl"
               >
-                A simple way to book
+                How to book
               </h2>
               <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-10">
                 {[
                   {
                     title: "Choose your dates",
-                    text: `Select your dates and an available room, kindly at least ${minimumAdvanceDays} ${minimumAdvanceDays === 1 ? "day" : "days"} ahead.`,
+                    text: `Select an available room and dates at least ${minimumAdvanceDays} ${minimumAdvanceDays === 1 ? "day" : "days"} in advance.`,
                   },
                   {
                     title: "Review and accept",
-                    text: "Check the price breakdown and accept the booking agreement and privacy policy.",
+                    text: "Review the price breakdown and accept the Terms of Service and Privacy Policy.",
                   },
                   {
                     title: "Pay the down payment",
-                    text: "Pay by GCash QR or bank transfer and send the reference number. We confirm once we verify it.",
+                    text: "Pay by GCash QR or bank transfer and submit the reference number. We confirm your reservation once the payment is verified.",
                   },
                 ].map((step, index) => (
                   <li

@@ -66,7 +66,7 @@ export default function Login() {
     } catch {
       setError("root", {
         message:
-          "We couldn’t start Google sign-in right now. Please try again.",
+          "We were unable to start Google sign-in right now. Please try again.",
       });
       setGoogleBusy(false);
     }
@@ -88,8 +88,8 @@ export default function Login() {
               )
             ? "Email or password is incorrect."
             : /inactive|profile|provisioned/i.test(rawMessage)
-              ? "We couldn’t open your account profile. Please contact the GilMars team for help."
-              : "We couldn’t sign you in right now. Check your details and try again.";
+              ? "We were unable to open your account profile. Please contact the GilMars team for help."
+              : "We were unable to sign you in right now. Check your details and try again.";
       setError("root", { message });
     }
   }

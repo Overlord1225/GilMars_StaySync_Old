@@ -58,7 +58,7 @@ export default function BookingRules() {
       });
       showToast("Booking rules saved.", "success");
     } catch {
-      setError("We couldn’t save the booking rules. Please try again.");
+      setError("We were unable to save the booking rules. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -75,7 +75,7 @@ export default function BookingRules() {
     return (
       <EmptyState
         title="Booking rules did not load"
-        description="We couldn’t load the booking rules. Please try again."
+        description="We were unable to load the booking rules. Please try again."
         action={
           <Button
             variant="outline"

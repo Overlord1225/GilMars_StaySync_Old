@@ -119,7 +119,7 @@ export default function AuditLog() {
         <EmptyState
           headingLevel={2}
           role="alert"
-          title="We couldn’t load the audit log"
+          title="We were unable to load the audit log"
           description="Check your connection and refresh the page."
         />
       ) : loading ? (

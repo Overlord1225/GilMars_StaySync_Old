@@ -54,8 +54,8 @@ export default function UnitsList() {
         if (mounted)
           setError(
             reason instanceof Error
-              ? "We couldn’t load the stays. Please try again."
-              : "Something went wrong while loading the stays.",
+              ? "We were unable to load the stays. Please try again."
+              : "The stays could not be loaded.",
           );
       })
       .finally(() => {
@@ -153,7 +153,7 @@ export default function UnitsList() {
         {rules && (
           <Card className="space-y-5 p-4 shadow-raised sm:p-6">
             <h2 className="font-heading text-2xl text-brand-dark">
-              Start with your dates
+              Choose your dates
             </h2>
             <StayTypeToggle
               dayTour={dayTour}
@@ -176,7 +176,7 @@ export default function UnitsList() {
         {error ? (
           <EmptyState
             headingLevel={2}
-            title="The stays didn’t load"
+            title="The stays did not load"
             description={error}
             action={
               <Button variant="outline" onClick={retryLoad}>
@@ -210,7 +210,7 @@ export default function UnitsList() {
           <EmptyState
             headingLevel={2}
             title="No stays are available"
-            description="There aren’t any active stays to browse right now."
+            description="No rooms are available at this time."
             action={
               <Button variant="outline" onClick={retryLoad}>
                 Check again
@@ -219,7 +219,7 @@ export default function UnitsList() {
           />
         ) : checking ? (
           <p role="status" className="text-sm text-ink-muted">
-            Checking which stays are free…
+            Checking availability…
           </p>
         ) : shownUnits.length === 0 ? (
           <EmptyState
@@ -244,10 +244,10 @@ export default function UnitsList() {
             <p aria-live="polite" className="text-sm text-ink-muted">
               {rangeKey
                 ? `${shownUnits.length} ${shownUnits.length === 1 ? "stay is" : "stays are"} free ${dayTour ? `on ${formatStayDate(checkIn)}` : `from ${formatStayDate(checkIn)} to ${formatStayDate(checkOut)}`}.`
-                : "Choose your dates above to see which stays are free."}
+                : "Select your dates above to view availability."}
               {rangeKey &&
                 result?.failed &&
-                " Some stays couldn’t be checked; open one to check it."}
+                " Some stays could not be checked; open one to check it."}
             </p>
             <div className="grid gap-6 md:grid-cols-2 md:gap-10">
               {shownUnits.map((unit) => (

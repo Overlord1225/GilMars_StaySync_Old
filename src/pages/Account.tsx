@@ -47,7 +47,10 @@ export default function Account() {
       await sendPasswordReset(profile.email);
       showToast("Check your email for a password reset link.", "success");
     } catch {
-      showToast("We couldn’t send the reset link. Please try again.", "error");
+      showToast(
+        "We were unable to send the reset link. Please try again.",
+        "error",
+      );
     } finally {
       setResetBusy(false);
     }
@@ -88,7 +91,10 @@ export default function Account() {
         "success",
       );
     } catch {
-      showToast("We couldn’t update your request. Please try again.", "error");
+      showToast(
+        "We were unable to update your request. Please try again.",
+        "error",
+      );
     } finally {
       setDeleteBusy(false);
     }
@@ -110,7 +116,7 @@ export default function Account() {
       showToast("Your password was changed.", "success");
     } catch {
       setPasswordError("root", {
-        message: "We couldn’t change your password. Please try again.",
+        message: "We were unable to change your password. Please try again.",
       });
     }
   }
@@ -140,7 +146,7 @@ export default function Account() {
           ? error.message
           : "Unable to save your profile. Please try again.";
       setError("root", { message });
-      showToast("Your profile wasn’t saved. Please try again.", "error");
+      showToast("Your profile was not saved. Please try again.", "error");
     }
   }
 
@@ -244,7 +250,7 @@ export default function Account() {
             disabled={resetBusy}
             onClick={() => void emailResetLink()}
           >
-            Email me a reset link
+            Send a reset link
           </button>
         </p>
       </Card>
@@ -262,7 +268,7 @@ export default function Account() {
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
             {deletionRequested
-              ? "Your request is waiting for GilMars staff. You can still sign in until they act on it."
+              ? "Your request is awaiting review by GilMars staff. Your account remains active until it is processed."
               : "Ask GilMars staff to delete your account. Staff review each request, and some booking records may need to be kept."}
           </p>
           <Button
@@ -287,7 +293,7 @@ export default function Account() {
         onConfirm={() => void toggleDeletionRequest()}
         loading={deleteBusy}
         title="Ask to delete your account?"
-        consequence="Staff will review your request. Nothing is deleted until they act on it."
+        consequence="Staff will review your request. No data is deleted until it is processed."
         confirmLabel="Send request"
         cancelLabel="Keep my account"
       >

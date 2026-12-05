@@ -20,8 +20,8 @@ function questions(minDays: number) {
   const days = `${minDays} ${minDays === 1 ? "day" : "days"}`;
   return [
     {
-      title: "May I book for the same day?",
-      answer: `Same-day bookings are not available. Kindly choose a check-in date at least ${days} ahead; the earliest available date is shown below the calendar.`,
+      title: "Is same-day booking available?",
+      answer: `Same-day bookings are not available. Please choose a check-in date at least ${days} ahead; the earliest available date is shown below the calendar.`,
     },
     {
       title: "How is the check-out date counted?",

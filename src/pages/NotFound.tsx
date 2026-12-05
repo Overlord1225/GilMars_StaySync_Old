@@ -12,7 +12,7 @@ export default function NotFound() {
     <div className="flex items-center justify-center px-4 py-16">
       <Card className="w-full max-w-md space-y-3 text-center">
         <h1 className="text-3xl text-brand-dark">Page not found</h1>
-        <p className="text-ink-muted">This page doesn’t exist or has moved.</p>
+        <p className="text-ink-muted">This page does not exist or has moved.</p>
         <div className="flex flex-col gap-2 pt-3 sm:flex-row sm:justify-center">
           <Link to={home} className={buttonClass("primary")}>
             {home === "/" ? "Home" : "Go to my dashboard"}

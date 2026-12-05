@@ -70,7 +70,7 @@ export default function AdminInquiries() {
       setProfiles(guests);
     } catch {
       setError(
-        "We could not load the inquiry inbox. Check your staff access and try again.",
+        "We were unable to load the inquiry inbox. Check your staff access and try again.",
       );
     } finally {
       setLoading(false);

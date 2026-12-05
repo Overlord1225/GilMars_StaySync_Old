@@ -169,7 +169,7 @@ export default function AdminReservations() {
       setProfiles(profileRows);
     } catch {
       setError(
-        "We could not load reservation records. Check your connection and try again.",
+        "We were unable to load reservation records. Check your connection and try again.",
       );
     } finally {
       setLoading(false);
@@ -355,7 +355,7 @@ export default function AdminReservations() {
       showToast("Note saved.", "success");
       setRefresh((value) => value + 1);
     } catch {
-      showToast("We couldn’t save the note. Please try again.", "error");
+      showToast("We were unable to save the note. Please try again.", "error");
     } finally {
       setBusyId(null);
     }

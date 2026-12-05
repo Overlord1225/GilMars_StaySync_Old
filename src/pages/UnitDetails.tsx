@@ -105,7 +105,7 @@ export default function UnitDetails() {
       .catch(() => {
         if (!mounted) return;
         setUnit(null);
-        setError("We couldn’t load this stay. Please try again.");
+        setError("We were unable to load this stay. Please try again.");
       })
       .finally(() => {
         if (mounted) setLoadedRequest(key);
@@ -198,7 +198,7 @@ export default function UnitDetails() {
     } catch (err) {
       // A dismissed share sheet is not an error.
       if (!(err instanceof DOMException && err.name === "AbortError"))
-        showToast("We couldn’t share this link.", "error");
+        showToast("We were unable to share this link.", "error");
     }
   }
 
@@ -231,7 +231,7 @@ export default function UnitDetails() {
       if (run === checkRun.current) setAvailable(result);
     } catch {
       if (run === checkRun.current)
-        setCheckError("We couldn’t check those dates. Please try again.");
+        setCheckError("We were unable to check those dates. Please try again.");
     } finally {
       if (run === checkRun.current) setChecking(false);
     }
@@ -293,9 +293,9 @@ export default function UnitDetails() {
       <div className="px-4 py-16">
         <EmptyState
           headingLevel={1}
-          title={error ? "This stay didn’t load" : "Stay not found"}
+          title={error ? "This stay did not load" : "Stay not found"}
           description={
-            error ?? "The stay you’re looking for may no longer be available."
+            error ?? "The stay you are looking for may no longer be available."
           }
           action={
             error ? (
@@ -517,7 +517,7 @@ export default function UnitDetails() {
                 </>
               ) : (
                 <p className="mt-3 text-sm text-ink-muted">
-                  Amenities will be listed here soon.
+                  No amenities are listed.
                 </p>
               )}
             </section>
@@ -591,7 +591,7 @@ export default function UnitDetails() {
                 role="alert"
                 className="rounded-control border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700"
               >
-                We couldn’t load blocked dates for this stay.{" "}
+                We were unable to load blocked dates for this stay.{" "}
                 <button
                   type="button"
                   className="font-medium text-brand underline"
@@ -637,7 +637,7 @@ export default function UnitDetails() {
                   >
                     {available
                       ? "These dates are available"
-                      : "These dates aren’t available"}
+                      : "These dates are not available"}
                   </p>
                   {available ? (
                     <div className="mt-2 space-y-1 text-sm text-ink">
@@ -695,7 +695,7 @@ export default function UnitDetails() {
             </details>
             {!unit.is_active && (
               <p className="text-sm text-warning-800">
-                This stay isn’t accepting requests right now.
+                This stay is not accepting requests right now.
               </p>
             )}
           </Card>

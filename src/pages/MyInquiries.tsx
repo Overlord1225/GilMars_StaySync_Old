@@ -61,7 +61,7 @@ export default function MyInquiries() {
       })
       .catch(() => {
         if (mounted)
-          setError("We couldn’t load your messages. Please try again.");
+          setError("We were unable to load your messages. Please try again.");
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -108,7 +108,7 @@ export default function MyInquiries() {
   if (error)
     return (
       <EmptyState
-        title="Inquiries didn’t load"
+        title="Inquiries did not load"
         description={error}
         action={
           <Button variant="outline" onClick={retryLoad}>
@@ -134,7 +134,7 @@ export default function MyInquiries() {
         <EmptyState
           headingLevel={2}
           title="No inquiries yet"
-          description="Questions you send to GilMars will appear here."
+          description="Your inquiries to GilMars will appear here."
           action={
             <Link to="/inquire" className={buttonClass("primary")}>
               Inquire now

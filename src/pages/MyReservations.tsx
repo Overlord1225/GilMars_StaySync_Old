@@ -41,11 +41,11 @@ function nextStep(row: Reservation): string {
         ? "GilMars is checking your payment."
         : "Pay the down payment to confirm your booking.";
     case "confirmed":
-      return "Confirmed. Staff will share check-in instructions.";
+      return "Confirmed. Check-in instructions will be shared by our staff.";
     case "rejected":
-      return "Not approved. Try other dates or another stay.";
+      return "Not approved. Please choose other dates or another room.";
     case "cancelled":
-      return "Cancelled. Send a new request to book again.";
+      return "Cancelled. Submit a new request to book again.";
     case "completed":
       return "Stay complete.";
   }
@@ -85,7 +85,9 @@ export default function MyReservations() {
       })
       .catch(() => {
         if (mounted)
-          setError("We couldn’t load your reservations. Please try again.");
+          setError(
+            "We were unable to load your reservations. Please try again.",
+          );
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -144,7 +146,10 @@ export default function MyReservations() {
       showToast("Reservation request cancelled.", "success");
       setCancelTarget(null);
     } catch {
-      showToast("We couldn’t cancel that request. Please try again.", "error");
+      showToast(
+        "We were unable to cancel that request. Please try again.",
+        "error",
+      );
     } finally {
       setCancelling(false);
     }
@@ -161,7 +166,7 @@ export default function MyReservations() {
   if (error)
     return (
       <EmptyState
-        title="Reservations didn’t load"
+        title="Reservations did not load"
         description={error}
         action={
           <Button variant="outline" onClick={retryLoad}>
@@ -259,7 +264,7 @@ export default function MyReservations() {
         onConfirm={() => void confirmCancel()}
         loading={cancelling}
         title="Cancel this request?"
-        consequence="This will cancel your pending reservation request. You’ll need to send a new request if you still want these dates."
+        consequence="This will cancel your pending reservation request. You will need to send a new request if you still want these dates."
         confirmLabel="Cancel reservation request"
         cancelLabel="Keep request"
       />

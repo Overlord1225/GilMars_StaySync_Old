@@ -59,8 +59,8 @@ export function SiteFooter() {
               </span>
             </Link>
             <p className="max-w-xs text-on-band/80">
-              Reserve a GilMars stay and message the team about dates, bookings
-              or anything else.
+              Reserve a GilMars stay and contact our team about dates and
+              reservations.
             </p>
             <p className="text-on-band/80">
               <a
