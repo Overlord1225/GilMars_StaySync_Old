@@ -120,15 +120,27 @@ export default function AdminDashboard() {
   }
   async function confirm(row: Reservation, payment: PaymentDetails | null) {
     let email = "not_needed";
+    let recorded = false;
+    let confirmed = false;
     await act(
       row,
       async () => {
-        if (payment)
+        if (payment) {
           await recordReservationDeposit({ reservationId: row.id, ...payment });
+          recorded = true;
+        }
         email = await confirmAndNotify(row.id, row.source);
+        confirmed = true;
       },
       "Reservation confirmed.",
     );
+    if (recorded && !confirmed) {
+      showToast(
+        "The down payment was recorded, but the booking was not confirmed. Check the dates, then reschedule or refund.",
+        "error",
+      );
+      setRefresh((value) => value + 1);
+    }
     if (email === "not_sent")
       showToast(
         "The booking is saved, but the confirmation email was not sent.",

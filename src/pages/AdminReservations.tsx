@@ -369,18 +369,28 @@ export default function AdminReservations() {
     row: Reservation,
     paymentDetails: PaymentDetails | null,
   ) {
+    let recorded = false;
     const confirmed = await runAction(
       row.id,
       async () => {
-        if (paymentDetails)
+        if (paymentDetails) {
           await recordReservationDeposit({
             reservationId: row.id,
             ...paymentDetails,
           });
+          recorded = true;
+        }
         await confirmReservation(row.id);
       },
       "Reservation confirmed.",
     );
+    if (!confirmed && recorded) {
+      showToast(
+        "The down payment was recorded, but the booking was not confirmed. Check the dates, then reschedule or refund.",
+        "error",
+      );
+      setRefresh((value) => value + 1);
+    }
     if (confirmed && row.source === "staysync") await sendEmail(row.id);
   }
 

@@ -47,6 +47,8 @@ export default function StaffManagement() {
   const [pendingChange, setPendingChange] =
     useState<PendingProfileChange | null>(null);
   const [reason, setReason] = useState("");
+  // Bumped by Refresh so the guest list reloads too.
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const fetchStaff = useCallback(async () => {
     return await supabase
@@ -306,7 +308,10 @@ export default function StaffManagement() {
           <>
             <Button
               variant="outline"
-              onClick={() => void loadStaff()}
+              onClick={() => {
+                setRefreshKey((value) => value + 1);
+                void loadStaff();
+              }}
               loading={loading}
             >
               Refresh
@@ -406,7 +411,7 @@ export default function StaffManagement() {
           {
             id: "guests",
             label: `Guests (${guestCount})`,
-            content: <GuestList />,
+            content: <GuestList key={refreshKey} />,
           },
         ]}
       />

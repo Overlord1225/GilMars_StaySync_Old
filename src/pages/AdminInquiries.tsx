@@ -281,7 +281,7 @@ export default function AdminInquiries() {
           label="Category"
           options={tabs.map(([id, label]) => {
             const count = rows.filter(
-              (row) => isOpen(row.status) && inTab(row, id),
+              (row) => inStatus(row, filterStatus) && inTab(row, id),
             ).length;
             return [id, `${label} (${count})`] as const;
           })}
