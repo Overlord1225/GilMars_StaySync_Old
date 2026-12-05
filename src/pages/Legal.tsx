@@ -204,6 +204,7 @@ function content(
             body: list([
               "Account data: name and email address, or the Google account name and email address when signing in with Google.",
               "Reservation data: dates, room, number of guests, notes, accepted terms version, payment method, amount and reference number.",
+              "Review data: rating, comment and first name. Reviews are public on the room page.",
               "Inquiry data: messages, preferred dates and the assigned category. For inquiries sent without an account, also the name and email address provided.",
               "Activity records: staff actions on accounts and Reservations.",
               "Device storage: your browser keeps your sign-in session and display settings. StaySync does not use advertising cookies.",
@@ -222,7 +223,7 @@ function content(
             title: "Sharing and transfer",
             body: list([
               "GilMars staff and the owner see account, Reservation and inquiry data.",
-              "Supabase (database and sign-in), Vercel (website hosting), and Google (sign-in with Google and web fonts) process data as service providers. Their servers may be outside the Philippines.",
+              "Supabase (database and sign-in), Vercel (website hosting), and Google (sign-in with Google, web fonts and confirmation emails sent through Gmail) process data as service providers. Their servers may be outside the Philippines.",
               "Data is disclosed to other parties only with your consent or when the law requires it.",
             ]),
           },
@@ -230,6 +231,7 @@ function content(
             title: "Retention",
             body: list([
               "Personal details of a Guest are cleared 30 days after the last check-out. A record of the stay (dates, room and booking source) and the sign-in email address are kept.",
+              "The name and comment on a review are removed on the same schedule; the rating is kept.",
               "A name and email address sent with an inquiry without an account are kept until you ask for their removal.",
             ]),
           },

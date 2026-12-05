@@ -9,7 +9,9 @@ import {
   getActiveUnits,
   getBookingRules,
   getUnitStayInfo,
+  getReviews,
 } from "../lib/db";
+import { ReviewForm } from "../components/public/ReviewForm";
 import { nightsBetween, todayManila } from "../lib/dates";
 import { formatCurrency, formatStayDate } from "../lib/format";
 import { dayTourRate, isDayTour, nightlyRate } from "../lib/pricing";
@@ -96,6 +98,22 @@ export default function MyReservations() {
       mounted = false;
     };
   }, [user, retry]);
+
+  // Unknown until loaded, so the form never shows for an already reviewed stay.
+  const [reviewed, setReviewed] = useState<Set<string>>();
+  useEffect(() => {
+    if (!user) return;
+    let mounted = true;
+    getReviews()
+      .then((rows) => {
+        if (mounted)
+          setReviewed(new Set(rows.map((row) => row.reservation_id)));
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, [user]);
 
   // RLS returns only units where this guest has a confirmed stay.
   const [stayInfo, setStayInfo] = useState<Map<string, string>>(new Map());
@@ -225,6 +243,11 @@ export default function MyReservations() {
                 }
                 expiryHours={expiryHours}
                 onCancel={() => setCancelTarget(row)}
+                reviewed={reviewed?.has(row.id)}
+                onReviewed={() => {
+                  setReviewed((all) => new Set(all).add(row.id));
+                  showToast("Thank you for your review.", "success");
+                }}
                 onReferenceSaved={(method, reference) =>
                   setReservations((all) =>
                     all.map((item) =>
@@ -312,6 +335,8 @@ function ReservationItem({
   expiryHours,
   onCancel,
   onReferenceSaved,
+  reviewed,
+  onReviewed,
 }: {
   row: Reservation;
   unitName: string;
@@ -320,6 +345,8 @@ function ReservationItem({
   expiryHours?: number;
   onCancel: () => void;
   onReferenceSaved: (method: "GCash" | "Bank transfer", ref: string) => void;
+  reviewed?: boolean;
+  onReviewed: () => void;
 }) {
   const nights = nightsBetween(row.check_in, row.check_out);
   const payment = paymentLine(row, expiryHours);
@@ -463,6 +490,19 @@ function ReservationItem({
               />
             </div>
           </details>
+        )}
+        {row.status === "completed" && reviewed === false && (
+          <details className="no-print rounded-control border border-rule p-3">
+            <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">
+              Write a review
+            </summary>
+            <div className="pt-2">
+              <ReviewForm reservationId={row.id} onSaved={onReviewed} />
+            </div>
+          </details>
+        )}
+        {row.status === "completed" && reviewed && (
+          <p className="text-sm text-ink-muted">You reviewed this stay.</p>
         )}
         <div className="no-print flex flex-wrap items-center gap-x-4">
           {row.paid_at && (
