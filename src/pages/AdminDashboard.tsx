@@ -10,7 +10,8 @@ import {
 } from "@/components/admin/chartTheme";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { buttonClass } from "@/components/ui/buttonStyles";
+import { BrandMark } from "@/components/ui/BrandMark";
+import { StayImage } from "@/components/public/StayImage";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -179,11 +180,6 @@ export default function AdminDashboard() {
       <PageHeader
         title="Dashboard"
         description={`Operations overview for ${formatStayDate(today)}.`}
-        actions={
-          <Link to="/admin/reservations" className={buttonClass("primary")}>
-            Manage reservations
-          </Link>
-        }
       />
       <StatStrip
         stats={[
@@ -370,23 +366,64 @@ export default function AdminDashboard() {
           >
             Unit status
           </h2>
-          <ul className="space-y-4">
+          <ul className="divide-y divide-rule">
             {activeUnits.map((unit) => {
               const stay = currentStay(unit.id);
               const next = nextStay(unit.id);
+              const blockedToday = stay?.source === "block";
               return (
-                <li key={unit.id}>
-                  <p className="font-medium text-ink">{unit.name}</p>
-                  <p className="text-sm text-ink-muted">
-                    {stay
-                      ? `Occupied by ${guestName(stay)} until ${formatStayDate(stay.check_out)}`
-                      : "Vacant today"}
-                  </p>
-                  {next && (
-                    <p className="text-sm text-ink-muted">
-                      Next: {guestName(next)}, {formatStayDate(next.check_in)}
-                    </p>
-                  )}
+                <li
+                  key={unit.id}
+                  className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="w-16 shrink-0">
+                    {unit.image_urls[0] ? (
+                      <StayImage
+                        src={unit.image_urls[0]}
+                        alt=""
+                        ratio="thumb"
+                      />
+                    ) : (
+                      <div
+                        aria-hidden="true"
+                        className="flex aspect-thumb w-full items-center justify-center rounded-image bg-brand-light"
+                      >
+                        <BrandMark className="h-6 w-auto opacity-30" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-medium text-brand-dark">{unit.name}</p>
+                      <Badge
+                        variant={
+                          blockedToday ? "warning" : stay ? "info" : "success"
+                        }
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 shrink-0 rounded-full bg-current"
+                        />
+                        {blockedToday
+                          ? "Blocked"
+                          : stay
+                            ? "Occupied"
+                            : "Vacant"}
+                      </Badge>
+                    </div>
+                    {stay && (
+                      <p className="text-sm text-ink-muted">
+                        {!blockedToday && `${guestName(stay)}, `}until{" "}
+                        {formatStayDate(stay.check_out)}
+                      </p>
+                    )}
+                    {next && (
+                      <p className="text-sm text-ink-muted">
+                        Next: {formatStayDate(next.check_in)}
+                        {next.source !== "block" && ` · ${guestName(next)}`}
+                      </p>
+                    )}
+                  </div>
                 </li>
               );
             })}
