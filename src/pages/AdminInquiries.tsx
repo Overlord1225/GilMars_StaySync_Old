@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Textarea } from "@/components/ui/Textarea";
 import { Select } from "@/components/ui/Select";
+import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/useToast";
@@ -20,6 +21,7 @@ import {
   getInquiryReplies,
   updateInquiry,
 } from "@/lib/db";
+import { useInquiriesRealtime } from "@/hooks/useRealtime";
 import { formatStayDate } from "@/lib/format";
 import { categoryLabels, statusLabels } from "@/lib/inquiryLabels";
 import type {
@@ -38,6 +40,21 @@ const categories: InquiryCategory[] = [
 ];
 const statuses: InquiryStatus[] = ["new", "in_progress", "resolved"];
 
+type Tab = "attention" | "all" | InquiryCategory;
+// Concerns first: the same priority the categorizer uses.
+const tabs: [Tab, string][] = [
+  ["attention", "Needs attention"],
+  ["complaint", "Concerns"],
+  ["booking_request", "Booking requests"],
+  ["availability_inquiry", "Availability"],
+  ["general_question", "General"],
+  ["all", "All"],
+];
+const inTab = (row: Inquiry, tab: Tab) =>
+  tab === "all" ||
+  (tab === "attention" ? row.status !== "resolved" : row.category === tab);
+const PAGE_SIZE = 10;
+
 export default function AdminInquiries() {
   const { showToast } = useToast();
   const { user } = useAuth();
@@ -45,7 +62,8 @@ export default function AdminInquiries() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [rows, setRows] = useState<Inquiry[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [filterCategory, setFilterCategory] = useState("all");
+  const [tab, setTab] = useState<Tab>("attention");
+  const [page, setPage] = useState(1);
   const [filterStatus, setFilterStatus] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -79,6 +97,7 @@ export default function AdminInquiries() {
   useEffect(() => {
     void Promise.resolve().then(load);
   }, [load, reload]);
+  useInquiriesRealtime(() => setReload((value) => value + 1));
 
   const names = useMemo(
     () =>
@@ -93,8 +112,7 @@ export default function AdminInquiries() {
   const filtered = rows
     .filter(
       (row) =>
-        (!pinnedId || row.id === pinnedId) &&
-        (filterCategory === "all" || row.category === filterCategory) &&
+        (pinnedId ? row.id === pinnedId : inTab(row, tab)) &&
         (filterStatus === "all" || row.status === filterStatus),
     )
     .sort(
@@ -102,6 +120,13 @@ export default function AdminInquiries() {
         Number(b.category === "complaint" && b.status !== "resolved") -
         Number(a.category === "complaint" && a.status !== "resolved"),
     );
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const shown = filtered.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
 
   async function save(
     row: Inquiry,
@@ -206,6 +231,7 @@ export default function AdminInquiries() {
       await addInquiryReply(row.id, user.id, message);
       setDrafts((current) => ({ ...current, [row.id]: "" }));
       setReplies(await getInquiryReplies());
+      setReload((value) => value + 1);
       showToast("Reply sent.", "success");
     } catch {
       showToast("The reply could not be sent. Please try again.", "error");
@@ -260,20 +286,29 @@ export default function AdminInquiries() {
           </>
         }
       />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Select
-          id="inquiry-category-filter"
-          label="Category"
-          value={filterCategory}
-          onChange={(event) => setFilterCategory(event.target.value)}
-        >
-          <option value="all">All categories</option>
-          {categories.map((category) => (
-            <option key={category} value={category}>
-              {categoryLabels[category]}
-            </option>
-          ))}
-        </Select>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Category">
+        {tabs.map(([id, label]) => (
+          <Button
+            key={id}
+            variant={tab === id ? "secondary" : "outline"}
+            aria-pressed={tab === id}
+            onClick={() => {
+              setTab(id);
+              setPage(1);
+              if (pinnedId) setSearchParams({}, { replace: true });
+            }}
+          >
+            {label} (
+            {id === "all"
+              ? rows.length
+              : rows.filter(
+                  (row) => row.status !== "resolved" && inTab(row, id),
+                ).length}
+            )
+          </Button>
+        ))}
+      </div>
+      <div className="max-w-xs">
         <Select
           id="inquiry-status-filter"
           label="Status"
@@ -312,7 +347,7 @@ export default function AdminInquiries() {
       ) : (
         <Card as="section" padded={false} aria-label="Inquiries">
           <ul className="divide-y divide-rule">
-            {filtered.map((row) => (
+            {shown.map((row) => (
               <li key={row.id} className="space-y-4 p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -392,7 +427,7 @@ export default function AdminInquiries() {
                       className="rounded-card bg-brand-light p-3 text-sm"
                     >
                       <p className="text-xs font-semibold text-brand-dark">
-                        Staff reply ·{" "}
+                        {reply.from_guest ? "Guest" : "Staff reply"} ·{" "}
                         {formatStayDate(reply.created_at.slice(0, 10))}
                       </p>
                       <p className="mt-1 whitespace-pre-wrap text-ink">
@@ -434,6 +469,13 @@ export default function AdminInquiries() {
                     Reply by email
                   </a>
                 )}
+                {row.category_source === "auto" && (
+                  <p className="text-xs text-ink-muted">
+                    {row.matched_keywords.length
+                      ? `Sorted automatically. Matched: ${row.matched_keywords.join(", ")}`
+                      : "No keyword matched, so it is filed as a general question."}
+                  </p>
+                )}
                 {(row.guest_category && row.guest_category !== row.category) ||
                 row.category_source === "admin" ? (
                   <p className="text-xs text-ink-muted">
@@ -451,6 +493,14 @@ export default function AdminInquiries() {
             ))}
           </ul>
         </Card>
+      )}
+      {pageCount > 1 && (
+        <Pagination
+          page={currentPage}
+          pageCount={pageCount}
+          onPageChange={setPage}
+          label="inquiries"
+        />
       )}
       <ConfirmDialog
         open={Boolean(deleteTarget)}

@@ -5,6 +5,8 @@ import { buttonClass } from "../components/ui/buttonStyles";
 import { useAuth } from "../features/auth/useAuth";
 import { getInquiriesByGuest, getInquiryReplies } from "../lib/db";
 import { formatStayDate } from "../lib/format";
+import { categoryLabels } from "../lib/inquiryLabels";
+import { GuestReply } from "../components/public/GuestReply";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -20,13 +22,6 @@ import type { Inquiry, InquiryReply } from "../lib/types";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 
 const PAGE_SIZE = 10;
-
-const categories: Record<string, string> = {
-  booking_request: "Booking request",
-  availability_inquiry: "Availability",
-  general_question: "General question",
-  complaint: "Concern",
-};
 
 export default function MyInquiries() {
   const { user } = useAuth();
@@ -158,13 +153,13 @@ export default function MyInquiries() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge>
-                      {categories[inquiry.category ?? "general_question"] ??
-                        "General question"}
+                      {categoryLabels[inquiry.category ?? "general_question"]}
                     </Badge>
                     {seenAt &&
                       replies.some(
                         (reply) =>
                           reply.inquiry_id === inquiry.id &&
+                          !reply.from_guest &&
                           reply.created_at > seenAt,
                       ) && <Badge variant="info">New reply</Badge>}
                     <StatusBadge status={inquiry.status} />
@@ -184,7 +179,7 @@ export default function MyInquiries() {
                       className="mt-3 max-w-3xl rounded-card rounded-tr-none border border-rule bg-paper p-4"
                     >
                       <p className="text-xs font-semibold text-brand-dark">
-                        GilMars ·{" "}
+                        {reply.from_guest ? "You" : "GilMars"} ·{" "}
                         {formatStayDate(reply.created_at.slice(0, 10))}
                       </p>
                       <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink">
@@ -192,6 +187,10 @@ export default function MyInquiries() {
                       </p>
                     </div>
                   ))}
+                <GuestReply
+                  inquiryId={inquiry.id}
+                  onSent={() => setRetry((value) => value + 1)}
+                />
                 <div className="mt-4 border-t border-rule pt-4">
                   <StatusTimeline status={inquiry.status} />
                 </div>
