@@ -3,12 +3,7 @@ import { useAuth } from "@/features/auth/useAuth";
 import { accountLinks, exploreLinks } from "@/components/layout/siteNav";
 import { todayManila } from "@/lib/dates";
 import { BrandMark } from "@/components/ui/BrandMark";
-import {
-  CHECK_IN_TIME,
-  CHECK_OUT_TIME,
-  CONTACT_EMAIL,
-  SOCIAL_NAME,
-} from "@/lib/policies";
+import { CONTACT_EMAIL, SOCIAL_NAME } from "@/lib/policies";
 
 const linkClass =
   "inline-flex min-h-11 min-w-11 items-center rounded-control text-on-band/80 transition-colors hover:text-on-band hover:underline";
@@ -72,9 +67,6 @@ export function SiteFooter() {
               <br />
               Facebook and Instagram: {SOCIAL_NAME}
             </p>
-            <p className="text-on-band/80">
-              Check-in {CHECK_IN_TIME} · Check-out {CHECK_OUT_TIME}
-            </p>
           </div>
           <Column title="Explore" links={exploreLinks} />
           <Column
@@ -86,10 +78,10 @@ export function SiteFooter() {
             links={[
               // Guests already have this under "Your account".
               ...(role ? [] : [{ label: "Inquire now", to: "/inquire" }]),
-              { label: "FAQ and booking rules", to: "/help" },
+              { label: "FAQ", to: "/help" },
               { label: "House rules", to: "/house-rules" },
               { label: "Cancellation policy", to: "/cancellation-policy" },
-              { label: "Terms and Privacy", to: "/terms" },
+              { label: "Terms of Service & Privacy Policy", to: "/terms" },
             ]}
           />
         </div>

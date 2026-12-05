@@ -6,12 +6,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { useAuth } from "@/features/auth/useAuth";
 import { getBookingRules } from "@/lib/db";
 import { formatCurrency } from "@/lib/format";
-import {
-  CLEANING_FEE,
-  CONTACT_EMAIL,
-  POLICY_VERSION,
-  SECURITY_DEPOSIT,
-} from "@/lib/policies";
+import { CLEANING_FEE, CONTACT_EMAIL, SECURITY_DEPOSIT } from "@/lib/policies";
 
 type Section = { title: string; body: ReactNode };
 type Doc = "terms" | "privacy" | "cancellation" | "house-rules";
@@ -282,7 +277,7 @@ function content(
             title: "Children and changes",
             body: list([
               "Accounts and Reservations are for persons 18 years old or older.",
-              "GilMars may amend this Policy. The version date at the top of this page shows the current text.",
+              "GilMars may amend this Policy. The current text is always shown on this page.",
             ]),
           },
         ],
@@ -355,12 +350,14 @@ export default function Legal({ doc }: { doc: Doc }) {
   const { user } = useAuth();
   const isStaff = user?.role === "admin" || user?.role === "super_admin";
   const { title, sections } = content(doc, deposit, isStaff);
+  const tabbed = TABS.some((tab) => tab.doc === doc);
+  const heading = tabbed ? "Terms of Service & Privacy Policy" : title;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       <Head title={title} />
-      <PageHeader title={title} description={`Version ${POLICY_VERSION}`} />
-      {TABS.some((tab) => tab.doc === doc) && (
+      <PageHeader title={heading} />
+      {tabbed && (
         <nav
           aria-label="Terms and privacy"
           className="flex gap-2 border-b border-rule"
@@ -377,9 +374,12 @@ export default function Legal({ doc }: { doc: Doc }) {
           ))}
         </nav>
       )}
-      <Card className="divide-y divide-rule px-5 sm:px-8">
+      <Card className="px-5 py-2 sm:px-8">
         {sections.map((section, index) => (
-          <section key={section.title} className="space-y-2 py-5 sm:py-6">
+          <section
+            key={section.title}
+            className="space-y-2 py-3 first:pt-0 last:pb-0"
+          >
             <h2 className="font-heading text-xl text-brand-dark">
               {index + 1}. {section.title}
             </h2>
