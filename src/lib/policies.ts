@@ -13,6 +13,8 @@ export const SECURITY_DEPOSIT = 500;
 export const CLEANING_FEE = 500;
 export const CONTACT_EMAIL = "gilmarsairbnb@gmail.com";
 export const SOCIAL_NAME = "GilMar's Home Airbnb";
+export const FACEBOOK_URL =
+  "https://www.facebook.com/profile.php?id=61561190078493";
 export const BUSINESS_NAME = "GilMars Airbnb";
 export const BUSINESS_ADDRESS =
   "SMDC Cheers Residences, Marilao, Philippines 3019";

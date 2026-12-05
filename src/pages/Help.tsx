@@ -15,6 +15,7 @@ import {
   SECURITY_DEPOSIT,
   CONTACT_EMAIL,
   SOCIAL_NAME,
+  FACEBOOK_URL,
   DEFAULT_DOWN_PAYMENT,
 } from "@/lib/policies";
 import { ChevronDown } from "lucide-react";
@@ -155,7 +156,16 @@ export default function Help() {
             >
               {CONTACT_EMAIL}
             </a>{" "}
-            or message {SOCIAL_NAME} on Facebook and Instagram.
+            or message {SOCIAL_NAME} on{" "}
+            <a
+              className="text-brand underline"
+              href={FACEBOOK_URL}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Facebook
+            </a>{" "}
+            and Instagram.
           </p>
           {!isStaff && (
             <div className="flex flex-wrap gap-3 pt-1">

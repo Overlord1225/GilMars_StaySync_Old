@@ -3,7 +3,7 @@ import { useAuth } from "@/features/auth/useAuth";
 import { accountLinks, exploreLinks } from "@/components/layout/siteNav";
 import { todayManila } from "@/lib/dates";
 import { BrandMark } from "@/components/ui/BrandMark";
-import { CONTACT_EMAIL, SOCIAL_NAME } from "@/lib/policies";
+import { CONTACT_EMAIL, FACEBOOK_URL, SOCIAL_NAME } from "@/lib/policies";
 
 const linkClass =
   "inline-flex min-h-11 min-w-11 items-center rounded-control text-on-band/80 transition-colors hover:text-on-band hover:underline";
@@ -65,7 +65,15 @@ export function SiteFooter() {
                 {CONTACT_EMAIL}
               </a>
               <br />
-              Facebook and Instagram: {SOCIAL_NAME}
+              <a
+                href={FACEBOOK_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center underline hover:text-on-band"
+              >
+                Facebook
+              </a>{" "}
+              and Instagram: {SOCIAL_NAME}
             </p>
           </div>
           <Column title="Explore" links={exploreLinks} />

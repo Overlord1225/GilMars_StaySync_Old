@@ -198,30 +198,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      reply_templates: {
-        Row: {
-          body: string;
-          created_at: string;
-          created_by: string;
-          id: string;
-          title: string;
-        };
-        Insert: {
-          body: string;
-          created_at?: string;
-          created_by?: string;
-          id?: string;
-          title: string;
-        };
-        Update: {
-          body?: string;
-          created_at?: string;
-          created_by?: string;
-          id?: string;
-          title?: string;
-        };
-        Relationships: [];
-      };
       unit_stay_info: {
         Row: { info: string; unit_id: string; updated_at: string };
         Insert: { info: string; unit_id: string; updated_at?: string };
