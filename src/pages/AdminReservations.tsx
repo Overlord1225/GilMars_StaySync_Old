@@ -550,14 +550,14 @@ export default function AdminReservations() {
         </Select>
         <Select
           id="filter-unit"
-          label="Stay"
+          label="Room"
           value={unitFilter}
           onChange={(event) => {
             setUnitFilter(event.target.value);
             setStartDate("");
           }}
         >
-          <option value="all">All stays</option>
+          <option value="all">All rooms</option>
           {units.map((unit) => (
             <option key={unit.id} value={unit.id}>
               {unit.name}
@@ -672,7 +672,7 @@ export default function AdminReservations() {
                 <tr>
                   {[
                     "Guest and source",
-                    "Stay",
+                    "Room",
                     "Dates",
                     "Payment",
                     "Status",
@@ -730,7 +730,7 @@ export default function AdminReservations() {
                           {sourceLabel(row.source)}
                         </span>
                       </th>
-                      <td data-label="Stay" className={cellClass}>
+                      <td data-label="Room" className={cellClass}>
                         {unitNames.get(row.unit_id) ?? "Stay"}
                       </td>
                       <td data-label="Dates" className={cellClass}>

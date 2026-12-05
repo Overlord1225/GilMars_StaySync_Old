@@ -318,13 +318,13 @@ export function DateRangePicker({
   return (
     <section aria-label="Choose stay dates" className="space-y-4">
       <div className="space-y-2">
-        <p className="text-sm font-semibold text-ink">
-          {!staff
-            ? "Select your dates"
-            : dayTour
+        {staff && (
+          <p className="text-sm font-semibold text-ink">
+            {dayTour
               ? "Select a date to add a day tour or block it. Select a booked date to see its details."
               : "Select a check-in and check-out date to block them or add a booking. Select a booked date to see its details."}
-        </p>
+          </p>
+        )}
         <div className="w-52">
           <Select
             id={`${id}-month`}
