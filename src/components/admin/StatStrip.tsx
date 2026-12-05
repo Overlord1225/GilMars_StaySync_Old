@@ -13,7 +13,7 @@ export function StatStrip({ stats }: { stats: Stat[] }) {
   return (
     <section
       aria-label="Summary"
-      className="grid gap-px overflow-hidden rounded-card border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-4"
+      className={`grid gap-px overflow-hidden rounded-card border border-rule bg-rule sm:grid-cols-2 ${stats.length > 4 ? "lg:grid-cols-5 [&>:last-child:nth-child(odd)]:sm:col-span-2 [&>:last-child:nth-child(odd)]:lg:col-span-1" : "lg:grid-cols-4"}`}
     >
       {stats.map(({ label, value, note, to }) => (
         <div
