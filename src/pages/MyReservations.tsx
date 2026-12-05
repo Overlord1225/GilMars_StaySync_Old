@@ -1,3 +1,4 @@
+import { PageState } from "@/components/ui/PageState";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { buildStayIcs } from "../lib/ics";
 import {
@@ -30,7 +31,6 @@ import { buttonClass } from "../components/ui/buttonStyles";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
-import { Skeleton } from "../components/ui/Skeleton";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useToast } from "../components/ui/useToast";
 import {
@@ -179,24 +179,16 @@ export default function MyReservations() {
     }
   }
 
-  if (loading)
-    return (
-      <div className="space-y-5">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-40 w-full rounded-card" />
-        <Skeleton className="h-40 w-full rounded-card" />
-      </div>
-    );
+  if (loading) return <PageState title="My reservations" />;
   if (error)
     return (
-      <EmptyState
-        title="Reservations did not load"
-        description={error}
-        action={
-          <Button variant="outline" onClick={retryLoad}>
-            Try again
-          </Button>
-        }
+      <PageState
+        title="My reservations"
+        error={{
+          title: "Reservations did not load",
+          description: error,
+          onRetry: retryLoad,
+        }}
       />
     );
   if (!reservations.length)
@@ -231,7 +223,7 @@ export default function MyReservations() {
     if (!rows.length) return null;
     return (
       <section aria-labelledby={id} className="space-y-3">
-        <h2 id={id} className="font-heading text-2xl text-brand-dark">
+        <h2 id={id} className="font-heading text-xl text-brand-dark">
           {heading}
         </h2>
         <Card padded={false}>
@@ -298,7 +290,7 @@ export default function MyReservations() {
             ? `You have already sent a down payment for this request. It is non-refundable: if you cancel, you do not get it back.`
             : "This will cancel your pending reservation request. You will need to send a new request if you still want these dates."
         }
-        confirmLabel="Cancel reservation request"
+        confirmLabel="Cancel request"
         cancelLabel="Keep request"
       />
     </div>
@@ -530,7 +522,7 @@ function ReservationItem({
             {row.status === "completed" ? "Book again" : "View stay"}
           </Link>
           {row.status === "pending" && (
-            <Button type="button" variant="outline" onClick={onCancel}>
+            <Button type="button" variant="danger" onClick={onCancel}>
               Cancel request
             </Button>
           )}

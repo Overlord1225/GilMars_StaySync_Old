@@ -1,3 +1,4 @@
+import { PageState } from "@/components/ui/PageState";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { InquiryCard } from "@/components/admin/InquiryCard";
@@ -5,9 +6,10 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { OverflowMenu } from "@/components/ui/OverflowMenu";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/useToast";
 import { useAuth } from "@/features/auth/useAuth";
 import {
@@ -26,7 +28,7 @@ import {
   useReservationsRealtime,
 } from "@/hooks/useRealtime";
 import { todayManila } from "@/lib/dates";
-import { adminStatusLabels } from "@/lib/inquiryLabels";
+import { isOpen } from "@/lib/inquiryState";
 import { DEFAULT_DOWN_PAYMENT } from "@/lib/policies";
 import type {
   Inquiry,
@@ -38,21 +40,19 @@ import type {
   Unit,
 } from "@/lib/types";
 
-const statuses: InquiryStatus[] = ["new", "in_progress", "resolved"];
-
-type Tab = "attention" | "all" | InquiryCategory;
+type StatusFilter = "open" | "resolved" | "all";
+type Tab = "all" | InquiryCategory;
 // Concerns first: the same priority the categorizer uses.
 const tabs: [Tab, string][] = [
-  ["attention", "Needs attention"],
+  ["all", "All"],
   ["complaint", "Concerns"],
   ["booking_request", "Booking requests"],
   ["availability_inquiry", "Availability"],
   ["general_question", "General"],
-  ["all", "All"],
 ];
-const inTab = (row: Inquiry, tab: Tab) =>
-  tab === "all" ||
-  (tab === "attention" ? row.status !== "resolved" : row.category === tab);
+const inTab = (row: Inquiry, tab: Tab) => tab === "all" || row.category === tab;
+const inStatus = (row: Inquiry, filter: StatusFilter) =>
+  filter === "all" || (filter === "open") === isOpen(row.status);
 const PAGE_SIZE = 10;
 
 export default function AdminInquiries() {
@@ -65,9 +65,9 @@ export default function AdminInquiries() {
   const [units, setUnits] = useState<Unit[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>();
   const [downPayment, setDownPayment] = useState(DEFAULT_DOWN_PAYMENT);
-  const [tab, setTab] = useState<Tab>("attention");
+  const [tab, setTab] = useState<Tab>("all");
   const [page, setPage] = useState(1);
-  const [filterStatus, setFilterStatus] = useState("all");
+  const [filterStatus, setFilterStatus] = useState<StatusFilter>("open");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -126,8 +126,7 @@ export default function AdminInquiries() {
     .filter((row) =>
       pinnedId
         ? row.id === pinnedId
-        : inTab(row, tab) &&
-          (filterStatus === "all" || row.status === filterStatus),
+        : inTab(row, tab) && inStatus(row, filterStatus),
     )
     .sort(
       (a, b) =>
@@ -142,30 +141,19 @@ export default function AdminInquiries() {
     currentPage * PAGE_SIZE,
   );
 
-  async function save(
-    row: Inquiry,
-    changes: Partial<Pick<Inquiry, "category" | "status">>,
-  ) {
+  async function setStatus(row: Inquiry, status: InquiryStatus) {
     setBusyId(row.id);
     try {
-      await updateInquiry(row.id, {
-        category: changes.category ?? row.category,
-        status: changes.status ?? row.status,
-      });
+      await updateInquiry(row.id, { status });
       setRows((current) =>
         current.map((item) =>
-          item.id === row.id
-            ? {
-                ...item,
-                ...changes,
-                ...(changes.category && changes.category !== row.category
-                  ? { category_source: "admin" }
-                  : {}),
-              }
-            : item,
+          item.id === row.id ? { ...item, status } : item,
         ),
       );
-      showToast("Inquiry updated.", "success");
+      showToast(
+        status === "resolved" ? "Inquiry resolved." : "Inquiry reopened.",
+        "success",
+      );
     } catch {
       showToast("The inquiry could not be updated. Please try again.", "error");
     } finally {
@@ -205,18 +193,13 @@ export default function AdminInquiries() {
     }
   }
 
-  const unresolved = shown.filter((row) => row.status !== "resolved");
+  const unresolved = shown.filter((row) => isOpen(row.status));
 
   async function resolveShown() {
     setBusyId("bulk");
     try {
       await Promise.all(
-        unresolved.map((row) =>
-          updateInquiry(row.id, {
-            category: row.category,
-            status: "resolved",
-          }),
-        ),
+        unresolved.map((row) => updateInquiry(row.id, { status: "resolved" })),
       );
       const ids = new Set(unresolved.map((row) => row.id));
       setRows((current) =>
@@ -254,33 +237,23 @@ export default function AdminInquiries() {
     }
   }
 
-  if (loading)
-    return (
-      <div className="space-y-5">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-44 w-full rounded-card" />
-      </div>
-    );
+  if (loading) return <PageState title="Inquiries" />;
   if (error)
     return (
-      <EmptyState
-        title="Inbox did not load"
-        description={error}
-        action={
-          <Button
-            variant="outline"
-            onClick={() => setReload((value) => value + 1)}
-          >
-            Try again
-          </Button>
-        }
+      <PageState
+        title="Inquiries"
+        error={{
+          title: "Inbox did not load",
+          description: error,
+          onRetry: () => setReload((value) => value + 1),
+        }}
       />
     );
 
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Inquiry inbox"
+        title="Inquiries"
         actions={
           <>
             <Button
@@ -290,68 +263,59 @@ export default function AdminInquiries() {
             >
               Resolve shown ({unresolved.length})
             </Button>
-            <Button
-              variant="danger"
-              disabled={rows.length === 0 || busyId === "bulk"}
-              onClick={() => setDeleteAllOpen(true)}
-            >
-              Delete all ({rows.length})
-            </Button>
+            <OverflowMenu
+              label="More inbox actions"
+              items={[
+                {
+                  label: `Delete all (${rows.length})`,
+                  disabled: rows.length === 0 || busyId === "bulk",
+                  onSelect: () => setDeleteAllOpen(true),
+                },
+              ]}
+            />
           </>
         }
       />
-      <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
-        <div
-          className="flex flex-1 flex-wrap gap-2"
-          role="group"
-          aria-label="Category"
-        >
-          {tabs.map(([id, label]) => (
-            <Button
-              key={id}
-              className="px-3! text-sm"
-              variant={tab === id ? "primary" : "outline"}
-              aria-pressed={tab === id}
-              onClick={() => {
-                setTab(id);
-                setPage(1);
-                if (pinnedId) setSearchParams({}, { replace: true });
-              }}
-            >
-              {label} (
-              {id === "all"
-                ? rows.length
-                : rows.filter(
-                    (row) => row.status !== "resolved" && inTab(row, id),
-                  ).length}
-              )
-            </Button>
-          ))}
-        </div>
-        <select
-          aria-label="Filter by status"
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <SegmentedControl
+          label="Category"
+          options={tabs.map(([id, label]) => {
+            const count = rows.filter(
+              (row) => isOpen(row.status) && inTab(row, id),
+            ).length;
+            return [id, `${label} (${count})`] as const;
+          })}
+          value={tab}
+          onChange={(id) => {
+            setTab(id);
+            setPage(1);
+            if (pinnedId) setSearchParams({}, { replace: true });
+          }}
+        />
+        <SegmentedControl
+          label="Status"
+          options={[
+            ["open", "Open"],
+            ["resolved", "Resolved"],
+            ["all", "All"],
+          ]}
           value={filterStatus}
-          onChange={(event) => setFilterStatus(event.target.value)}
-          className="min-h-11 shrink-0 rounded-control border border-rule-strong bg-surface px-3 text-sm text-ink pointer-coarse:min-h-12"
-        >
-          <option value="all">All statuses</option>
-          {statuses.map((status) => (
-            <option key={status} value={status}>
-              {adminStatusLabels[status]}
-            </option>
-          ))}
-        </select>
+          onChange={(value) => {
+            setFilterStatus(value);
+            setPage(1);
+            if (pinnedId) setSearchParams({}, { replace: true });
+          }}
+        />
       </div>
       {pinnedId && (
-        <p className="mb-4 text-sm text-ink-muted">
+        <p className="text-sm text-ink-muted">
           Showing one inquiry.{" "}
-          <button
-            type="button"
-            className="font-medium text-brand underline"
+          <Button
+            variant="link"
             onClick={() => setSearchParams({}, { replace: true })}
           >
             Show all inquiries
-          </button>
+          </Button>
         </p>
       )}
       {!filtered.length ? (
@@ -391,7 +355,7 @@ export default function AdminInquiries() {
                   setDrafts((current) => ({ ...current, [row.id]: value }))
                 }
                 onReply={() => void sendReply(row)}
-                onChange={(changes) => void save(row, changes)}
+                onStatus={(status) => void setStatus(row, status)}
                 onDelete={() => setDeleteTarget(row)}
               />
             ))}
@@ -426,6 +390,7 @@ export default function AdminInquiries() {
         title="Mark these inquiries resolved?"
         consequence={`${unresolved.length} inquiries currently shown will be marked resolved. Guests see the new status.`}
         confirmLabel="Mark resolved"
+        tone="primary"
         cancelLabel="Cancel"
       />
       <ConfirmDialog
@@ -436,7 +401,7 @@ export default function AdminInquiries() {
         title="Delete all inquiries?"
         consequence={`All ${rows.length} inquiries, including any hidden by the filters, disappear for you and the guests. This cannot be undone here.`}
         confirmLabel="Delete all"
-        cancelLabel="Keep them"
+        cancelLabel="Keep inquiries"
       />
     </section>
   );

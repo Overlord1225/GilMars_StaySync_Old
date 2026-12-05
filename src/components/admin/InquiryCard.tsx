@@ -1,10 +1,9 @@
-import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { useDismissDetails } from "@/components/layout/useDismissDetails";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { buttonClass } from "@/components/ui/buttonStyles";
-import { Select } from "@/components/ui/Select";
+import { OverflowMenu } from "@/components/ui/OverflowMenu";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Textarea } from "@/components/ui/Textarea";
 import { formatCurrency, formatStayDate, formatTimestamp } from "@/lib/format";
 import {
@@ -13,30 +12,16 @@ import {
   inquiryUnits,
   unitAvailability,
 } from "@/lib/inquiryAvailability";
-import { adminStatusLabels, categoryLabels } from "@/lib/inquiryLabels";
+import { categoryLabels } from "@/lib/inquiryLabels";
+import { isOpen, needsReply } from "@/lib/inquiryState";
 import { SECURITY_DEPOSIT } from "@/lib/policies";
 import type {
   Inquiry,
-  InquiryCategory,
   InquiryReply,
   InquiryStatus,
   Reservation,
   Unit,
 } from "@/lib/types";
-
-const categories: InquiryCategory[] = [
-  "booking_request",
-  "availability_inquiry",
-  "general_question",
-  "complaint",
-];
-const statuses: InquiryStatus[] = ["new", "in_progress", "resolved"];
-
-const statusTone: Record<InquiryStatus, string> = {
-  new: "bg-warning-50 text-status-pending border-warning-300",
-  in_progress: "bg-brand-light text-brand-dark border-brand/20",
-  resolved: "bg-success-50 text-status-confirmed border-success-300",
-};
 
 type Props = {
   inquiry: Inquiry;
@@ -52,45 +37,9 @@ type Props = {
   busy: boolean;
   onDraft: (value: string) => void;
   onReply: () => void;
-  onChange: (changes: Partial<Pick<Inquiry, "category" | "status">>) => void;
+  onStatus: (status: InquiryStatus) => void;
   onDelete: () => void;
 };
-
-function CardMenu({
-  label,
-  disabled,
-  onDelete,
-}: {
-  label: string;
-  disabled: boolean;
-  onDelete: () => void;
-}) {
-  const ref = useRef<HTMLDetailsElement>(null);
-  useDismissDetails([ref]);
-  return (
-    <details ref={ref} className="relative">
-      <summary
-        aria-label={`More actions for ${label}`}
-        className="flex size-11 cursor-pointer list-none items-center justify-center rounded-control text-ink-muted transition-colors duration-ui hover:bg-paper hover:text-ink [&::-webkit-details-marker]:hidden"
-      >
-        <span aria-hidden="true">•••</span>
-      </summary>
-      <div className="absolute right-0 top-12 z-dropdown w-44 rounded-card border border-rule bg-surface p-1 shadow-raised">
-        <button
-          type="button"
-          disabled={disabled}
-          className="min-h-11 w-full rounded-control px-3 text-left text-sm text-danger-700 hover:bg-danger-50"
-          onClick={() => {
-            if (ref.current) ref.current.open = false;
-            onDelete();
-          }}
-        >
-          Delete inquiry
-        </button>
-      </div>
-    </details>
-  );
-}
 
 export function InquiryCard({
   inquiry,
@@ -105,7 +54,7 @@ export function InquiryCard({
   busy,
   onDraft,
   onReply,
-  onChange,
+  onStatus,
   onDelete,
 }: Props) {
   const stay = inquiryStay(inquiry);
@@ -141,8 +90,6 @@ export function InquiryCard({
     checkOut: past ? "" : (stay?.checkOut ?? ""),
     notes: `From an inquiry. Email: ${email}`,
   };
-  const guestReplied =
-    inquiry.status !== "resolved" && Boolean(replies.at(-1)?.from_guest);
 
   return (
     <li className="space-y-4 p-4 sm:p-5">
@@ -160,26 +107,23 @@ export function InquiryCard({
             </p>
           )}
         </div>
-        <div className="flex items-center gap-1">
-          <select
-            aria-label={`Status of inquiry from ${guestName}`}
-            value={inquiry.status}
-            disabled={busy}
-            onChange={(event) =>
-              onChange({ status: event.target.value as InquiryStatus })
-            }
-            className={`min-h-11 cursor-pointer rounded-full border px-3 text-xs font-semibold ${statusTone[inquiry.status]}`}
-          >
-            {statuses.map((status) => (
-              <option key={status} value={status}>
-                {adminStatusLabels[status]}
-              </option>
-            ))}
-          </select>
-          <CardMenu
-            label={`inquiry from ${guestName}`}
-            disabled={busy}
-            onDelete={onDelete}
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge>
+            {categoryLabels[inquiry.category ?? "general_question"]}
+          </Badge>
+          {needsReply(inquiry.status, replies) && (
+            <Badge variant="warning">Needs reply</Badge>
+          )}
+          <StatusBadge status={isOpen(inquiry.status) ? "open" : "resolved"} />
+          <OverflowMenu
+            label={`More actions for inquiry from ${guestName}`}
+            items={[
+              {
+                label: "Delete inquiry",
+                disabled: busy,
+                onSelect: onDelete,
+              },
+            ]}
           />
         </div>
       </div>
@@ -227,30 +171,6 @@ export function InquiryCard({
           <p className="mt-1 whitespace-pre-wrap text-ink">{reply.message}</p>
         </div>
       ))}
-      {guestReplied && (
-        <p className="text-sm font-medium text-status-pending">
-          The guest replied last.
-        </p>
-      )}
-
-      <div className="max-w-xs">
-        <Select
-          id={`category-${inquiry.id}`}
-          label="Category"
-          value={inquiry.category ?? "general_question"}
-          disabled={busy}
-          onChange={(event) =>
-            onChange({ category: event.target.value as InquiryCategory })
-          }
-        >
-          {categories.map((category) => (
-            <option key={category} value={category}>
-              {categoryLabels[category]}
-            </option>
-          ))}
-        </Select>
-      </div>
-
       <form
         className="space-y-2"
         onSubmit={(event) => {
@@ -305,6 +225,16 @@ export function InquiryCard({
           >
             Convert to reservation
           </Link>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              onStatus(isOpen(inquiry.status) ? "resolved" : "in_progress")
+            }
+          >
+            {isOpen(inquiry.status) ? "Mark resolved" : "Reopen"}
+          </Button>
         </div>
       </form>
 
@@ -313,16 +243,6 @@ export function InquiryCard({
           {inquiry.matched_keywords.length
             ? `Sorted automatically. Matched: ${inquiry.matched_keywords.join(", ")}`
             : "No keyword matched, so it is filed as a general question."}
-        </p>
-      )}
-      {inquiry.category_source === "admin" && (
-        <p className="text-xs text-ink-muted">
-          Category updated by Admin
-          {inquiry.corrected_at &&
-            ` • ${formatTimestamp(inquiry.corrected_at)}`}
-          {inquiry.guest_category &&
-            inquiry.guest_category !== inquiry.category &&
-            ` · Guest chose: ${categoryLabels[inquiry.guest_category]}`}
         </p>
       )}
     </li>

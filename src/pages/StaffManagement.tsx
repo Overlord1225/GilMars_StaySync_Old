@@ -4,6 +4,8 @@ import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { GuestList } from "@/components/admin/GuestList";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
@@ -177,10 +179,19 @@ export default function StaffManagement() {
   }
 
   const admins = staff.filter((p) => p.role !== "guest");
-  const guests = staff.filter((p) => p.role === "guest");
+  const guestCount = staff.filter((p) => p.role === "guest").length;
   const accountList = (rows: Profile[], empty: string, label: string) =>
     loading ? (
-      <p role="status">Loading accounts…</p>
+      <Skeleton label="Loading accounts" className="h-40 w-full rounded-card" />
+    ) : error && !staff.length ? (
+      <EmptyState
+        title="Accounts did not load"
+        action={
+          <Button variant="outline" onClick={() => void loadStaff()}>
+            Try again
+          </Button>
+        }
+      />
     ) : rows.length === 0 ? (
       <EmptyState title={empty} />
     ) : (
@@ -212,45 +223,39 @@ export default function StaffManagement() {
                   )}
                 </div>
                 <div className="flex flex-wrap items-end gap-3">
-                  {profile.role === "guest" ? (
-                    <span className="flex min-h-11 w-36 items-center text-sm text-ink-muted">
-                      Guest
-                    </span>
-                  ) : (
-                    <div className="w-36">
-                      <Select
-                        id={`role-${profile.id}`}
-                        label="Role"
-                        value={profile.role}
-                        disabled={
-                          profile.id === user?.id || savingId === profile.id
-                        }
-                        onChange={(event) => {
-                          const role = event.target.value as UserRole;
-                          if (role === profile.role) return;
-                          const roleName =
-                            role === "super_admin" ? "super admin" : "admin";
-                          setPendingChange({
-                            profile,
-                            updates: { role },
-                            title: `Change ${profile.full_name || "this staff member"}’s role?`,
-                            consequence: `This will change ${profile.full_name || "this staff member"}’s access to StaySync as a ${roleName}.`,
-                            confirmLabel: "Change role",
-                          });
-                        }}
-                      >
-                        <option value="admin">Admin</option>
-                        <option value="super_admin">Super admin</option>
-                      </Select>
-                    </div>
-                  )}
+                  <div className="w-36">
+                    <Select
+                      id={`role-${profile.id}`}
+                      label="Role"
+                      value={profile.role}
+                      disabled={
+                        profile.id === user?.id || savingId === profile.id
+                      }
+                      onChange={(event) => {
+                        const role = event.target.value as UserRole;
+                        if (role === profile.role) return;
+                        const roleName =
+                          role === "super_admin" ? "super admin" : "admin";
+                        setPendingChange({
+                          profile,
+                          updates: { role },
+                          title: `Change ${profile.full_name || "this staff member"}’s role?`,
+                          consequence: `This will change ${profile.full_name || "this staff member"}’s access to StaySync as a ${roleName}.`,
+                          confirmLabel: "Change role",
+                        });
+                      }}
+                    >
+                      <option value="admin">Admin</option>
+                      <option value="super_admin">Super admin</option>
+                    </Select>
+                  </div>
                   {profile.id === user?.id ? (
                     <p className="flex min-h-11 w-32 items-center text-sm text-ink-muted">
                       You cannot deactivate your own account here.
                     </p>
                   ) : (
                     <>
-                      {profile.role !== "guest" && profile.is_active && (
+                      {profile.is_active && (
                         <Button
                           className="h-11"
                           variant="outline"
@@ -262,7 +267,7 @@ export default function StaffManagement() {
                       )}
                       <Button
                         className="h-11 w-32"
-                        variant={profile.is_active ? "danger" : "secondary"}
+                        variant={profile.is_active ? "danger" : "outline"}
                         disabled={savingId === profile.id}
                         loading={savingId === profile.id}
                         onClick={() =>
@@ -296,7 +301,7 @@ export default function StaffManagement() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Account management"
+        title="Accounts"
         actions={
           <>
             <Button
@@ -400,12 +405,8 @@ export default function StaffManagement() {
           },
           {
             id: "guests",
-            label: `Guests (${guests.length})`,
-            content: accountList(
-              guests,
-              "No guest accounts yet.",
-              "Guest accounts",
-            ),
+            label: `Guests (${guestCount})`,
+            content: <GuestList />,
           },
         ]}
       />
@@ -420,7 +421,7 @@ export default function StaffManagement() {
         title={pendingChange?.title ?? "Confirm staff change"}
         consequence={pendingChange?.consequence ?? ""}
         confirmLabel={pendingChange?.confirmLabel ?? "Confirm"}
-        cancelLabel="Go back"
+        tone={pendingChange?.updates.is_active === false ? "danger" : "primary"}
       >
         {deactivating && (
           <Textarea

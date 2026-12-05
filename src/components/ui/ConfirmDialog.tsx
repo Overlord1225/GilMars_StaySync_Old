@@ -12,6 +12,8 @@ type ConfirmDialogProps = {
   cancelLabel?: string;
   loading?: boolean;
   confirmDisabled?: boolean;
+  /** "danger" for actions that destroy or close something. */
+  tone?: "primary" | "danger";
   children?: ReactNode;
 };
 
@@ -22,9 +24,10 @@ export function ConfirmDialog({
   title,
   consequence,
   confirmLabel = "Confirm",
-  cancelLabel = "Go back",
+  cancelLabel = "Cancel",
   loading = false,
   confirmDisabled = false,
+  tone = "danger",
   children,
 }: ConfirmDialogProps) {
   const consequenceId = useId();
@@ -51,7 +54,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             type="button"
-            variant="danger"
+            variant={tone}
             onClick={onConfirm}
             loading={loading}
             disabled={confirmDisabled}

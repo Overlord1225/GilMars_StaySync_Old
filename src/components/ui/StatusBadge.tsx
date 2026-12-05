@@ -7,8 +7,7 @@ export type Status =
   | "rejected"
   | "cancelled"
   | "completed"
-  | "new"
-  | "in_progress"
+  | "open"
   | "resolved"
   | "closed";
 type StatusBadgeProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
@@ -29,8 +28,7 @@ const STATUS: Record<
   rejected: { variant: "rejected", label: "Rejected" },
   cancelled: { variant: "cancelled", label: "Cancelled" },
   completed: { variant: "completed", label: "Completed" },
-  new: { variant: "pending", label: "New" },
-  in_progress: { variant: "info", label: "In progress" },
+  open: { variant: "info", label: "Open" },
   resolved: { variant: "confirmed", label: "Resolved" },
   closed: { variant: "cancelled", label: "Closed" },
 };

@@ -1,3 +1,4 @@
+import { PageState } from "@/components/ui/PageState";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
@@ -16,13 +17,16 @@ import {
 } from "@/components/admin/chartTheme";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/buttonStyles";
+import {
+  VerifyConfirmDialog,
+  type PaymentDetails,
+} from "@/components/admin/VerifyConfirmDialog";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { StayImage } from "@/components/public/StayImage";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { Table } from "@/components/ui/Table";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/useToast";
@@ -33,6 +37,7 @@ import {
   getAllProfiles,
   getAllUnits,
   getStaffReservations,
+  recordReservationDeposit,
 } from "@/lib/db";
 import { todayManila } from "@/lib/dates";
 import { categoryLabels } from "@/lib/inquiryLabels";
@@ -113,11 +118,13 @@ export default function AdminDashboard() {
       setBusyId(null);
     }
   }
-  async function confirm(row: Reservation) {
+  async function confirm(row: Reservation, payment: PaymentDetails | null) {
     let email = "not_needed";
     await act(
       row,
       async () => {
+        if (payment)
+          await recordReservationDeposit({ reservationId: row.id, ...payment });
         email = await confirmAndNotify(row.id, row.source);
       },
       "Reservation confirmed.",
@@ -129,29 +136,20 @@ export default function AdminDashboard() {
       );
   }
   if (loading)
-    return (
-      <div className="space-y-5">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-32 w-full rounded-card" />
-      </div>
-    );
+    return <PageState title={isOwner ? "Owner dashboard" : "Dashboard"} />;
   if (error && !loaded)
     return (
-      <EmptyState
-        title="Dashboard data did not load"
-        description="Check your staff access and try again."
-        action={
-          <Button
-            variant="outline"
-            onClick={() => {
-              setError(false);
-              setLoading(true);
-              setRefresh((value) => value + 1);
-            }}
-          >
-            Try again
-          </Button>
-        }
+      <PageState
+        title={isOwner ? "Owner dashboard" : "Dashboard"}
+        error={{
+          title: "Dashboard data did not load",
+          description: "Check your staff access and try again.",
+          onRetry: () => {
+            setError(false);
+            setLoading(true);
+            setRefresh((value) => value + 1);
+          },
+        }}
       />
     );
 
@@ -302,56 +300,52 @@ export default function AdminDashboard() {
                     ) : row.paid_at ? (
                       <Badge variant="confirmed">Verified</Badge>
                     ) : (
-                      <Badge variant="pending">Awaiting payment</Badge>
+                      <span className="space-y-1">
+                        <Badge variant="pending">
+                          {row.payment_reference
+                            ? "Reference to check"
+                            : "Awaiting payment"}
+                        </Badge>
+                        {row.payment_reference && (
+                          <span className="block text-ink-muted">
+                            {row.payment_method} · {row.payment_reference}
+                          </span>
+                        )}
+                      </span>
                     ),
                 },
                 {
                   key: "actions",
                   header: "Actions",
-                  render: (row) => {
-                    const needsPayment =
-                      row.source === "staysync" && !row.paid_at;
-                    return (
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Button
-                            disabled={busyId === row.id || needsPayment}
-                            aria-describedby={
-                              needsPayment ? `lock-${row.id}` : undefined
-                            }
-                            loading={busyId === row.id}
-                            onClick={() => setConfirmTarget(row)}
-                          >
-                            Confirm
-                          </Button>
-                          <Button
-                            variant="danger"
-                            disabled={busyId === row.id}
-                            onClick={() => {
-                              setRejectNote("");
-                              setRejectTarget(row);
-                            }}
-                          >
-                            Reject
-                          </Button>
-                          <Link
-                            to={`/admin/reservations?id=${row.id}`}
-                            className="inline-flex min-h-11 items-center px-2 font-medium text-brand underline"
-                          >
-                            View
-                          </Link>
-                        </div>
-                        {needsPayment && (
-                          <p
-                            id={`lock-${row.id}`}
-                            className="mt-1 text-sm text-ink-muted"
-                          >
-                            Record the down payment to unlock Confirm.
-                          </p>
-                        )}
-                      </div>
-                    );
-                  },
+                  render: (row) => (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        disabled={busyId === row.id}
+                        loading={busyId === row.id}
+                        onClick={() => setConfirmTarget(row)}
+                      >
+                        {row.source === "staysync" && !row.paid_at
+                          ? "Verify and confirm"
+                          : "Confirm"}
+                      </Button>
+                      <Button
+                        variant="danger"
+                        disabled={busyId === row.id}
+                        onClick={() => {
+                          setRejectNote("");
+                          setRejectTarget(row);
+                        }}
+                      >
+                        Reject
+                      </Button>
+                      <Link
+                        to={`/admin/reservations?id=${row.id}`}
+                        className={buttonClass("link")}
+                      >
+                        View
+                      </Link>
+                    </div>
+                  ),
                 },
               ]}
             />
@@ -555,18 +549,10 @@ export default function AdminDashboard() {
       {isOwner && (
         <OwnerCharts reservations={reservations} units={activeUnits} />
       )}
-      <ConfirmDialog
-        open={Boolean(confirmTarget)}
+      <VerifyConfirmDialog
+        target={confirmTarget}
         onClose={() => setConfirmTarget(null)}
-        onConfirm={() => {
-          const target = confirmTarget;
-          setConfirmTarget(null);
-          if (target) void confirm(target);
-        }}
-        title="Confirm this booking?"
-        consequence="The dates are blocked for this stay. StaySync guests also get the confirmation email."
-        confirmLabel="Confirm booking"
-        cancelLabel="Not yet"
+        onConfirm={(row, payment) => void confirm(row, payment)}
       />
       <ConfirmDialog
         open={Boolean(rejectTarget)}

@@ -3,6 +3,7 @@ import { DateRangePicker } from "@/components/public/DateRangePicker";
 import { StayTypeToggle } from "@/components/public/StayTypeToggle";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
@@ -164,27 +165,17 @@ export function ReservationCalendar({
             onSubmit={(event) => void save(event)}
             className="grid gap-4 border-t border-rule pt-4 sm:grid-cols-2"
           >
-            <div
-              role="group"
-              aria-label="What to do with these dates"
-              className="flex flex-wrap gap-2 sm:col-span-2"
-            >
-              {(
-                [
+            <div className="sm:col-span-2">
+              <SegmentedControl
+                label="What to do with these dates"
+                hideLabel
+                options={[
                   ["block", "Block dates"],
                   ["airbnb", "Add booking"],
-                ] as const
-              ).map(([value, label]) => (
-                <Button
-                  key={value}
-                  type="button"
-                  variant={mode === value ? "primary" : "outline"}
-                  aria-pressed={mode === value}
-                  onClick={() => setMode(value)}
-                >
-                  {label}
-                </Button>
-              ))}
+                ]}
+                value={mode}
+                onChange={setMode}
+              />
             </div>
             {mode === "block" ? (
               <Input

@@ -388,7 +388,7 @@ export async function hideInquiry(id: string): Promise<void> {
 
 export async function updateInquiry(
   id: string,
-  updates: Pick<Inquiry, "category" | "status">,
+  updates: Pick<Inquiry, "status">,
 ): Promise<void> {
   const { error } = await supabase
     .from("inquiries")

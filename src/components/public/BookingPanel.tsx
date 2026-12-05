@@ -101,7 +101,7 @@ export function BookingPanel({
             className="font-medium text-brand underline"
             onClick={retryBlocked}
           >
-            Retry
+            Try again
           </button>
         </p>
       )}

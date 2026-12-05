@@ -7,8 +7,11 @@ import { addGuestInquiryReply } from "@/lib/db";
 export function GuestReply({
   inquiryId,
   onSent,
+  defaultOpen = false,
 }: {
   inquiryId: string;
+  /** Open when GilMars wrote last, so the box is ready to answer. */
+  defaultOpen?: boolean;
   onSent: () => void;
 }) {
   const { showToast } = useToast();
@@ -30,7 +33,7 @@ export function GuestReply({
   }
 
   return (
-    <details className="mt-3 max-w-3xl">
+    <details open={defaultOpen} className="mt-3 max-w-3xl">
       <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">
         Reply
       </summary>
