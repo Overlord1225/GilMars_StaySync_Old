@@ -286,7 +286,7 @@ export default function AdminUnits() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Manage stays"
+        title="Units"
         actions={<Button onClick={add}>Add unit</Button>}
       />
       {error && (

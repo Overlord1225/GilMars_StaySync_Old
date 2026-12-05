@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Head } from "@/components/ui/Head";
 import { Input } from "@/components/ui/Input";
@@ -19,6 +20,15 @@ const ACTION_LABELS: Record<string, string> = {
   "staff.reset_password": "Sent password reset",
   "staff.role": "Changed role",
   "staff.is_active": "Changed active status",
+  "reservation.added": "Added a booking or block",
+  "reservation.confirmed": "Confirmed a reservation",
+  "reservation.rejected": "Rejected a reservation",
+  "reservation.cancelled": "Cancelled a reservation",
+  "reservation.completed": "Marked a stay completed",
+  "reservation.deposit": "Recorded a down payment",
+  "reservation.rescheduled": "Rescheduled a stay",
+  "inquiry.status": "Changed inquiry status",
+  "inquiry.category": "Changed inquiry category",
 };
 
 function actionLabel(action: string) {
@@ -85,7 +95,7 @@ export default function AuditLog() {
       <Head title="Audit log" />
       <PageHeader
         title="Audit log"
-        description="Staff account actions, newest first. Times are Asia/Manila."
+        description="Staff actions, newest first. Times are Asia/Manila."
       />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Input
@@ -120,7 +130,18 @@ export default function AuditLog() {
           headingLevel={2}
           role="alert"
           title="We were unable to load the audit log"
-          description="Check your connection and refresh the page."
+          description="Check your connection and try again."
+          action={
+            <Button
+              variant="outline"
+              onClick={() => {
+                setError(false);
+                setApplied({ ...applied });
+              }}
+            >
+              Try again
+            </Button>
+          }
         />
       ) : loading ? (
         <Skeleton className="h-64 w-full" label="Loading audit log" />

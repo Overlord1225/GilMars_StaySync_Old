@@ -59,7 +59,7 @@ export function PaymentDetailsCard() {
       showToast("Payment accounts saved.", "success");
     } catch {
       showToast(
-        "The accounts were not saved. Use a PNG, JPG or WebP QR image.",
+        "The accounts were not saved. Check the QR image is a PNG, JPG or WebP, then try again.",
         "error",
       );
     } finally {
@@ -81,6 +81,11 @@ export function PaymentDetailsCard() {
       {failed && (
         <p role="alert" className="mt-3 text-sm text-danger-700">
           The payment accounts did not load. Reload the page.
+        </p>
+      )}
+      {!details && !failed && (
+        <p role="status" className="mt-3 text-sm text-ink-muted">
+          Loading payment accounts…
         </p>
       )}
       {details && (

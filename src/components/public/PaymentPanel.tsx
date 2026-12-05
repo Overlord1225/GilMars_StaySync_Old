@@ -43,6 +43,11 @@ export function PaymentPanel({
         the reference number below. GilMars checks the payment and confirms your
         booking.
       </p>
+      {!details && !failed && (
+        <p role="status" className="text-sm text-ink-muted">
+          Loading payment accounts…
+        </p>
+      )}
       {(failed || (details && !gcash && !bank)) && (
         <p role="alert" className="text-sm text-danger-700">
           The payment accounts are not available right now. Please ask GilMars

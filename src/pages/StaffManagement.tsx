@@ -30,7 +30,7 @@ type PendingProfileChange = {
 };
 
 export default function StaffManagement() {
-  const { user } = useAuth();
+  const { user, sendPasswordReset } = useAuth();
   const { showToast } = useToast();
   const [staff, setStaff] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -133,8 +133,16 @@ export default function StaffManagement() {
       { body: newStaff },
     );
     if (createError) {
+      // The function explains the refusal in its response body.
+      const response = (createError as { context?: Response }).context;
+      const detail = await response
+        ?.json()
+        .then((body: { error?: string }) => body.error)
+        .catch(() => undefined);
       setError(
-        "The admin account could not be created. Check that the create-staff Edge Function is deployed and try again.",
+        detail
+          ? `The admin account could not be created: ${detail}`
+          : "The admin account could not be created. Please try again.",
       );
     } else {
       const createdEmail = newStaff.email;
@@ -149,6 +157,23 @@ export default function StaffManagement() {
       }).catch(() => undefined);
     }
     setCreating(false);
+  }
+
+  async function sendReset(profile: Profile) {
+    setSavingId(profile.id);
+    try {
+      await sendPasswordReset(profile.email);
+      showToast(`Password reset link sent to ${profile.email}.`, "success");
+      void auditLog({
+        action: "staff.reset_password",
+        targetTable: "profiles",
+        targetId: profile.id,
+      }).catch(() => undefined);
+    } catch {
+      showToast("The reset link could not be sent. Try again later.", "error");
+    } finally {
+      setSavingId(null);
+    }
   }
 
   const admins = staff.filter((p) => p.role !== "guest");
@@ -225,6 +250,16 @@ export default function StaffManagement() {
                     </p>
                   ) : (
                     <>
+                      {profile.role !== "guest" && profile.is_active && (
+                        <Button
+                          className="h-11"
+                          variant="outline"
+                          disabled={savingId === profile.id}
+                          onClick={() => void sendReset(profile)}
+                        >
+                          Send reset link
+                        </Button>
+                      )}
                       <Button
                         className="h-11 w-32"
                         variant={profile.is_active ? "danger" : "secondary"}
