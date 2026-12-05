@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/Card";
 import { Head } from "@/components/ui/Head";
+import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useAuth } from "@/features/auth/useAuth";
 import { getBookingRules } from "@/lib/db";
@@ -16,7 +17,7 @@ import {
 } from "@/lib/policies";
 
 type Section = { title: string; body: ReactNode };
-type Doc = "terms" | "privacy" | "cancellation" | "house-rules";
+export type Doc = "terms" | "privacy" | "cancellation" | "house-rules";
 
 function useDeposit() {
   const [amount, setAmount] = useState(DEFAULT_DOWN_PAYMENT);
@@ -347,6 +348,37 @@ function content(
   }
 }
 
+function Sections({ sections }: { sections: Section[] }) {
+  return sections.map((section, index) => (
+    <section
+      key={section.title}
+      className="space-y-2 py-3 first:pt-0 last:pb-0"
+    >
+      <h2 className="font-heading text-xl text-brand-dark">
+        {index + 1}. {section.title}
+      </h2>
+      <div className="text-sm leading-6 text-ink-muted">{section.body}</div>
+    </section>
+  ));
+}
+
+/** A policy read in place, so the reader never leaves the page they are on. */
+export function PolicyDialog({
+  doc,
+  onClose,
+}: {
+  doc: Doc | null;
+  onClose: () => void;
+}) {
+  const deposit = useDeposit();
+  const policy = doc ? content(doc, deposit, false) : null;
+  return (
+    <Modal open={doc !== null} onClose={onClose} title={policy?.title}>
+      {policy && <Sections sections={policy.sections} />}
+    </Modal>
+  );
+}
+
 const TABS = [
   { doc: "terms", label: "Terms of Service", to: "/terms" },
   { doc: "privacy", label: "Privacy Policy", to: "/privacy" },
@@ -382,19 +414,7 @@ export default function Legal({ doc }: { doc: Doc }) {
         </nav>
       )}
       <Card className="px-5 py-2 sm:px-8">
-        {sections.map((section, index) => (
-          <section
-            key={section.title}
-            className="space-y-2 py-3 first:pt-0 last:pb-0"
-          >
-            <h2 className="font-heading text-xl text-brand-dark">
-              {index + 1}. {section.title}
-            </h2>
-            <div className="text-sm leading-6 text-ink-muted">
-              {section.body}
-            </div>
-          </section>
-        ))}
+        <Sections sections={sections} />
       </Card>
     </div>
   );

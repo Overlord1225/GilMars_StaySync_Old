@@ -1,10 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  Link,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { PolicyDialog, type Doc } from "./Legal";
 import { useAuth } from "../features/auth/useAuth";
 import {
   getUnitById,
@@ -45,24 +41,28 @@ import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { Card } from "../components/ui/Card";
 import { Checkbox } from "../components/ui/Checkbox";
-import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Skeleton } from "../components/ui/Skeleton";
 import { Stepper } from "../components/ui/Stepper";
 import { useToast } from "../components/ui/useToast";
-import { useUnsavedChangesGuard } from "../hooks/useUnsavedChangesGuard";
 import type { BookingRule, Unit } from "../lib/types";
 
 export default function ReservationRequest() {
   const { id: unitId } = useParams<{ id: string }>();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const { showToast } = useToast();
   const [unit, setUnit] = useState<Unit | null>(null);
   const [rules, setRules] = useState<BookingRule | null>(null);
-  const checkInParam = dateParam(searchParams.get("check_in"));
-  const checkOutParam = dateParam(searchParams.get("check_out"));
+  // What the page was opened with. The query is rewritten as the guest edits.
+  const [checkInParam] = useState(() =>
+    dateParam(searchParams.get("check_in")),
+  );
+  const [checkOutParam] = useState(() =>
+    dateParam(searchParams.get("check_out")),
+  );
+  const [alreadySent] = useState(() => searchParams.has("sent"));
   const guestsParam = /^\d+$/.test(searchParams.get("guests") ?? "")
     ? (searchParams.get("guests") as string)
     : "";
@@ -72,10 +72,13 @@ export default function ReservationRequest() {
   const [checkIn, setCheckIn] = useState(checkInParam);
   const [checkOut, setCheckOut] = useState(checkOutParam);
   const [numGuests, setNumGuests] = useState(guestsParam || "1");
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(
-    Boolean(checkInParam || checkOutParam || guestsParam),
+  // Dates picked on the room page go straight to the review.
+  const [step, setStep] = useState(() =>
+    checkInParam && checkOutParam && searchParams.get("step") !== "stay"
+      ? 1
+      : 0,
   );
-  const [step, setStep] = useState(0);
+  const [policy, setPolicy] = useState<Doc | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -86,15 +89,8 @@ export default function ReservationRequest() {
   } | null>(null);
   const [requestId, setRequestId] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-  const [discardOpen, setDiscardOpen] = useState(false);
-  const navigate = useNavigate();
   const [blocked, setBlocked] = useState<BookedRange[]>([]);
   const [blockedError, setBlockedError] = useState(false);
-  const { dialog: unsavedDialog } = useUnsavedChangesGuard(
-    hasUnsavedChanges && !requestId,
-    "You have an unfinished reservation request. Leave this page and discard it?",
-  );
-
   useEffect(() => {
     if (!unitId || !user) return;
     let mounted = true;
@@ -159,6 +155,28 @@ export default function ReservationRequest() {
     unit && totalNights > 0
       ? stayTotal(unit, guestCount, stayType, totalNights)
       : 0;
+
+  // The choice lives in the query, so a reload or coming back keeps it.
+  useEffect(() => {
+    if (requestId || alreadySent || !checkIn) return;
+    const query = new URLSearchParams({ check_in: checkIn });
+    if (checkOut) query.set("check_out", checkOut);
+    query.set("guests", numGuests);
+    if (wantsDayTour) query.set("type", "day_tour");
+    if (step === 0) query.set("step", "stay");
+    if (query.toString() !== searchParams.toString())
+      setSearchParams(query, { replace: true });
+  }, [
+    requestId,
+    alreadySent,
+    checkIn,
+    checkOut,
+    numGuests,
+    wantsDayTour,
+    step,
+    searchParams,
+    setSearchParams,
+  ]);
 
   function validate(): { field: string; message: string } | null {
     if (!checkIn)
@@ -225,7 +243,6 @@ export default function ReservationRequest() {
     }
     setFieldError(null);
     setError(null);
-    setHasUnsavedChanges(true);
     setStep(1);
   }
 
@@ -250,6 +267,8 @@ export default function ReservationRequest() {
         termsVersion: POLICY_VERSION,
       });
       setRequestId(id);
+      // A reload must not offer to send the same request again.
+      setSearchParams({ sent: "1" }, { replace: true });
       showToast("Your booking request was saved.", "success");
     } catch (cause) {
       const databaseError =
@@ -296,6 +315,7 @@ export default function ReservationRequest() {
     setRetry((value) => value + 1);
   };
 
+  if (alreadySent) return <Navigate to="/my-bookings" replace />;
   if (loading)
     return (
       <div className="mx-auto max-w-4xl space-y-5 px-4 py-8 sm:px-6">
@@ -381,7 +401,6 @@ export default function ReservationRequest() {
                         setWantsDayTour(dayTour);
                         if (dayTour && checkIn)
                           setCheckOut(addDays(checkIn, 1));
-                        setHasUnsavedChanges(true);
                         setError(null);
                         setFieldError(null);
                       }}
@@ -403,7 +422,6 @@ export default function ReservationRequest() {
                         setCheckOut(
                           isDayTour && nextIn ? addDays(nextIn, 1) : nextOut,
                         );
-                        setHasUnsavedChanges(true);
                         setError(null);
                         setFieldError(null);
                       }}
@@ -437,7 +455,6 @@ export default function ReservationRequest() {
                       }
                       onChange={(next) => {
                         setNumGuests(String(next));
-                        setHasUnsavedChanges(true);
                         setError(null);
                         setFieldError(null);
                       }}
@@ -547,14 +564,9 @@ export default function ReservationRequest() {
                   You can cancel while your request is pending. Once confirmed,
                   a booking cannot be cancelled and the down payment is not
                   refunded. See the{" "}
-                  <Link
-                    className="text-brand underline"
-                    to="/cancellation-policy"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  <PolicyButton onClick={() => setPolicy("cancellation")}>
                     cancellation policy
-                  </Link>
+                  </PolicyButton>
                   .
                 </p>
                 <Checkbox
@@ -564,23 +576,13 @@ export default function ReservationRequest() {
                   label={
                     <>
                       I agree to the{" "}
-                      <Link
-                        className="text-brand underline"
-                        to="/terms"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
+                      <PolicyButton onClick={() => setPolicy("terms")}>
                         Terms of Service
-                      </Link>{" "}
+                      </PolicyButton>{" "}
                       and{" "}
-                      <Link
-                        className="text-brand underline"
-                        to="/privacy"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
+                      <PolicyButton onClick={() => setPolicy("privacy")}>
                         Privacy Policy
-                      </Link>
+                      </PolicyButton>
                       , and understand the{" "}
                       {formatCurrency(rules.deposit_amount)} down payment is
                       non-refundable.
@@ -622,7 +624,7 @@ export default function ReservationRequest() {
               <div className="flex flex-wrap items-center gap-2">
                 {step === 0 ? (
                   <Link
-                    to={`/units/${unit.id}`}
+                    to={`/units/${unit.id}?${searchParams.toString()}`}
                     className={buttonClass("ghost", "sm:-ml-5")}
                   >
                     Back to stay details
@@ -639,13 +641,6 @@ export default function ReservationRequest() {
                     Back
                   </Button>
                 )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setDiscardOpen(true)}
-                >
-                  Discard
-                </Button>
               </div>
               {step === 0 ? (
                 <Button type="button" onClick={continueToReview}>
@@ -717,17 +712,22 @@ export default function ReservationRequest() {
           </aside>
         </div>
       )}
-      <ConfirmDialog
-        open={discardOpen}
-        onClose={() => setDiscardOpen(false)}
-        onConfirm={() => navigate("/units")}
-        title="Discard this request?"
-        consequence="Your dates and guest count will be lost and nothing will be sent to GilMars."
-        confirmLabel="Discard request"
-        cancelLabel="Keep editing"
-      />
-      {unsavedDialog}
+      <PolicyDialog doc={policy} onClose={() => setPolicy(null)} />
     </div>
+  );
+}
+
+function PolicyButton({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <button type="button" className="text-brand underline" onClick={onClick}>
+      {children}
+    </button>
   );
 }
 
