@@ -152,18 +152,19 @@ export default function Help() {
         </Card>
       </section>
 
-      <section aria-labelledby="help-dates-title" className="space-y-3">
+      <section
+        aria-labelledby="help-dates-title"
+        className="flex flex-wrap items-center justify-between gap-3"
+      >
         <h2
           id="help-dates-title"
           className="font-heading text-2xl text-brand-dark"
         >
           Want to stay?
         </h2>
-        <div className="flex flex-wrap gap-3">
-          <Link to="/units" className={buttonClass("secondary")}>
-            Our rooms
-          </Link>
-        </div>
+        <Link to="/units" className={buttonClass("secondary")}>
+          Our rooms
+        </Link>
       </section>
     </div>
   );
