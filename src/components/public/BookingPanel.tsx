@@ -163,7 +163,7 @@ export function BookingPanel({
               </div>
             ) : (
               <p className="mt-2 text-sm leading-5 text-ink">
-                Please choose another date range or explore another stay.
+                Please choose another date range or view another room.
               </p>
             )}
           </div>

@@ -251,7 +251,7 @@ export default function Landing() {
                   Pool hours
                 </dt>
                 <dd className="mt-1 font-heading text-3xl tabular-nums text-brand-dark sm:text-4xl">
-                  6:00 AM – 10:00 PM
+                  6:00 AM to 10:00 PM
                 </dd>
               </dl>
               <dl className="mt-6 grid gap-x-8 sm:grid-cols-2">
@@ -262,10 +262,6 @@ export default function Landing() {
                     text: "Bring non-cotton clothes for swimming.",
                   },
                   { term: "Food", text: "No eating at the pool area." },
-                  {
-                    term: "Children",
-                    text: "Floaties are available for children under 4 ft.",
-                  },
                 ].map((rule) => (
                   <div
                     key={rule.term}

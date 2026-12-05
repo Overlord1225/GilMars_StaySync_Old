@@ -174,7 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       await supabase.auth.signOut();
       throw new Error(
-        "Your account profile is missing or inactive. Contact support.",
+        "Your account profile is missing or inactive. Contact the GilMars team for help.",
       );
     }
     setSession(currentSession);
@@ -214,7 +214,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setProfile(null);
           setUser(null);
           throw new Error(
-            "Your login succeeded, but no StaySync profile exists for this account. Ask an administrator to check the profile record.",
+            "Your sign-in succeeded, but no StaySync profile exists for this account. Ask an administrator to check the profile record.",
           );
         }
         const deactivated = nextProfile.is_active ? null : nextProfile;
@@ -227,7 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (deactivated)
             throw new AccountDeactivatedError(deactivated.deactivation_reason);
           throw new Error(
-            "Your account is inactive or still being provisioned. Contact support.",
+            "Your account is inactive. Contact the GilMars team for help.",
           );
         }
         setSession(data.session);

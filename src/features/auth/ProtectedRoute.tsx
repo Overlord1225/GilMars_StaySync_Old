@@ -43,7 +43,8 @@ export function ProtectedRoute({
         to="/login"
         replace
         state={{
-          message: "Your account is inactive or still being provisioned.",
+          message:
+            "Your account is inactive. Contact the GilMars team for help.",
         }}
       />
     );

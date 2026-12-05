@@ -268,7 +268,7 @@ export default function UnitDetails() {
           <div className="space-y-10">
             <section className="reveal border-t border-rule-strong pt-6">
               <h2 className="font-heading text-3xl text-brand-dark sm:text-4xl">
-                About this stay
+                About this room
               </h2>
               {unit.description && (
                 <p className="mt-3 whitespace-pre-line leading-7 text-ink-muted">
@@ -329,7 +329,7 @@ export default function UnitDetails() {
             </section>
             <section className="reveal border-t border-rule-strong pt-6">
               <h2 className="font-heading text-3xl text-brand-dark sm:text-4xl">
-                What this stay offers
+                What this room offers
               </h2>
               {unit.amenities.length ? (
                 <>
@@ -357,7 +357,7 @@ export default function UnitDetails() {
                   <Modal
                     open={showAllAmenities}
                     onClose={() => setShowAllAmenities(false)}
-                    title="What this stay offers"
+                    title="What this room offers"
                   >
                     <ul className="grid gap-2.5 text-ink">
                       {unit.amenities.map((amenity) => (
@@ -380,7 +380,7 @@ export default function UnitDetails() {
             </section>
             <section className="reveal border-t border-rule-strong pt-6">
               <h2 className="font-heading text-3xl text-brand-dark sm:text-4xl">
-                House policy
+                House rules
               </h2>
               <dl className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
