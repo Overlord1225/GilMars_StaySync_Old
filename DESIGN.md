@@ -16,6 +16,9 @@ colors:
   ink: "#1b2b28"
   ink-muted: "#52605b"
   on-fill: "#ffffff"
+  action: "#1f4e4b"
+  action-hover: "#143432"
+  on-action: "#ffffff"
   band: "#143432"
   on-band: "#ffffff"
   on-mango: "#143432"
@@ -47,13 +50,13 @@ rounded:
   image: "8px"
 components:
   button-primary:
-    backgroundColor: "{colors.brand}"
-    textColor: "{colors.on-fill}"
+    backgroundColor: "{colors.action}"
+    textColor: "{colors.on-action}"
     rounded: "{rounded.control}"
     padding: "10px 20px"
     height: "44px"
   button-primary-hover:
-    backgroundColor: "{colors.brand-dark}"
+    backgroundColor: "{colors.action-hover}"
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -94,29 +97,32 @@ All tokens are in `src/index.css`. Tailwind v4 generates utilities from them (`b
 
 ### Color
 
-| Role        | Token                                                                   | Value                | Use                                                                                                    |
-| ----------- | ----------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------ |
-| Brand       | `brand`, `brand-hover`                                                  | `#1f4e4b`, `#2a6561` | Primary actions, links, active nav                                                                     |
-| Brand dark  | `brand-dark`                                                            | `#143432`            | Headings, hover on primary, dark sections                                                              |
-| Brand light | `brand-light`                                                           | `#e4efed`            | Hover/active background, chips, skeletons                                                              |
-| Mango       | `mango`, `mango-light`                                                  | `#c9a27a`, `#f3e6d3` | Accent: linked-card edge on hover, price underline, highlights. Fill only, never text on white (2.4:1) |
-| Sky         | `sky`                                                                   | `#d9e8e5`            | Hero and illustration backgrounds                                                                      |
-| Page        | `paper`                                                                 | `#f6f1e7`            | App background                                                                                         |
-| Surface     | `surface`                                                               | `#fffdf9`            | Cards, inputs, menus                                                                                   |
-| Rule        | `rule`, `rule-strong`                                                   | `#ddd5c6`, `#7b8681` | `rule` for dividers and card borders; `rule-strong` for control outlines (3:1)                         |
-| Ink         | `ink`                                                                   | `#1b2b28`            | Body copy                                                                                              |
-| Muted ink   | `ink-muted`                                                             | `#52605b`            | Secondary copy, labels                                                                                 |
-| Success     | `success-50/200/700`                                                    |                      | Confirmations                                                                                          |
-| Warning     | `warning-50/200/700/800`                                                |                      | Unsaved changes, pending attention                                                                     |
-| Danger      | `danger-50/200/700/800`                                                 |                      | Errors, destructive actions                                                                            |
-| Status      | `status-pending`, `-confirmed`, `-rejected`, `-cancelled`, `-completed` |                      | Reservation and inquiry status. Use `StatusBadge`, not raw colors                                      |
-| Calendar    | `cal-pending`, `cal-booked` (+ `on-` text)                              | solid red / yellow   | Calendar day fills only: pending request, booked or blocked. Always shown with a worded legend         |
-| On fill     | `on-fill`                                                               | white / `#0e1f1d`    | Text on `brand`, `brand-dark` and `danger-700` fills. Never `text-white`                               |
-| Overlay     | `overlay`                                                               | brand-dark at 55%    | Modal backdrop                                                                                         |
+| Role        | Token                                                                   | Value                       | Use                                                                                                    |
+| ----------- | ----------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Brand       | `brand`, `brand-hover`                                                  | `#1f4e4b`, `#2a6561`        | Links, selected states, active nav                                                                     |
+| Brand dark  | `brand-dark`                                                            | `#143432`                   | Headings, hover on primary, dark sections                                                              |
+| Brand light | `brand-light`                                                           | `#e4efed`                   | Hover/active background, chips, skeletons                                                              |
+| Mango       | `mango`, `mango-light`                                                  | `#c9a27a`, `#f3e6d3`        | Accent: linked-card edge on hover, price underline, highlights. Fill only, never text on white (2.4:1) |
+| Sky         | `sky`                                                                   | `#d9e8e5`                   | Hero and illustration backgrounds                                                                      |
+| Page        | `paper`                                                                 | `#f6f1e7`                   | App background                                                                                         |
+| Surface     | `surface`                                                               | `#fffdf9`                   | Cards, inputs, menus                                                                                   |
+| Rule        | `rule`, `rule-strong`                                                   | `#ddd5c6`, `#7b8681`        | `rule` for dividers and card borders; `rule-strong` for control outlines (3:1)                         |
+| Ink         | `ink`                                                                   | `#1b2b28`                   | Body copy                                                                                              |
+| Muted ink   | `ink-muted`                                                             | `#52605b`                   | Secondary copy, labels                                                                                 |
+| Success     | `success-50/200/700`                                                    |                             | Confirmations                                                                                          |
+| Warning     | `warning-50/200/700/800`                                                |                             | Unsaved changes, pending attention                                                                     |
+| Danger      | `danger-50/200/700/800`                                                 |                             | Errors, destructive actions                                                                            |
+| Status      | `status-pending`, `-confirmed`, `-rejected`, `-cancelled`, `-completed` |                             | Reservation and inquiry status. Use `StatusBadge`, not raw colors                                      |
+| Calendar    | `cal-pending`, `cal-booked` (+ `on-` text)                              | solid red / yellow          | Calendar day fills only: pending request, booked or blocked. Always shown with a worded legend         |
+| On fill     | `on-fill`                                                               | white / `#0e1f1d`           | Text on `brand` and `danger-700` fills. Never `text-white`                                             |
+| Action      | `action`, `action-hover`, `on-action`                                   | green in light, tan in dark | Filled primary buttons and call-to-action fills                                                        |
+| Warm edge   | `edge-warm`                                                             | `#c9a27a` / `#2f5a48`       | Warm rule on editorial blocks                                                                          |
+| Chart       | `chart-*`                                                               | see `index.css`             | Dashboard chart fills only                                                                             |
+| Overlay     | `overlay`                                                               | brand-dark at 55%           | Modal backdrop                                                                                         |
 
 Rules:
 
-- Never use raw Tailwind palette classes (`slate-*`, `red-*`, `gray-*`, `bg-white`, `bg-black/5`). Use the tokens above. `text-white` on `brand`/`brand-dark`/`danger-700` fills is allowed.
+- Never use raw Tailwind palette classes (`slate-*`, `red-*`, `gray-*`, `bg-white`, `bg-black/5`). Use the tokens above. Text on a filled control uses `text-on-action` or `text-on-fill`, never `text-white`.
 - Never use color alone to carry meaning. Status badges include a dot and a text label.
 - Body text on `paper`/`surface` must keep 4.5:1 contrast; large text and UI borders 3:1.
 
@@ -127,7 +133,7 @@ Rules:
 | Headings (`h1`-`h6`, `font-heading`) | Fraunces 400-700 (variable, optical size auto) | Serif; also used for prices and the hero. In `@layer base`, so utilities like `text-white` override it |
 | Body and UI                          | Hanken Grotesk 400-700                         | Default `font-sans`                                                                                    |
 
-Scale (1.25 ratio): `text-xs` 12, `text-sm` 14, `text-base` 16, `text-lg` 18 (kept as an intermediate step), `text-xl` 20, `text-2xl` 25, `text-3xl` 31, `text-4xl` 39, `text-5xl` 49, `text-6xl` 61, `text-display` 68 (landing hero only). Admin page titles drop one step. `text-2xs` (11px) is for dense micro-labels only (calendar cells, table headers on tiny screens). Body copy is never below `text-sm`.
+Scale (1.25 ratio): `text-xs` 12, `text-sm` 14, `text-base` 16, `text-lg` 18 (kept as an intermediate step), `text-xl` 20, `text-2xl` 25, `text-3xl` 31, `text-4xl` 39, `text-5xl` 49, `text-6xl` 61, `text-display` 68 (landing hero only). Admin page titles drop one step. `text-2xs` (12px) is for dense micro-labels only (calendar cells, table headers on tiny screens). Body copy is never below `text-sm`.
 
 Do not put small uppercase labels above headings. Reserve `tracking-eyebrow` for genuine micro-labels.
 
@@ -135,7 +141,7 @@ Line length: keep prose under about 65ch (`max-w-2xl`). Headings use `text-wrap:
 
 ### Shape, elevation, motion, layering
 
-- Radius: `rounded-control` 6px (buttons, inputs, badges, menu items), `rounded-card` 6px (cards, dropdowns), `rounded-panel` 8px (dialogs, panels), `rounded-image` 8px (photo frames). No pills except avatars, dots and spinners. Buttons share one press (`buttonClass` in `ui/buttonStyles.ts`), no lift.
+- Radius: `rounded-control` 6px (buttons, inputs, badges, menu items), `rounded-card` 6px (cards, dropdowns), `rounded-panel` 8px (dialogs, panels), `rounded-image` 8px (photo frames). No pills except avatars, dots and spinners. Buttons share one press (`buttonClass` in `ui/buttonStyles.ts`), no lift. The site header nav links and menu triggers are the one pill exception (`rounded-full`).
 - Shadow: soft and layered. `shadow-soft` at rest on cards, `shadow-raised` for menus, dialogs and toasts, `shadow-lift` on hover only (linked cards). Lists use rules (`divide-rule`), not a card per row.
 - Motion: `duration-ui` (220ms) and `duration-media` (520ms, photos), both with `ease-ui` (`cubic-bezier(0.16, 1, 0.3, 1)`). See section 4 for the hover grammar.
 - Z-index: `z-sticky` 10 (sticky headers), `z-dropdown` 20 (menus, tooltips), `z-overlay` 40, `z-modal` 50, `z-toast` 60. Never write numeric `z-20`, `z-50`.
@@ -178,9 +184,9 @@ Every photo frame has one ratio per role (tokens `--aspect-*`). Set it with `Sta
 
 - **Scroll reveal (public pages).** Add `.reveal` to each public section or block: it fades and rises 1.25rem as it enters the viewport (`animation-timeline: view()`, wrapped in `@supports`, so unsupported browsers just show the content). Opacity and transform only, no library. Admin pages keep the plain `.page-in` fade.
 - **Linked cards.** `Card interactive`, or `.card-link group` on a hand-built link card: lift 2px, edge turns tan (`mango`), `shadow-lift` opens. Pointer devices only (`@media (hover: hover)`); press settles to `scale(0.995)`.
-- **Unit card.** One card for every unit list (`components/public/UnitCard.tsx`, used by the landing page and `/units`): photo, name, price directly under the name, guests, one line per price tier, amenity chips, then a filled "View and book" call to action. Page-specific rows (availability badge, description) go in `children`. Never build a second unit card.
+- **Unit card.** One card for every unit list (`components/public/UnitCard.tsx`, used by the landing page and `/units`): photo, name, nightly price directly under the name, the day tour starting price when offered, guests, one line per price tier, amenity chips, then a filled "View and book" call to action. Page-specific rows (availability badge, description) go in `children`. Never build a second unit card.
 - **Photos.** `StayImage` zooms 2% (`group-hover:scale-[1.02]`) over `duration-media`, inside its clipped frame.
-- **Buttons.** Colour change on hover, press `scale(0.98)`, one shared definition in `buttonStyles.ts`. Filled buttons add `shadow-soft` on hover.
+- **Buttons.** Colour change on hover, press `scale(0.98)`, one shared definition in `buttonStyles.ts`. Primary buttons add `shadow-raised` on hover, danger buttons `shadow-soft`.
 - **Rows and links.** Table rows tint (`brand-light/40`) at `md+`; link and nav tints use `duration-ui ease-ui`.
 - Only color, opacity, transform and shadow animate. Never animate layout properties.
 - Reduced motion is honored globally in `index.css` (animation and transition durations collapse). Do not rely on component-level `motion-reduce:` alone.
@@ -188,7 +194,7 @@ Every photo frame has one ratio per role (tokens `--aspect-*`). Set it with `Sta
 ## 5. Visual hierarchy
 
 - **Ramp.** `text-display` only for the landing hero `h1`. Other `h1`s come from `PageHeader` (`text-3xl sm:text-4xl lg:text-5xl`). `h2` is `text-3xl sm:text-4xl`, `h3` is `text-2xl`, body `text-base`, meta and labels `text-sm`.
-- **Weights.** `h1`-`h3` are 600; `h4`-`h6` are 500. Headings are `brand-dark`, tight tracking (-0.015em), line-height 1.12.
+- **Weights.** `h1`-`h3` are 600; `h4`-`h6` are 500. Headings are `brand-dark`, tight tracking (-0.02em), line-height 1.12.
 - **Rhythm.** More space above a heading than below it, so a heading binds to the content it introduces. Section gaps `space-y-6` and up; heading to content `mt-3` or less.
 - **Numbers.** Money, dates and table amounts use `tabular-nums` so columns align.
 - No eyebrow or kicker above headings. Hierarchy is size, weight and space.
@@ -244,7 +250,7 @@ Use these before writing markup. Match their props; do not restyle from the outs
 | `Card`                                              | Grouped content          | `as` = `div` (default), `section`, `article`, `li`. `elevated={false}` drops the shadow. `interactive` adds `.card-link group` (lift, tan edge, shadow-lift on hover) for linked cards. Lists of rows use one `Card padded={false}` holding `ul.divide-y.divide-border` with `li.p-4 sm:p-5`, never a Card per row |
 | `StayImage` (`components/public`)                   | Unit photos              | `ratio` = `hero`, `card`, `gallery`, `thumb`, `tall` sizes the frame (section 3). `fit`, `priority` for the first visible photo. Zooms 2% under a `.group` parent                                                                                                                                                  |
 | `PageHeader`                                        | Top of every page        | Renders `header`, `h1`, optional breadcrumbs, actions                                                                                                                                                                                                                                                              |
-| `Breadcrumbs`                                       | Location                 | Inside `PageHeader` via `breadcrumbs`. Only for paths two or more levels deep (Stays > Unit); not on admin pages or top-level pages                                                                                                                                                                                |
+| `Breadcrumbs`                                       | Location                 | Inside `PageHeader` via `breadcrumbs`. Only for paths two or more levels deep (Home > Our rooms > Unit); not on admin pages or top-level pages                                                                                                                                                                     |
 | `Table`                                             | Tabular data             | Requires `caption` (screen-reader only). Collapses to stacked cards under `md` with `data-label`                                                                                                                                                                                                                   |
 | `Tabs`, `Stepper`, `Pagination`                     | Navigation within a view | Keep `label` props meaningful, they become `aria-label`s                                                                                                                                                                                                                                                           |
 | `Modal`, `ConfirmDialog`                            | Dialogs                  | `Modal` handles focus trap, Escape, scroll lock, focus return, `aria-modal`, labelling. Destructive or irreversible actions always go through `ConfirmDialog` with a stated consequence. Never `window.confirm` for actions                                                                                        |
@@ -255,6 +261,12 @@ Use these before writing markup. Match their props; do not restyle from the outs
 | `Tooltip`                                           | Supplemental hint        | Never the only place a critical instruction lives                                                                                                                                                                                                                                                                  |
 | `Avatar`, `StatusTimeline`, `Head`, `ErrorBoundary` | As named                 | Wrap lazy pages in `withErrorBoundary`                                                                                                                                                                                                                                                                             |
 
+### Booking and legal patterns
+
+- **Booking box** (`public/BookingPanel.tsx` with `useBooking.ts`): the one dates-and-guests form, shared by the unit page and Our rooms (which adds a Room select). Never build a second one.
+- **Date picker** (`public/DateRangePicker.tsx`): selected ends are `brand` fills, the range is `brand-light`, pending days `cal-pending`, booked or blocked `cal-booked`, with a worded legend. A day tour selects a single date.
+- **Legal pages** (`pages/Legal.tsx`): `max-w-3xl`, one `Card` holding numbered sections separated by rules, bulleted clauses. Terms and Privacy switch with two underline link tabs.
+
 ### States every interactive component covers
 
 default, hover, focus-visible, active, disabled (`opacity-55`, `cursor-not-allowed`; filled buttons swap to a flat tinted fill), loading, error. Data views cover loading (skeleton), empty (`EmptyState`), error (message plus retry), and success.
@@ -264,7 +276,7 @@ default, hover, focus-visible, active, disabled (`opacity-55`, `cursor-not-allow
 1. One `<h1>` per page (`PageHeader` or `AuthShell`). Headings descend without skipping levels.
 2. Group content in `<section aria-labelledby>`; standalone items in `<article>`.
 3. Lists of items are `<ul>`/`<ol>` with `<li>` (use `Card as="li"`). Key-value facts (price, dates, guests) are `<dl>`/`<dt>`/`<dd>`.
-4. Dates and times use `<time dateTime="YYYY-MM-DD">` with text from `formatStayDate`. Money uses `formatCurrency` (PHP).
+4. Dates and times use `<time dateTime="YYYY-MM-DD">` with text from `formatStayDate`. Money uses `formatCurrency` (₱).
 5. Actions are `<button type="button|submit">`; navigation is `<a>`/`<Link>`. Never `onClick` on `div`/`span`.
 6. Forms: every field has a visible `<label>`; group related fields in `<fieldset><legend>`; errors link via `aria-describedby`; summary-level errors use `role="alert"`; status messages use `role="status"`.
 7. Toggle buttons expose state (`aria-pressed`); tabs use `role="tab"`/`aria-selected`; current page links get `aria-current` (NavLink does this).
@@ -280,7 +292,7 @@ default, hover, focus-visible, active, disabled (`opacity-55`, `cursor-not-allow
 - Buttons are verb phrases: "Send request", "Cancel stay". Destructive dialogs name the object and have a safe default label ("Keep stay").
 - Status words: Pending, Confirmed, Rejected, Cancelled, Completed; inquiries: New, In progress, Resolved, Closed.
 - Dates: `formatStayDate`. Check-out is exclusive, so say "Check-out" not "last night". Times are Asia/Manila.
-- Money: `PHP 1,000` via `formatCurrency`. The down payment is fixed by booking rules; do not hardcode it in copy.
+- Money: `₱1,000` via `formatCurrency` (peso sign, no decimals). The down payment is fixed by booking rules; do not hardcode it in copy.
 - Never show raw database or Supabase error text to guests; map it to a friendly message.
 
 `useUnsavedChangesGuard` keeps the native `confirm`: browsers do not allow custom UI in `beforeunload`. Use `ConfirmDialog` everywhere else.
@@ -293,7 +305,7 @@ Before merging UI work:
 - [ ] Tab through the page: every control reachable, one visible focus ring, logical order.
 - [ ] Works at 320px and 1280px with no horizontal scroll; text zoom 200% still usable.
 - [ ] Loading, empty, error states exist.
-- [ ] No raw palette classes, numeric `aspect-*` ratios (`grep -rnE 'aspect-[0-9]' src`) or numeric z-index (`grep -rE '\b(text|bg|border)-(slate|gray|red|green|amber|white)' src`).
+- [ ] No raw palette classes, numeric `aspect-*` ratios (`grep -rnE 'aspect-[0-9]' src`, `grep -rE '\b(text|bg|border)-(slate|gray|red|green|amber|white)' src`, `grep -rE '\bz-[0-9]' src`).
 - [ ] Passes the anti-slop brief (section 1a): Fraunces and Hanken Grotesk only, one accent, `.reveal` on public sections, not a generic template.
 - [ ] Photos use `StayImage`; no pattern bands or one-off shadows.
 - [ ] Destructive actions use `ConfirmDialog`.
