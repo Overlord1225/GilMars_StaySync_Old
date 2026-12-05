@@ -133,10 +133,7 @@ export default function UnitsList() {
       <div className="reveal mx-auto max-w-7xl space-y-8 lg:space-y-10">
         <PageHeader
           title="Find your stay"
-          breadcrumbs={[
-            { label: "Home", href: "/" },
-            { label: "Choose a room" },
-          ]}
+          breadcrumbs={[{ label: "Home", href: "/" }, { label: "Our rooms" }]}
           actions={
             user ? (
               <Link

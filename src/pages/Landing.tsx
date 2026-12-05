@@ -1,35 +1,45 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import type { BookingRule } from "../lib/types";
-import { addDays, earliestCheckIn } from "../lib/dates";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import type { BookingRule, Unit } from "../lib/types";
 import { formatCurrency } from "../lib/format";
-import { getBookingRules } from "../lib/db";
-import { Button } from "../components/ui/Button";
+import { getActiveUnits, getBookingRules } from "../lib/db";
+import { dayTourTierLines, guestTierLines } from "../lib/pricing";
 import { buttonClass, linkBase } from "../components/ui/buttonStyles";
-import { Input } from "../components/ui/Input";
+import { Skeleton } from "../components/ui/Skeleton";
 import { StayImage } from "../components/public/StayImage";
+import { UnitCard } from "../components/public/UnitCard";
 import { Head } from "../components/ui/Head";
 import poolPhoto from "../assets/pool.webp";
 import heroPhoto from "../assets/unit-g-studio.webp";
 import {
   CHECK_IN_TIME,
   CHECK_OUT_TIME,
-  CLEANING_DEPOSIT,
+  CLEANING_FEE,
   SECURITY_DEPOSIT,
+  STAY_HOURS,
 } from "@/lib/policies";
 import { Plus } from "lucide-react";
 import { siteJsonLd } from "@/lib/seo";
 import { SITE_URL } from "@/lib/siteUrl";
 
+/** One entry per distinct price list, so identical rooms are listed once. */
+function rateGroups(units: Unit[], lines: (unit: Unit) => string[]) {
+  const groups = new Map<string, { names: string[]; lines: string[] }>();
+  for (const unit of units) {
+    const tiers = lines(unit);
+    if (!tiers.length) continue;
+    const key = tiers.join("|");
+    const group = groups.get(key) ?? { names: [], lines: tiers };
+    group.names.push(unit.name);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
 export default function Landing() {
-  const navigate = useNavigate();
   const [rules, setRules] = useState<BookingRule | null>(null);
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [searchError, setSearchError] = useState<{
-    field: string;
-    message: string;
-  } | null>(null);
+  // null while loading.
+  const [units, setUnits] = useState<Unit[] | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -39,40 +49,22 @@ export default function Landing() {
       })
       // The defaults below cover a failed load.
       .catch(() => undefined);
+    getActiveUnits()
+      .then((rows) => {
+        // Simulated study units stay on /units but not on the landing page.
+        if (mounted)
+          setUnits(rows.filter((unit) => !/\(demo\)/i.test(unit.name)));
+      })
+      .catch(() => {
+        if (mounted) setUnits([]);
+      });
     return () => {
       mounted = false;
     };
   }, []);
 
   const minimumAdvanceDays = Math.max(1, rules?.min_advance_days ?? 1);
-  const minimumDate = earliestCheckIn(minimumAdvanceDays);
   const depositAmount = rules?.deposit_amount ?? 1000;
-  const handleQuickSearch = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const problem = !checkIn
-      ? { field: "home-check-in", message: "Choose a check-in date." }
-      : checkIn < minimumDate
-        ? {
-            field: "home-check-in",
-            message: `Check-in must be at least ${minimumAdvanceDays} ${minimumAdvanceDays === 1 ? "day" : "days"} from today.`,
-          }
-        : !checkOut || checkOut <= checkIn
-          ? {
-              field: "home-check-out",
-              message: "Choose a check-out date after check-in.",
-            }
-          : null;
-    setSearchError(problem);
-    if (problem) {
-      document.getElementById(problem.field)?.focus();
-      return;
-    }
-    const query = new URLSearchParams({
-      check_in: checkIn,
-      check_out: checkOut,
-    });
-    navigate(`/units?${query.toString()}`);
-  };
 
   return (
     <>
@@ -86,7 +78,7 @@ export default function Landing() {
           {formatCurrency(depositAmount)} non-refundable down payment is needed
           to confirm your stay.
         </p>
-        <section className="relative isolate flex min-h-[44rem] flex-col overflow-hidden bg-paper lg:min-h-[85svh]">
+        <section className="relative isolate flex min-h-[36rem] flex-col overflow-hidden bg-paper lg:min-h-[85svh]">
           <div className="hero-photo absolute inset-0">
             <StayImage
               src={heroPhoto}
@@ -99,7 +91,7 @@ export default function Landing() {
             aria-hidden="true"
             className="absolute inset-0 bg-linear-to-t from-hero-scrim via-hero-scrim/60 to-hero-scrim/40"
           />
-          <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pt-12 pb-8 sm:px-6 sm:pt-16 sm:pb-10 lg:px-8 lg:pt-24">
+          <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
             <div className="mx-auto max-w-3xl text-center">
               <h1 className="text-4xl text-on-band sm:text-5xl lg:text-display">
                 A little more room to feel at home.
@@ -116,95 +108,57 @@ export default function Landing() {
                     "focus-visible:ring-2 focus-visible:ring-white",
                   )}
                 >
-                  Choose a room
+                  Our rooms
                 </Link>
                 <Link
                   to="/inquire"
                   className={`${linkBase} border border-on-band/70 bg-hero-scrim/40 text-on-band hover:border-on-band hover:bg-hero-scrim/70 focus-visible:ring-2 focus-visible:ring-white`}
                 >
-                  Ask a question
+                  Inquire now
                 </Link>
               </div>
             </div>
-            <section
-              aria-labelledby="quick-search-title"
-              className="mx-auto mt-auto w-full max-w-4xl pt-16"
-            >
-              <form
-                noValidate
-                onSubmit={handleQuickSearch}
-                className="grid gap-4 rounded-panel border border-edge-warm bg-mango-light p-5 shadow-raised sm:grid-cols-2 sm:p-6 md:grid-cols-[1fr_1fr_auto] md:items-end"
-              >
-                <h2
-                  id="quick-search-title"
-                  className="text-xl text-brand-dark sm:col-span-2 md:col-span-3"
-                >
-                  Start with your dates
-                </h2>
-                <Input
-                  id="home-check-in"
-                  label="Check-in"
-                  required
-                  type="date"
-                  min={minimumDate}
-                  value={checkIn}
-                  error={
-                    searchError?.field === "home-check-in"
-                      ? searchError.message
-                      : undefined
-                  }
-                  onChange={(event) => {
-                    setCheckIn(event.target.value);
-                    setSearchError(null);
-                  }}
-                />
-                <Input
-                  id="home-check-out"
-                  label="Check-out"
-                  required
-                  type="date"
-                  min={checkIn ? addDays(checkIn, 1) : minimumDate}
-                  value={checkOut}
-                  error={
-                    searchError?.field === "home-check-out"
-                      ? searchError.message
-                      : undefined
-                  }
-                  onChange={(event) => {
-                    setCheckOut(event.target.value);
-                    setSearchError(null);
-                  }}
-                />
-                <Button
-                  type="submit"
-                  className="w-full sm:col-span-2 md:col-span-1"
-                >
-                  Search
-                </Button>
-              </form>
-            </section>
           </div>
         </section>
 
         <section aria-labelledby="units-heading" className="bg-paper">
-          <div className="reveal mx-auto grid max-w-7xl gap-6 px-4 py-16 sm:px-6 md:grid-cols-12 md:items-end lg:px-8 lg:py-24">
-            <div className="md:col-span-8">
-              <h2
-                id="units-heading"
-                className="text-3xl text-brand-dark sm:text-4xl"
-              >
-                Find your room
-              </h2>
-              <p className="mt-3 max-w-md text-ink-muted">
-                Pick your dates and see which rooms are free, with the price for
-                your group.
-              </p>
-            </div>
-            <div className="md:col-span-4 md:text-right">
-              <Link to="/units" className={buttonClass("primary")}>
-                Choose a room
+          <div className="reveal mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2
+                  id="units-heading"
+                  className="text-3xl text-brand-dark sm:text-4xl"
+                >
+                  Our rooms
+                </h2>
+                <p className="mt-3 max-w-md text-ink-muted">
+                  Overnight stays and day tours, with the price for your group.
+                </p>
+              </div>
+              <Link to="/units" className={buttonClass("secondary")}>
+                Check available dates
               </Link>
             </div>
+            {units === null ? (
+              <Skeleton
+                className="mt-8 aspect-card w-full max-w-2xl rounded-card"
+                label="Loading rooms"
+              />
+            ) : (
+              <ul className="mt-8 grid gap-8 md:grid-cols-12 md:items-start">
+                {units.map((unit, index) => (
+                  <UnitCard
+                    key={unit.id}
+                    unit={unit}
+                    to={`/units/${unit.id}`}
+                    compact
+                    className={
+                      index % 2 ? "md:col-span-5 md:mt-16" : "md:col-span-7"
+                    }
+                  />
+                ))}
+              </ul>
+            )}
           </div>
         </section>
 
@@ -224,7 +178,7 @@ export default function Landing() {
                 {[
                   {
                     title: "Choose your dates",
-                    text: `Select your dates and a free room. We need at least ${minimumAdvanceDays} ${minimumAdvanceDays === 1 ? "day" : "days"} notice.`,
+                    text: `Select your dates and an available room, kindly at least ${minimumAdvanceDays} ${minimumAdvanceDays === 1 ? "day" : "days"} ahead.`,
                   },
                   {
                     title: "Review and accept",
@@ -324,11 +278,46 @@ export default function Landing() {
                 Essential guest information
               </h2>
               <p className="mt-3 max-w-xs text-ink-muted">
-                The fixed costs and times, so there are no surprises when you
-                book.
+                Rates, fixed costs and times for overnight stays and day tours.
               </p>
             </div>
             <div className="space-y-6 md:col-span-8">
+              <div className="grid gap-6 sm:grid-cols-2">
+                {[
+                  {
+                    title: "Overnight stay",
+                    hours: STAY_HOURS.overnight,
+                    groups: rateGroups(units ?? [], guestTierLines),
+                  },
+                  {
+                    title: "Day tour",
+                    hours: STAY_HOURS.day_tour,
+                    groups: rateGroups(units ?? [], dayTourTierLines),
+                  },
+                ].map((rate) => (
+                  <div
+                    key={rate.title}
+                    className="rounded-card border border-rule bg-surface-warm p-5 shadow-soft sm:p-6"
+                  >
+                    <h3 className="text-2xl text-brand-dark">{rate.title}</h3>
+                    <p className="mt-1 text-sm text-ink-muted">{rate.hours}</p>
+                    {rate.groups.map((group) => (
+                      <div key={group.names.join()} className="mt-4">
+                        {rate.groups.length > 1 && (
+                          <p className="text-sm font-medium text-brand-dark">
+                            {group.names.join(", ")}
+                          </p>
+                        )}
+                        <ul className="space-y-1 tabular-nums text-ink">
+                          {group.lines.map((line) => (
+                            <li key={line}>{line}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
               <dl className="grid divide-y divide-rule rounded-card border border-rule bg-surface-warm shadow-soft sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 {[
                   {
@@ -365,8 +354,8 @@ export default function Landing() {
                     a: `A fixed ${formatCurrency(depositAmount)} non-refundable down payment. Pay by GCash QR or bank transfer; your dates are held after we verify it and confirm.`,
                   },
                   {
-                    q: "What other deposits are there?",
-                    a: `A ${formatCurrency(SECURITY_DEPOSIT)} security deposit and a ${formatCurrency(CLEANING_DEPOSIT)} cleaning deposit are collected at check-in. They are shown here for information only.`,
+                    q: "Are there other charges?",
+                    a: `A ${formatCurrency(SECURITY_DEPOSIT)} security deposit is collected at check-in and refunded at check-out. A ${formatCurrency(CLEANING_FEE)} cleaning fee applies only if the room is left dirty.`,
                   },
                 ].map((item) => (
                   <details key={item.q} className="group p-5">

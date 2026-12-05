@@ -3,9 +3,11 @@ import type { UserRole } from "@/lib/types";
 export type NavLinkItem = { label: string; to: string };
 
 const explore: NavLinkItem[] = [
-  { label: "Choose a room", to: "/units" },
-  { label: "Help", to: "/help" },
+  { label: "Our rooms", to: "/units" },
+  { label: "FAQ", to: "/help" },
 ];
+
+const inquire: NavLinkItem = { label: "Inquire now", to: "/inquire" };
 
 // Links shown for the signed-in role (or signed out when role is null).
 export function accountLinks(role: UserRole | null): NavLinkItem[] {
@@ -13,7 +15,7 @@ export function accountLinks(role: UserRole | null): NavLinkItem[] {
     return [
       { label: "My reservations", to: "/my-bookings" },
       { label: "My inquiries", to: "/my-inquiries" },
-      { label: "Ask a question", to: "/inquire" },
+      inquire,
       { label: "Account", to: "/account" },
     ];
   }
@@ -37,7 +39,8 @@ export function accountLinks(role: UserRole | null): NavLinkItem[] {
 }
 
 export function headerLinks(role: UserRole | null): NavLinkItem[] {
-  return [...explore, ...(role ? accountLinks(role) : [])];
+  // Signed-out visitors can inquire without an account.
+  return [...explore, ...(role ? accountLinks(role) : [inquire])];
 }
 
 export { explore as exploreLinks };

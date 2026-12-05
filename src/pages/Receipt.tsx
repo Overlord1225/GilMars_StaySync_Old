@@ -10,7 +10,7 @@ import { useAuth } from "@/features/auth/useAuth";
 import { bookingCode } from "@/lib/booking";
 import { getActiveUnits, getReservationsByGuest } from "@/lib/db";
 import { formatCurrency, formatStayDate } from "@/lib/format";
-import { CLEANING_DEPOSIT, SECURITY_DEPOSIT, STAY_HOURS } from "@/lib/policies";
+import { CLEANING_FEE, SECURITY_DEPOSIT, STAY_HOURS } from "@/lib/policies";
 import { isDayTour, stayTotal } from "@/lib/pricing";
 import { nightsBetween } from "@/lib/dates";
 import type { Reservation, Unit } from "@/lib/types";
@@ -91,7 +91,7 @@ export default function Receipt() {
           ["Balance due on or before check-in", formatCurrency(total - paid)],
         ] as [string, string][])),
     ["Security deposit at check-in", formatCurrency(SECURITY_DEPOSIT)],
-    ["Cleaning deposit at check-in", formatCurrency(CLEANING_DEPOSIT)],
+    ["Cleaning fee, only if left dirty", formatCurrency(CLEANING_FEE)],
     [
       "Status",
       row.status === "confirmed" || row.status === "completed"

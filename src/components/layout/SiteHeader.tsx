@@ -87,7 +87,7 @@ export function SiteHeader() {
 
         <nav aria-label="Main navigation" className="hidden md:block">
           <ul className="flex items-center gap-6">
-            {exploreLinks.map((l) => (
+            {(role ? exploreLinks : headerLinks(null)).map((l) => (
               <li key={l.to}>
                 <NavLink to={l.to} end className={desktopClass}>
                   {l.label}

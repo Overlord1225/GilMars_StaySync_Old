@@ -84,15 +84,9 @@ export function SiteFooter() {
           <Column
             title="Guest resources"
             links={[
-              ...(role === "guest"
-                ? []
-                : [
-                    {
-                      label: "Ask a question",
-                      to: !role ? "/inquire" : "/help",
-                    },
-                  ]),
-              { label: "Help and booking rules", to: "/help" },
+              // Guests already have this under "Your account".
+              ...(role ? [] : [{ label: "Inquire now", to: "/inquire" }]),
+              { label: "FAQ and booking rules", to: "/help" },
               { label: "House rules", to: "/house-rules" },
               { label: "Cancellation policy", to: "/cancellation-policy" },
               { label: "Terms", to: "/terms" },

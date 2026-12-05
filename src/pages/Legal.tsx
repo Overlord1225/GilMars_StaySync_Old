@@ -55,7 +55,7 @@ function content(
             body: list([
               "Account data: your name and email address, or your Google account name and email if you sign in with Google.",
               "Booking data: requested dates, unit, number of guests, notes, and deposit records entered by staff.",
-              "Inquiry data: the messages you send and the category assigned to them.",
+              "Inquiry data: the messages you send, preferred dates and the category assigned to them. Without an account, also the name and email you type.",
               "Activity records: staff actions on reservations are logged for accountability.",
             ]),
           },
@@ -69,7 +69,7 @@ function content(
           },
           {
             title: "How long we keep it",
-            body: "We keep your personal details until 30 days after your check-out date. After that we keep only a record of your stay (dates, unit and booking source) and the email you used to sign up or sign in.",
+            body: "We keep your personal details until 30 days after your check-out date. After that we keep only a record of your stay (dates, unit and booking source) and the email you used to sign up or sign in. A name and email sent with an inquiry without an account are kept until you ask us to remove them.",
           },
           {
             title: "Your rights",
@@ -93,7 +93,7 @@ function content(
                   <>
                     send a message through{" "}
                     <Link className="text-brand underline" to="/inquire">
-                      Ask a question
+                      Inquire now
                     </Link>
                     , or email
                   </>
@@ -127,7 +127,7 @@ function content(
               "Full payment is due on or before check-in. Meet GilMars staff at the clubhouse for contract signing and to complete payment.",
               "Bring valid IDs at check-in. Unregistered guests are strictly not allowed.",
               "Only Confirmed reservations block dates. Check-out is the day you leave and is not counted as a night, so back-to-back stays are allowed.",
-              "Same-day bookings are not accepted. Requests must meet the minimum advance notice shown when you pick dates.",
+              "Same-day bookings are not available. Please choose a check-in date within the advance notice shown when you pick your dates.",
               "StaySync does not process payments. Pay by GCash or bank transfer to the accounts shown, and send the reference number.",
             ]),
           },
@@ -170,7 +170,7 @@ function content(
           },
           {
             title: "Confirmed stays",
-            body: "Cancellation of a confirmed booking is strictly not allowed. The down payment is non-refundable, and the security and cleaning deposits are not refunded for a cancelled booking.",
+            body: "Cancellation of a confirmed booking is strictly not allowed. The down payment is non-refundable, and the security deposit is not refunded for a cancelled booking.",
           },
           {
             title: "Rescheduling",
@@ -207,7 +207,7 @@ function content(
             title: "Clean as you go (CLAYGO)",
             body: list([
               "Tidy up as you go. Wash and put away used dishes, and dispose of trash daily in the garbage room.",
-              "A PHP 500 cleaning fee applies if the unit or bathroom is left untidy.",
+              "A PHP 500 cleaning fee applies only if the unit or bathroom is left dirty.",
               "An extra garbage bag is under the sink.",
               "Unit 122 garbage area: left side of the hallway, outside the glass (grey) door. For other units, staff will show you at check-in.",
             ]),
@@ -218,7 +218,7 @@ function content(
               "Lost or damaged appliances, home decor, utensils and other items are charged to the guest.",
               "Lost keys are fined PHP 1,000.",
               "Extra blanket or towel: PHP 100 each.",
-              "A PHP 500 security deposit and a PHP 500 cleaning deposit are collected at check-in and refunded at check-out. They are not refunded for cancelled bookings.",
+              "A PHP 500 security deposit is collected at check-in and refunded at check-out. It is not refunded for cancelled bookings.",
             ]),
           },
         ],

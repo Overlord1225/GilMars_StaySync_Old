@@ -125,7 +125,7 @@ export default function MyInquiries() {
         actions={
           inquiries.length ? (
             <Link to="/inquire" className={buttonClass("primary")}>
-              Ask a question
+              Inquire now
             </Link>
           ) : undefined
         }
@@ -137,7 +137,7 @@ export default function MyInquiries() {
           description="Questions you send to GilMars will appear here."
           action={
             <Link to="/inquire" className={buttonClass("primary")}>
-              Ask a question
+              Inquire now
             </Link>
           }
         />

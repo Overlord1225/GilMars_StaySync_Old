@@ -33,7 +33,7 @@ import {
   CHECK_IN_TIME,
   CHECK_OUT_TIME,
   STAY_HOURS,
-  CLEANING_DEPOSIT,
+  CLEANING_FEE,
   SECURITY_DEPOSIT,
 } from "@/lib/policies";
 import { Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
@@ -304,7 +304,7 @@ export default function UnitDetails() {
               </Button>
             ) : (
               <Link className={buttonClass("outline")} to="/units">
-                Choose a room
+                Our rooms
               </Link>
             )
           }
@@ -330,7 +330,7 @@ export default function UnitDetails() {
             title={unit.name}
             breadcrumbs={[
               { label: "Home", href: "/" },
-              { label: "Choose a room", href: "/units" },
+              { label: "Our rooms", href: "/units" },
               { label: unit.name },
             ]}
           />
@@ -685,8 +685,8 @@ export default function UnitDetails() {
               <p className="pb-2">
                 The down payment, by GCash or bank transfer, confirms your stay.
                 At check-in you also pay a {formatCurrency(SECURITY_DEPOSIT)}{" "}
-                security deposit and a {formatCurrency(CLEANING_DEPOSIT)}{" "}
-                cleaning deposit. See the{" "}
+                security deposit. A {formatCurrency(CLEANING_FEE)} cleaning fee
+                applies only if the room is left dirty. See the{" "}
                 <Link className="text-brand underline" to="/house-rules">
                   house rules
                 </Link>

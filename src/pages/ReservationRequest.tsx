@@ -30,7 +30,7 @@ import {
   stayTotal,
 } from "../lib/pricing";
 import {
-  CLEANING_DEPOSIT,
+  CLEANING_FEE,
   POLICY_VERSION,
   SECURITY_DEPOSIT,
   STAY_HOURS,
@@ -329,7 +329,7 @@ export default function ReservationRequest() {
         title={requestId ? "Almost done" : "Book your stay"}
         breadcrumbs={[
           { label: "Home", href: "/" },
-          { label: "Choose a room", href: "/units" },
+          { label: "Our rooms", href: "/units" },
           { label: unit.name, href: `/units/${unitId}` },
           { label: "Book" },
         ]}
@@ -528,8 +528,8 @@ export default function ReservationRequest() {
                       value={formatCurrency(SECURITY_DEPOSIT)}
                     />
                     <SummaryRow
-                      label="Cleaning deposit, at check-in"
-                      value={formatCurrency(CLEANING_DEPOSIT)}
+                      label="Cleaning fee, only if the room is left dirty"
+                      value={formatCurrency(CLEANING_FEE)}
                     />
                   </dl>
                   <p className="mt-2 text-sm leading-6 text-ink-muted">
