@@ -81,7 +81,7 @@ Manual security and workflow scenarios are in `supabase/tests/exploit_checks.md`
 - Admins can file inquiries on a guest's behalf, and deactivated guests can still insert inquiries or cancel reservations directly; RPCs enforce `is_active`, table policies do not.
 - `create-staff` allows any origin (CORS `*`); it relies on a bearer token, not cookies.
 - No Content-Security-Policy yet; other security headers are set in `vercel.json`.
-- Booking status changes do not trigger app email or SMS notifications.
+- The only app email is the booking confirmation. Other booking status changes send no email or SMS. Staff get in-app notifications; guests do not.
 - Removing a photo from a stay unlinks its URL but does not delete the Storage object.
 - Keyword matching can misclassify typos or ambiguous messages. It is rule-based and does not use machine learning or NLP. Keywords are maintained in the database; the app has no screen for them.
 - Payments are made outside the app by GCash QR or bank transfer; staff verify the reference number. The app does not process payments.

@@ -108,6 +108,11 @@ export default function AdminReservations() {
   );
   const [rejectTarget, setRejectTarget] = useState<Reservation | null>(null);
   const [rejectNote, setRejectNote] = useState("");
+  const [confirmTarget, setConfirmTarget] = useState<Reservation | null>(null);
+  const [completeTarget, setCompleteTarget] = useState<Reservation | null>(
+    null,
+  );
+  const [search, setSearch] = useState("");
   const [rescheduleTarget, setRescheduleTarget] = useState<Reservation | null>(
     null,
   );
@@ -216,17 +221,22 @@ export default function AdminReservations() {
       ),
     [profiles],
   );
-  const filtered = rows.filter(
-    (row) =>
-      (!pinnedId || row.id === pinnedId) &&
-      (status === "all" || row.status === status) &&
-      (unitFilter === "all" || row.unit_id === unitFilter) &&
-      (sourceFilter === "all" || row.source === sourceFilter) &&
-      (typeFilter === "all" ||
-        (row.source !== "block" &&
-          isDayTour(row.stay_type) === (typeFilter === "day_tour"))) &&
-      (!dateFrom || row.check_out > dateFrom) &&
-      (!dateTo || row.check_in < dateTo),
+  const filtered = rows.filter((row) =>
+    // A linked reservation shows whatever the filters say.
+    pinnedId
+      ? row.id === pinnedId
+      : (status === "all" || row.status === status) &&
+        (unitFilter === "all" || row.unit_id === unitFilter) &&
+        (sourceFilter === "all" || row.source === sourceFilter) &&
+        (typeFilter === "all" ||
+          (row.source !== "block" &&
+            isDayTour(row.stay_type) === (typeFilter === "day_tour"))) &&
+        (!dateFrom || row.check_out > dateFrom) &&
+        (!dateTo || row.check_in < dateTo) &&
+        (!search.trim() ||
+          `${guestNames.get(row.guest_id ?? "") ?? ""} ${row.manual_guest_name ?? ""}`
+            .toLowerCase()
+            .includes(search.trim().toLowerCase())),
   );
 
   const PAGE_SIZE = 10;
@@ -285,6 +295,7 @@ export default function AdminReservations() {
 
   const listRef = useRef<HTMLDivElement>(null);
   function showReservation(id: string) {
+    setSearch("");
     setStatus("all");
     setSourceFilter("all");
     setTypeFilter("all");
@@ -484,7 +495,7 @@ export default function AdminReservations() {
         }}
       />
       <div ref={listRef} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
         <Select
           id="filter-status"
           label="Status"
@@ -536,6 +547,16 @@ export default function AdminReservations() {
           <option value="day_tour">Day tour</option>
         </Select>
         <Input
+          id="filter-search"
+          label="Guest name"
+          type="search"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(1);
+          }}
+        />
+        <Input
           id="filter-from"
           label="Stays from"
           type="date"
@@ -559,7 +580,8 @@ export default function AdminReservations() {
             sourceFilter === "all" &&
             typeFilter === "all" &&
             !dateFrom &&
-            !dateTo
+            !dateTo &&
+            !search
           }
           onClick={() => {
             setStatus("all");
@@ -568,6 +590,7 @@ export default function AdminReservations() {
             setTypeFilter("all");
             setDateFrom("");
             setDateTo("");
+            setSearch("");
             setPage(1);
           }}
         >
@@ -736,7 +759,7 @@ export default function AdminReservations() {
                                 data-confirm={row.id}
                                 disabled={busyId === row.id || needsPayment}
                                 loading={busyId === row.id}
-                                onClick={() => void confirmAndEmail(row)}
+                                onClick={() => setConfirmTarget(row)}
                               >
                                 Confirm
                               </Button>
@@ -757,17 +780,7 @@ export default function AdminReservations() {
                               <Button
                                 variant="outline"
                                 disabled={busyId === row.id}
-                                onClick={() =>
-                                  void runAction(
-                                    row.id,
-                                    () =>
-                                      updateReservationStatus(
-                                        row.id,
-                                        "completed",
-                                      ),
-                                    "Stay marked complete.",
-                                  )
-                                }
+                                onClick={() => setCompleteTarget(row)}
                               >
                                 Mark completed
                               </Button>
@@ -781,6 +794,11 @@ export default function AdminReservations() {
                             </>
                           )}
                         </div>
+                        {needsPayment && (
+                          <p className="mt-1 text-xs text-ink-muted">
+                            Record the down payment below to unlock Confirm.
+                          </p>
+                        )}
                       </td>
                     </tr>
                     <tr className="block md:table-row">
@@ -1055,6 +1073,37 @@ export default function AdminReservations() {
         cancelLabel="Keep review"
       />
       <ConfirmDialog
+        open={Boolean(confirmTarget)}
+        onClose={() => setConfirmTarget(null)}
+        onConfirm={() => {
+          const target = confirmTarget;
+          setConfirmTarget(null);
+          if (target) void confirmAndEmail(target);
+        }}
+        title="Confirm this booking?"
+        consequence="The dates are blocked for this stay. StaySync guests also get the confirmation email."
+        confirmLabel="Confirm booking"
+        cancelLabel="Not yet"
+      />
+      <ConfirmDialog
+        open={Boolean(completeTarget)}
+        onClose={() => setCompleteTarget(null)}
+        onConfirm={() => {
+          const target = completeTarget;
+          setCompleteTarget(null);
+          if (target)
+            void runAction(
+              target.id,
+              () => updateReservationStatus(target.id, "completed"),
+              "Stay marked complete.",
+            );
+        }}
+        title="Mark this stay completed?"
+        consequence="Do this after check-out. It cannot be undone."
+        confirmLabel="Mark completed"
+        cancelLabel="Not yet"
+      />
+      <ConfirmDialog
         open={Boolean(rejectTarget)}
         onClose={() => setRejectTarget(null)}
         onConfirm={() => {
@@ -1074,7 +1123,8 @@ export default function AdminReservations() {
       >
         <Textarea
           id="reject-note"
-          label="Note for the record (optional)"
+          label="Reason shown to the guest (optional)"
+          maxLength={500}
           rows={3}
           value={rejectNote}
           onChange={(event) => setRejectNote(event.target.value)}

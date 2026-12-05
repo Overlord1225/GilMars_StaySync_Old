@@ -5,7 +5,6 @@ import { roleHome } from "../features/auth/roleRedirect";
 import { useAuth } from "../features/auth/useAuth";
 import { getActiveUnits, submitInquiry } from "../lib/db";
 import { addDays, dateParam, todayManila } from "../lib/dates";
-import { categoryLabels } from "../lib/inquiryLabels";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { Card } from "../components/ui/Card";
@@ -16,7 +15,7 @@ import { Select } from "../components/ui/Select";
 import { Textarea } from "../components/ui/Textarea";
 import { useToast } from "../components/ui/useToast";
 import { useUnsavedChangesGuard } from "../hooks/useUnsavedChangesGuard";
-import type { InquiryCategory, Unit } from "../lib/types";
+import type { Unit } from "../lib/types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -36,7 +35,6 @@ export default function InquiryForm() {
   );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [category, setCategory] = useState<InquiryCategory | "">("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
@@ -53,7 +51,7 @@ export default function InquiryForm() {
       .then((rows) => {
         if (mounted) setUnits(rows);
       })
-      // A failed load leaves the list empty; submitting then asks for a room.
+      // The room is optional, so a failed load only leaves the list empty.
       .catch(() => undefined);
     return () => {
       mounted = false;
@@ -66,7 +64,7 @@ export default function InquiryForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!category || !message.trim() || saving) return;
+    if (!message.trim() || saving) return;
     if (checkOut && (!checkIn || checkOut <= checkIn)) {
       setError("Please choose a check-out date after the check-in date.");
       return;
@@ -76,7 +74,6 @@ export default function InquiryForm() {
     try {
       await submitInquiry({
         message: message.trim(),
-        category,
         subject: subject.trim() || null,
         unitId,
         checkIn,
@@ -171,31 +168,14 @@ export default function InquiryForm() {
           </div>
           <Select
             id="inquiry-unit"
-            label="Room"
-            required
+            label="Room (optional)"
             value={unitId}
             onChange={(event) => setUnitId(event.target.value)}
           >
-            <option value="">Select a room</option>
+            <option value="">No particular room</option>
             {units.map((unit) => (
               <option key={unit.id} value={unit.id}>
                 {unit.name}
-              </option>
-            ))}
-          </Select>
-          <Select
-            id="inquiry-category"
-            label="What is this about?"
-            required
-            value={category}
-            onChange={(event) =>
-              setCategory(event.target.value as InquiryCategory | "")
-            }
-          >
-            <option value="">Choose one…</option>
-            {Object.entries(categoryLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
               </option>
             ))}
           </Select>
@@ -232,7 +212,7 @@ export default function InquiryForm() {
             <Button
               type="submit"
               loading={saving}
-              disabled={saving || !category || !message.trim()}
+              disabled={saving || !message.trim()}
             >
               Send inquiry
             </Button>

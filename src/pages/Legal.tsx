@@ -300,11 +300,11 @@ function content(
           },
           {
             title: "Confirmed stays",
-            body: "Confirmed reservations may not be cancelled. The down payment is non-refundable, and the security deposit is not refunded for a cancelled reservation.",
+            body: "Confirmed reservations may not be cancelled. The down payment is non-refundable.",
           },
           {
             title: "Rescheduling",
-            body: "A request to reschedule must be made at least 5 days before the reserved date and is subject to an additional fee of 30% of the rate. Please contact the GilMars team to arrange it.",
+            body: "A request to reschedule must be made at least 5 days before the reserved date and is subject to an additional fee of 30% of the rate. Please send the request through Inquire now.",
           },
         ],
       };
@@ -340,7 +340,7 @@ function content(
               "Lost or damaged appliances, home decor, utensils and other items are charged to the guest.",
               "Lost keys are fined ₱1,000.",
               "Extra blanket or towel: ₱100 each.",
-              "A ₱500 security deposit is collected at check-in and refunded at check-out. It is not refunded for cancelled bookings.",
+              "A ₱500 security deposit is collected at check-in and refunded at check-out.",
             ]),
           },
         ],

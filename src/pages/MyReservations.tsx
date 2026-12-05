@@ -49,7 +49,9 @@ function nextStep(row: Reservation): string {
     case "confirmed":
       return "Confirmed. Check-in instructions will be shared by our staff.";
     case "rejected":
-      return "Not approved. Please choose other dates or another room.";
+      return row.rejection_reason
+        ? `Not approved: ${row.rejection_reason}`
+        : "Not approved. Please choose other dates or another room.";
     case "cancelled":
       return "Cancelled. Submit a new request to book again.";
     case "completed":
@@ -291,7 +293,11 @@ export default function MyReservations() {
         onConfirm={() => void confirmCancel()}
         loading={cancelling}
         title="Cancel this request?"
-        consequence="This will cancel your pending reservation request. You will need to send a new request if you still want these dates."
+        consequence={
+          cancelTarget?.paid_at || cancelTarget?.payment_reference
+            ? `You have already sent a down payment for this request. It is non-refundable: if you cancel, you do not get it back.`
+            : "This will cancel your pending reservation request. You will need to send a new request if you still want these dates."
+        }
         confirmLabel="Cancel reservation request"
         cancelLabel="Keep request"
       />

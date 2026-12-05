@@ -19,7 +19,6 @@ const MyReservations = lazy(() => import("@/pages/MyReservations"));
 const MyInquiries = lazy(() => import("@/pages/MyInquiries"));
 const InquiryForm = lazy(() => import("@/pages/InquiryForm"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
-const SuperDashboard = lazy(() => import("@/pages/SuperDashboard"));
 const Register = lazy(() => import("@/pages/Register"));
 const ReservationRequest = lazy(() => import("@/pages/ReservationRequest"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
@@ -286,7 +285,7 @@ export default function App() {
             <Route
               path="units"
               element={
-                <RoutePage label="manage stays">
+                <RoutePage label="units">
                   <AdminUnits />
                 </RoutePage>
               }
@@ -341,7 +340,7 @@ export default function App() {
               index
               element={
                 <RoutePage label="dashboard">
-                  <SuperDashboard />
+                  <AdminDashboard />
                 </RoutePage>
               }
             />

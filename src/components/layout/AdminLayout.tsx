@@ -7,6 +7,8 @@ import { useSignOut } from "@/components/layout/useSignOut";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Modal } from "@/components/ui/Modal";
 import { ThemeSwitch } from "@/components/ui/ThemeSwitch";
+import { NotificationBell } from "@/components/admin/NotificationBell";
+import { useStaffNotifications } from "@/hooks/useStaffNotifications";
 import { useAdminShortcuts } from "@/hooks/useAdminShortcuts";
 
 type NavLinks = readonly (readonly [string, string])[];
@@ -59,6 +61,7 @@ export function AdminLayout() {
   const { signingOut, handleSignOut } = useSignOut();
   const { pathname } = useLocation();
   const menuRef = useRef<HTMLDetailsElement>(null);
+  const notifications = useStaffNotifications();
   useDismissDetails([menuRef]);
   const isSuper = user?.role === "super_admin";
   const home = isSuper ? "/super" : "/admin";
@@ -108,6 +111,11 @@ export function AdminLayout() {
           StaySync
         </Link>
         <div className="flex items-center gap-2">
+          <NotificationBell
+            rows={notifications.rows}
+            unread={notifications.unread}
+            onMarkAllRead={() => void notifications.markAllRead()}
+          />
           <ThemeSwitch />
           <details ref={menuRef} className="relative">
             <summary className="flex min-h-11 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden rounded-control px-3 py-2 font-medium text-brand">
@@ -137,13 +145,20 @@ export function AdminLayout() {
       </header>
       <div className="mx-auto grid min-h-[calc(100dvh-4rem)] max-w-7xl lg:min-h-dvh lg:grid-cols-[15rem_minmax(0,1fr)]">
         <aside className="hidden border-r border-rule bg-surface p-4 lg:block">
-          <Link
-            to={home}
-            className="mb-3 flex items-center gap-2 px-3 py-2 font-heading text-lg font-semibold text-brand-dark"
-          >
-            <BrandMark className="h-8 w-auto" />
-            StaySync
-          </Link>
+          <div className="mb-3 flex items-center justify-between">
+            <Link
+              to={home}
+              className="flex items-center gap-2 px-3 py-2 font-heading text-lg font-semibold text-brand-dark"
+            >
+              <BrandMark className="h-8 w-auto" />
+              StaySync
+            </Link>
+            <NotificationBell
+              rows={notifications.rows}
+              unread={notifications.unread}
+              onMarkAllRead={() => void notifications.markAllRead()}
+            />
+          </div>
           <p className="mb-3 truncate border-b border-rule px-3 pb-3 text-sm font-medium text-ink">
             <span className="sr-only">Signed in as </span>
             {fullName}

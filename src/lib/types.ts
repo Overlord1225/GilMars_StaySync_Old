@@ -19,7 +19,7 @@ export type Inquiry = Tables<"inquiries">;
 export type InquiryReply = Tables<"inquiry_replies">;
 export type ReservationStaffNote = Tables<"reservation_staff_notes">;
 export type DeletionRequest = Tables<"account_deletion_requests">;
-export type TestInquiry = Tables<"test_inquiries">;
+export type StaffNotification = Tables<"staff_notifications">;
 export type BookingRule = Tables<"booking_rules">;
 export type AuditLogEntry = Tables<"audit_log">;
 

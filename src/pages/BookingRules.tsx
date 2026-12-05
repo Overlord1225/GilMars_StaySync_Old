@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/useToast";
 import { getBookingRules, saveBookingRules } from "@/lib/db";
+import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { DEFAULT_DOWN_PAYMENT } from "@/lib/policies";
 
 export default function BookingRules() {
@@ -22,6 +23,11 @@ export default function BookingRules() {
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [dirty, setDirty] = useState(false);
+  const { dialog: unsavedDialog } = useUnsavedChangesGuard(
+    dirty,
+    "You have unsaved booking rules. Leave this page and discard them?",
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -57,6 +63,7 @@ export default function BookingRules() {
         max_stay_nights: Math.max(1, Math.floor(Number(maxNights))),
         max_advance_days: Math.max(1, Math.floor(Number(maxAdvance))),
       });
+      setDirty(false);
       showToast("Booking rules saved.", "success");
     } catch {
       setError("We were unable to save the booking rules. Please try again.");
@@ -95,7 +102,11 @@ export default function BookingRules() {
     <section className="max-w-2xl space-y-6">
       <PageHeader title="Booking rules" />
       <Card>
-        <form onSubmit={(event) => void submit(event)} className="space-y-5">
+        <form
+          onChange={() => setDirty(true)}
+          onSubmit={(event) => void submit(event)}
+          className="space-y-5"
+        >
           <Input
             id="min-advance"
             label="Minimum advance days"
@@ -161,6 +172,7 @@ export default function BookingRules() {
           </Button>
         </form>
       </Card>
+      {unsavedDialog}
       <PaymentDetailsCard />
     </section>
   );

@@ -5,8 +5,8 @@ import type {
   AuditLogEntry,
   BookingRule,
   Inquiry,
-  InquiryCategory,
   InquiryReply,
+  StaffNotification,
   Profile,
   DeletionRequest,
   Reservation,
@@ -127,7 +127,6 @@ export async function cancelReservation(id: string): Promise<void> {
 /** The only way to send an inquiry; signed-out visitors need name and email. */
 export async function submitInquiry(input: {
   message: string;
-  category: InquiryCategory;
   subject: string | null;
   unitId: string | null;
   checkIn: string;
@@ -137,9 +136,8 @@ export async function submitInquiry(input: {
 }): Promise<void> {
   const { error } = await supabase.rpc("submit_inquiry", {
     p_message: input.message,
-    p_category: input.category,
     p_subject: input.subject ?? undefined,
-    p_unit_id: input.unitId ?? undefined,
+    p_unit_id: input.unitId || undefined,
     p_check_in: input.checkIn || undefined,
     p_check_out: input.checkOut || undefined,
     p_name: input.name ?? undefined,
@@ -281,6 +279,21 @@ export async function confirmReservation(id: string): Promise<void> {
   if (error) throw error;
 }
 
+/** Confirms, then emails StaySync guests. A failed email never undoes the booking. */
+export async function confirmAndNotify(
+  id: string,
+  source: Reservation["source"],
+): Promise<"sent" | "not_sent" | "not_needed"> {
+  await confirmReservation(id);
+  if (source !== "staysync") return "not_needed";
+  try {
+    await sendConfirmationEmail(id);
+    return "sent";
+  } catch {
+    return "not_sent";
+  }
+}
+
 export async function rejectReservation(
   id: string,
   note: string,
@@ -382,15 +395,6 @@ export async function updateInquiry(
     .update(updates)
     .eq("id", id);
   if (error) throw error;
-}
-
-export async function getTestInquiries() {
-  const { data, error } = await supabase
-    .from("test_inquiries")
-    .select("*")
-    .order("created_at");
-  if (error) throw error;
-  return data;
 }
 
 export async function getAllProfiles(): Promise<Profile[]> {
@@ -503,7 +507,6 @@ export async function getAuditLog(
   return { rows: data ?? [], total: count ?? 0 };
 }
 
-/** Up to 2000 matching rows for CSV export. */
 export async function auditLog(input: {
   action: string;
   targetTable?: string;
@@ -610,5 +613,40 @@ export async function sendConfirmationEmail(id: string): Promise<void> {
   const { error } = await supabase.functions.invoke("send-confirmation", {
     body: { reservationId: id },
   });
+  if (error) throw error;
+}
+
+export async function addGuestInquiryReply(
+  inquiryId: string,
+  message: string,
+): Promise<void> {
+  const { error } = await supabase.rpc("add_guest_inquiry_reply", {
+    p_inquiry_id: inquiryId,
+    p_message: message,
+  });
+  if (error) throw error;
+}
+
+export const NOTIFICATION_LIMIT = 30;
+
+export async function getStaffNotifications(): Promise<{
+  rows: StaffNotification[];
+  seenAt: string | null;
+}> {
+  const [list, seen] = await Promise.all([
+    supabase
+      .from("staff_notifications")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(NOTIFICATION_LIMIT),
+    supabase.from("staff_notification_seen").select("seen_at").maybeSingle(),
+  ]);
+  if (list.error) throw list.error;
+  if (seen.error) throw seen.error;
+  return { rows: list.data, seenAt: seen.data?.seen_at ?? null };
+}
+
+export async function markStaffNotificationsSeen(): Promise<void> {
+  const { error } = await supabase.rpc("mark_staff_notifications_seen");
   if (error) throw error;
 }

@@ -158,6 +158,15 @@ export default function Landing() {
                 </h2>
               </div>
             </div>
+            {units?.length === 0 && (
+              <p className="mt-8 text-ink-muted">
+                The rooms did not load here.{" "}
+                <Link to="/units" className="font-medium text-brand underline">
+                  See our rooms
+                </Link>
+                .
+              </p>
+            )}
             {units === null ? (
               <Skeleton
                 className="mt-8 aspect-card w-full max-w-2xl rounded-card"

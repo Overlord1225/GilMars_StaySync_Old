@@ -2,6 +2,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartCard } from "@/components/admin/ChartCard";
+import { OwnerCharts } from "@/components/admin/OwnerCharts";
+import { useAuth } from "@/features/auth/useAuth";
+import {
+  useInquiriesRealtime,
+  useReservationsRealtime,
+} from "@/hooks/useRealtime";
 import { StatStrip } from "@/components/admin/StatStrip";
 import {
   axisProps,
@@ -21,7 +27,7 @@ import { Table } from "@/components/ui/Table";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/useToast";
 import {
-  confirmReservation,
+  confirmAndNotify,
   rejectReservation,
   getAllInquiries,
   getAllProfiles,
@@ -42,9 +48,13 @@ import type { Inquiry, Profile, Reservation, Unit } from "@/lib/types";
 
 export default function AdminDashboard() {
   const { showToast } = useToast();
+  const { user } = useAuth();
+  // The owner sees the same page, plus business totals.
+  const isOwner = user?.role === "super_admin";
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<Reservation | null>(null);
   const [rejectNote, setRejectNote] = useState("");
+  const [confirmTarget, setConfirmTarget] = useState<Reservation | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
@@ -52,6 +62,7 @@ export default function AdminDashboard() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -66,6 +77,8 @@ export default function AdminDashboard() {
         setInquiries(inquiryRows);
         setUnits(unitRows);
         setProfiles(profileRows);
+        setError(false);
+        setLoaded(true);
       })
       .catch(() => {
         if (active) setError(true);
@@ -77,6 +90,9 @@ export default function AdminDashboard() {
       active = false;
     };
   }, [refresh]);
+
+  useReservationsRealtime(() => setRefresh((value) => value + 1));
+  useInquiriesRealtime(() => setRefresh((value) => value + 1));
 
   async function act(
     row: Reservation,
@@ -97,6 +113,21 @@ export default function AdminDashboard() {
       setBusyId(null);
     }
   }
+  async function confirm(row: Reservation) {
+    let email = "not_needed";
+    await act(
+      row,
+      async () => {
+        email = await confirmAndNotify(row.id, row.source);
+      },
+      "Reservation confirmed.",
+    );
+    if (email === "not_sent")
+      showToast(
+        "The booking is saved, but the confirmation email was not sent.",
+        "error",
+      );
+  }
   if (loading)
     return (
       <div className="space-y-5">
@@ -104,7 +135,7 @@ export default function AdminDashboard() {
         <Skeleton className="h-32 w-full rounded-card" />
       </div>
     );
-  if (error)
+  if (error && !loaded)
     return (
       <EmptyState
         title="Dashboard data did not load"
@@ -178,7 +209,7 @@ export default function AdminDashboard() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Dashboard"
+        title={isOwner ? "Owner dashboard" : "Dashboard"}
         description={`Operations overview for ${formatStayDate(today)}.`}
       />
       <StatStrip
@@ -207,6 +238,20 @@ export default function AdminDashboard() {
             note: "not yet resolved",
             to: "/admin/inquiries",
           },
+          ...(isOwner
+            ? [
+                {
+                  label: "Confirmed this month",
+                  value: String(
+                    guestStays.filter((row) =>
+                      row.check_in.startsWith(today.slice(0, 7)),
+                    ).length,
+                  ),
+                  note: "by check-in date",
+                  to: "/admin/reservations?status=confirmed",
+                },
+              ]
+            : []),
         ]}
       />
       <Card as="section" padded={false} aria-labelledby="pending-heading">
@@ -275,13 +320,7 @@ export default function AdminDashboard() {
                               needsPayment ? `lock-${row.id}` : undefined
                             }
                             loading={busyId === row.id}
-                            onClick={() =>
-                              void act(
-                                row,
-                                () => confirmReservation(row.id),
-                                "Reservation confirmed.",
-                              )
-                            }
+                            onClick={() => setConfirmTarget(row)}
                           >
                             Confirm
                           </Button>
@@ -513,6 +552,22 @@ export default function AdminDashboard() {
           </BarChart>
         </ChartCard>
       </div>
+      {isOwner && (
+        <OwnerCharts reservations={reservations} units={activeUnits} />
+      )}
+      <ConfirmDialog
+        open={Boolean(confirmTarget)}
+        onClose={() => setConfirmTarget(null)}
+        onConfirm={() => {
+          const target = confirmTarget;
+          setConfirmTarget(null);
+          if (target) void confirm(target);
+        }}
+        title="Confirm this booking?"
+        consequence="The dates are blocked for this stay. StaySync guests also get the confirmation email."
+        confirmLabel="Confirm booking"
+        cancelLabel="Not yet"
+      />
       <ConfirmDialog
         open={Boolean(rejectTarget)}
         onClose={() => setRejectTarget(null)}
@@ -533,7 +588,8 @@ export default function AdminDashboard() {
       >
         <Textarea
           id="reject-note"
-          label="Note for the record (optional)"
+          label="Reason shown to the guest (optional)"
+          maxLength={500}
           rows={3}
           value={rejectNote}
           onChange={(event) => setRejectNote(event.target.value)}
