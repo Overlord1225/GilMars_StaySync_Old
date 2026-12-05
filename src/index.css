@@ -387,6 +387,8 @@ dialog::backdrop {
 
 html {
   scroll-padding-top: 5rem;
+  /* No page scrollbar; wheel, touch and keys still scroll. */
+  scrollbar-width: none;
 }
 
 img,
