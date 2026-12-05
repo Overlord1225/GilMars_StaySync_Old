@@ -7,8 +7,6 @@ const explore: NavLinkItem[] = [
   { label: "FAQ", to: "/help" },
 ];
 
-const inquire: NavLinkItem = { label: "Inquire now", to: "/inquire" };
-
 // Links shown for the signed-in role (or signed out when role is null).
 export function accountLinks(role: UserRole | null): NavLinkItem[] {
   if (role === "guest") {
@@ -38,10 +36,7 @@ export function accountLinks(role: UserRole | null): NavLinkItem[] {
 }
 
 export function headerLinks(role: UserRole | null): NavLinkItem[] {
-  // Signed-out visitors can inquire without an account.
-  if (role) return [...explore, ...accountLinks(role)];
-  const [rooms, faq] = explore as [NavLinkItem, NavLinkItem];
-  return [rooms, inquire, faq];
+  return role ? [...explore, ...accountLinks(role)] : explore;
 }
 
 export { explore as exploreLinks };
