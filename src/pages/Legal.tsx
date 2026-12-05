@@ -6,13 +6,20 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { useAuth } from "@/features/auth/useAuth";
 import { getBookingRules } from "@/lib/db";
 import { formatCurrency } from "@/lib/format";
-import { CLEANING_FEE, CONTACT_EMAIL, SECURITY_DEPOSIT } from "@/lib/policies";
+import {
+  CLEANING_FEE,
+  CONTACT_EMAIL,
+  SECURITY_DEPOSIT,
+  DEFAULT_DOWN_PAYMENT,
+  BUSINESS_NAME,
+  BUSINESS_ADDRESS,
+} from "@/lib/policies";
 
 type Section = { title: string; body: ReactNode };
 type Doc = "terms" | "privacy" | "cancellation" | "house-rules";
 
 function useDeposit() {
-  const [amount, setAmount] = useState(1000);
+  const [amount, setAmount] = useState(DEFAULT_DOWN_PAYMENT);
   useEffect(() => {
     void getBookingRules()
       .then((rules) => setAmount(rules.deposit_amount))
@@ -58,7 +65,7 @@ function content(
           {
             title: "Definitions",
             body: list([
-              "“GilMars” means the owner and operator of the listed rooms.",
+              `“GilMars” means ${BUSINESS_NAME}, ${BUSINESS_ADDRESS}, the owner and operator of the listed rooms.`,
               "“Guest” means a person who inquires about or reserves a room.",
               "“Reservation” means a request or booking for an overnight stay or day tour.",
               "“Down Payment” means the fixed amount required to confirm a direct Reservation.",
@@ -187,10 +194,10 @@ function content(
             title: "Who is responsible",
             body: (
               <p>
-                GilMars is the personal information controller for data
-                collected through StaySync under the Data Privacy Act of 2012
-                (Republic Act No. 10173). Privacy requests are received at{" "}
-                {mail}.
+                {BUSINESS_NAME} (“GilMars”), {BUSINESS_ADDRESS}, is the personal
+                information controller for data collected through StaySync under
+                the Data Privacy Act of 2012 (Republic Act No. 10173). Privacy
+                requests are received at {mail}.
               </p>
             ),
           },

@@ -34,6 +34,7 @@ import {
   POLICY_VERSION,
   SECURITY_DEPOSIT,
   STAY_HOURS,
+  DEFAULT_DOWN_PAYMENT,
 } from "../lib/policies";
 import { DateRangePicker } from "../components/public/DateRangePicker";
 import { GuestStepper } from "../components/public/GuestStepper";
@@ -601,7 +602,9 @@ export default function ReservationRequest() {
                 />
                 <SummaryRow
                   label="Down payment due"
-                  value={formatCurrency(rules?.deposit_amount ?? 1000)}
+                  value={formatCurrency(
+                    rules?.deposit_amount ?? DEFAULT_DOWN_PAYMENT,
+                  )}
                   strong
                 />
               </dl>
@@ -699,7 +702,9 @@ export default function ReservationRequest() {
                 />
                 <SummaryRow
                   label="Down payment due"
-                  value={formatCurrency(rules?.deposit_amount ?? 1000)}
+                  value={formatCurrency(
+                    rules?.deposit_amount ?? DEFAULT_DOWN_PAYMENT,
+                  )}
                   strong
                 />
               </dl>

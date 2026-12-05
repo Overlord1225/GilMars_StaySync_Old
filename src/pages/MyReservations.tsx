@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { buildStayIcs } from "../lib/ics";
-import { CLEANING_FEE, SECURITY_DEPOSIT } from "../lib/policies";
+import {
+  CLEANING_FEE,
+  SECURITY_DEPOSIT,
+  DEFAULT_DOWN_PAYMENT,
+} from "../lib/policies";
 import { Link } from "react-router-dom";
 import { useAuth } from "../features/auth/useAuth";
 import {
@@ -485,7 +489,7 @@ function ReservationItem({
             <div className="pt-2">
               <PaymentPanel
                 reservationId={row.id}
-                amount={row.deposit_amount ?? 1000}
+                amount={row.deposit_amount ?? DEFAULT_DOWN_PAYMENT}
                 onSaved={onReferenceSaved}
               />
             </div>

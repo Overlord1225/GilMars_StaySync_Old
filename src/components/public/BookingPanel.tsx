@@ -9,7 +9,12 @@ import { StayTypeToggle } from "@/components/public/StayTypeToggle";
 import { addDays, todayManila } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import { hasGuestTiers, nightlyRate, offersDayTour } from "@/lib/pricing";
-import { CLEANING_FEE, SECURITY_DEPOSIT, STAY_HOURS } from "@/lib/policies";
+import {
+  CLEANING_FEE,
+  SECURITY_DEPOSIT,
+  STAY_HOURS,
+  DEFAULT_DOWN_PAYMENT,
+} from "@/lib/policies";
 import type { BookingRule, Unit } from "@/lib/types";
 import type { Booking } from "@/components/public/useBooking";
 
@@ -55,7 +60,7 @@ export function BookingPanel({
   } = booking;
   const minAdvance = Math.max(1, rules?.min_advance_days ?? 1);
   const minDate = addDays(todayManila(), minAdvance);
-  const deposit = rules?.deposit_amount ?? 1000;
+  const deposit = rules?.deposit_amount ?? DEFAULT_DOWN_PAYMENT;
 
   return (
     <Card

@@ -17,6 +17,7 @@ import {
   CLEANING_FEE,
   SECURITY_DEPOSIT,
   STAY_HOURS,
+  DEFAULT_DOWN_PAYMENT,
 } from "@/lib/policies";
 import { siteJsonLd } from "@/lib/seo";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -88,7 +89,7 @@ export default function Landing() {
   }, []);
 
   const minimumAdvanceDays = Math.max(1, rules?.min_advance_days ?? 1);
-  const depositAmount = rules?.deposit_amount ?? 1000;
+  const depositAmount = rules?.deposit_amount ?? DEFAULT_DOWN_PAYMENT;
 
   return (
     <>
