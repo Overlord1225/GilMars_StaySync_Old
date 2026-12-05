@@ -24,8 +24,8 @@ export function accountLinks(role: UserRole | null): NavLinkItem[] {
   }
   if (role === "super_admin") {
     return [
-      { label: "Owner dashboard", to: "/super" },
-      { label: "Workspace", to: "/admin/reservations" },
+      { label: "Dashboard", to: "/super" },
+      { label: "Reservations", to: "/admin/reservations" },
       { label: "Account", to: "/super/account" },
     ];
   }

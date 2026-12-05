@@ -1,3 +1,5 @@
+import { PageState } from "@/components/ui/PageState";
+import { isOpen } from "@/lib/inquiryState";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "../components/ui/Badge";
@@ -7,10 +9,8 @@ import { getInquiriesByGuest, getInquiryReplies } from "../lib/db";
 import { formatStayDate } from "../lib/format";
 import { categoryLabels } from "../lib/inquiryLabels";
 import { GuestReply } from "../components/public/GuestReply";
-import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
-import { Skeleton } from "../components/ui/Skeleton";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { StatusTimeline } from "../components/ui/StatusTimeline";
 import { Pagination } from "../components/ui/Pagination";
@@ -92,24 +92,16 @@ export default function MyInquiries() {
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE,
   );
-  if (loading)
-    return (
-      <div className="space-y-5">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-44 w-full rounded-card" />
-        <Skeleton className="h-44 w-full rounded-card" />
-      </div>
-    );
+  if (loading) return <PageState title="My inquiries" />;
   if (error)
     return (
-      <EmptyState
-        title="Inquiries did not load"
-        description={error}
-        action={
-          <Button variant="outline" onClick={retryLoad}>
-            Try again
-          </Button>
-        }
+      <PageState
+        title="My inquiries"
+        error={{
+          title: "Inquiries did not load",
+          description: error,
+          onRetry: retryLoad,
+        }}
       />
     );
 
@@ -162,7 +154,9 @@ export default function MyInquiries() {
                           !reply.from_guest &&
                           reply.created_at > seenAt,
                       ) && <Badge variant="info">New reply</Badge>}
-                    <StatusBadge status={inquiry.status} />
+                    <StatusBadge
+                      status={isOpen(inquiry.status) ? "open" : "resolved"}
+                    />
                   </div>
                 </div>
                 <div className="mt-4 max-w-3xl rounded-card rounded-tl-none bg-brand-light p-4">
@@ -189,6 +183,11 @@ export default function MyInquiries() {
                   ))}
                 <GuestReply
                   inquiryId={inquiry.id}
+                  defaultOpen={
+                    replies
+                      .filter((reply) => reply.inquiry_id === inquiry.id)
+                      .at(-1)?.from_guest === false
+                  }
                   onSent={() => setRetry((value) => value + 1)}
                 />
                 <div className="mt-4 border-t border-rule pt-4">

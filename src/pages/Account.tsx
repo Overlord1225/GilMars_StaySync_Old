@@ -273,7 +273,7 @@ export default function Account() {
           </p>
           <Button
             className="mt-4"
-            variant="outline"
+            variant={deletionRequested ? "outline" : "danger"}
             onClick={() =>
               deletionRequested
                 ? void toggleDeletionRequest()

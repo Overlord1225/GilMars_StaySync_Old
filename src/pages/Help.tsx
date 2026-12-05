@@ -79,7 +79,7 @@ function questions(minDays: number, unit?: Unit) {
     {
       title: "How are inquiry categories used?",
       answer:
-        "You do not need to choose a topic. StaySync reads your message and files it as a booking request, an availability question, a general question or a concern, so our team can route it. Our team may correct the category.",
+        "You do not need to choose a topic. StaySync reads your message and files it as a booking request, an availability question, a general question or a concern, so our team can route it.",
     },
   ];
 }

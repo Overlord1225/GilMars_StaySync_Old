@@ -1,3 +1,4 @@
+import { PageState } from "@/components/ui/PageState";
 import { splitAmenities } from "@/lib/amenities";
 import {
   Fragment,
@@ -14,7 +15,6 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/useToast";
 import {
@@ -260,26 +260,16 @@ export default function AdminUnits() {
     }
   }
 
-  if (loading)
-    return (
-      <div className="space-y-5">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-40 w-full rounded-card" />
-      </div>
-    );
+  if (loading) return <PageState title="Units" />;
   if (error && !form && !units.length)
     return (
-      <EmptyState
-        title="Units did not load"
-        description={error}
-        action={
-          <Button
-            variant="outline"
-            onClick={() => setReload((value) => value + 1)}
-          >
-            Try again
-          </Button>
-        }
+      <PageState
+        title="Units"
+        error={{
+          title: "Units did not load",
+          description: error,
+          onRetry: () => setReload((value) => value + 1),
+        }}
       />
     );
 
@@ -551,8 +541,7 @@ export default function AdminUnits() {
                     </p>
                   ) : (
                     <Button
-                      variant="ghost"
-                      className="text-danger-700 enabled:hover:bg-danger-50"
+                      variant="danger"
                       onClick={() => setDeleteTarget(unit)}
                     >
                       Delete unit
@@ -580,7 +569,7 @@ export default function AdminUnits() {
         title="Remove this photo?"
         consequence="The photo is removed when you save this stay, and the file cannot be recovered after that."
         confirmLabel="Remove photo"
-        cancelLabel="Cancel"
+        cancelLabel="Keep photo"
       />
       <ConfirmDialog
         open={Boolean(deleteTarget)}
@@ -592,7 +581,7 @@ export default function AdminUnits() {
         title={`Delete "${deleteTarget?.name ?? ""}"?`}
         consequence="This will permanently delete the stay and all its photos. This action cannot be undone."
         confirmLabel="Delete unit"
-        cancelLabel="Cancel"
+        cancelLabel="Keep unit"
       />
     </section>
   );

@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
-import { base, variants, type Variant } from "./buttonStyles";
+import { variantClass, type Variant } from "./buttonStyles";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;
@@ -17,7 +17,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`${base} ${variants[variant]} ${className}`.trim()}
+      className={`${variantClass(variant)} ${className}`.trim()}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}

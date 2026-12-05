@@ -125,6 +125,15 @@ export default function AuditLog() {
           onChange={(event) => changeFilter({ to: event.target.value })}
         />
       </div>
+      <Button
+        variant="outline"
+        disabled={!Object.values(filters).some(Boolean)}
+        onClick={() =>
+          changeFilter({ actor: "", action: "", from: "", to: "" })
+        }
+      >
+        Clear filters
+      </Button>
       {error ? (
         <EmptyState
           headingLevel={2}

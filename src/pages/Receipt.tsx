@@ -23,6 +23,7 @@ export default function Receipt() {
     unit?: Unit;
     failed?: boolean;
   } | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -40,9 +41,12 @@ export default function Receipt() {
     return () => {
       mounted = false;
     };
-  }, [user, id]);
+  }, [user, id, attempt]);
 
-  if (!data) return <Skeleton className="h-96 w-full rounded-card" />;
+  if (!data)
+    return (
+      <Skeleton label="Loading receipt" className="h-96 w-full rounded-card" />
+    );
   const { row, unit } = data;
   if (!row)
     return (
@@ -54,9 +58,21 @@ export default function Receipt() {
             : "A receipt appears once your down payment is received."
         }
         action={
-          <Link className={buttonClass("outline")} to="/my-bookings">
-            My reservations
-          </Link>
+          data.failed ? (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setData(null);
+                setAttempt((value) => value + 1);
+              }}
+            >
+              Try again
+            </Button>
+          ) : (
+            <Link className={buttonClass("outline")} to="/my-bookings">
+              My reservations
+            </Link>
+          )
         }
       />
     );

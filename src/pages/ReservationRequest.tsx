@@ -555,9 +555,8 @@ export default function ReservationRequest() {
                     />
                   </dl>
                   <p className="mt-2 text-sm leading-6 text-ink-muted">
-                    {STAY_HOURS[stayType]}. After this step you pay by GCash QR
-                    or bank transfer and enter the reference number. GilMars
-                    then confirms your booking.
+                    {STAY_HOURS[stayType]}. Payment details come on the next
+                    screen.
                   </p>
                 </div>
                 <p className="text-sm leading-6 text-ink-muted">
@@ -590,26 +589,6 @@ export default function ReservationRequest() {
                   }
                 />
               </section>
-            )}
-
-            {step === 0 && (
-              <dl
-                aria-label="Price so far"
-                className="mt-6 divide-y divide-rule rounded-control border border-rule bg-paper px-4 lg:hidden"
-              >
-                <SummaryRow
-                  label={isDayTour ? "Estimated total" : "Estimated stay"}
-                  value={totalNights > 0 ? formatCurrency(totalAmount) : "—"}
-                  strong
-                />
-                <SummaryRow
-                  label="Down payment due"
-                  value={formatCurrency(
-                    rules?.deposit_amount ?? DEFAULT_DOWN_PAYMENT,
-                  )}
-                  strong
-                />
-              </dl>
             )}
 
             {error && (

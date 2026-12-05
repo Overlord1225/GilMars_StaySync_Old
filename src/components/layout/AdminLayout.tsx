@@ -40,19 +40,19 @@ const adminShortcuts = {
 // The owner is also a special admin: owner pages first, then every admin page.
 const superShortcuts = {
   d: "/super",
+  r: "/admin/reservations",
+  i: "/admin/inquiries",
   a: "/super/accounts",
   l: "/super/audit",
-  ...Object.fromEntries(
-    Object.entries(adminShortcuts).filter(([key]) => key !== "d"),
-  ),
 };
 
+// Most used first. Accounts covers guests, so the owner has no Guests page.
 const superLinks: NavLinks = [
   ["Dashboard", "/super"],
+  ...dailyLinks.filter(([, to]) => to !== "/admin/guests"),
   ["Accounts", "/super/accounts"],
-  ["Audit log", "/super/audit"],
-  ...dailyLinks,
   ...setupLinks,
+  ["Audit log", "/super/audit"],
 ];
 
 export function AdminLayout() {

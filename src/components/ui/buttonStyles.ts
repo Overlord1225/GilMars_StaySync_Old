@@ -1,4 +1,5 @@
-export type Variant = "primary" | "secondary" | "outline" | "ghost" | "danger";
+export type Variant =
+  "primary" | "secondary" | "outline" | "ghost" | "danger" | "link";
 
 // One shared look and motion for every button and link-styled button:
 // 6px radius, no lift, one firm press on click. `not-disabled:` (instead of
@@ -9,7 +10,7 @@ export const base =
 
 // Filled buttons swap to a flat tinted fill when disabled: fading them left a
 // washed-out grey-green that read as broken.
-export const variants: Record<Variant, string> = {
+export const variants: Record<Exclude<Variant, "link">, string> = {
   primary:
     "bg-action text-on-action not-disabled:hover:bg-action-hover not-disabled:hover:shadow-raised not-disabled:active:bg-action-hover not-disabled:active:shadow-none disabled:bg-brand-light disabled:text-ink-muted",
   secondary:
@@ -26,7 +27,15 @@ export const variants: Record<Variant, string> = {
 /** Base classes for custom-colored link buttons (same as `base`). */
 export const linkBase = base;
 
+/** An inline text action; it has no box, so it does not use `base`. */
+export const linkStyle =
+  "inline-flex min-h-11 items-center gap-2 font-medium text-brand underline not-disabled:cursor-pointer disabled:opacity-55";
+
+export function variantClass(variant: Variant) {
+  return variant === "link" ? linkStyle : `${base} ${variants[variant]}`;
+}
+
 /** Class string for links that must look like a Button (navigation is a link). */
 export function buttonClass(variant: Variant = "primary", className = "") {
-  return `${base} ${variants[variant]} ${className}`.trim();
+  return `${variantClass(variant)} ${className}`.trim();
 }

@@ -1,11 +1,10 @@
+import { PageState } from "@/components/ui/PageState";
 import { PaymentDetailsCard } from "@/components/admin/PaymentDetailsCard";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/useToast";
 import { getBookingRules, saveBookingRules } from "@/lib/db";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
@@ -72,32 +71,23 @@ export default function BookingRules() {
     }
   }
 
-  if (loading)
-    return (
-      <div className="space-y-5">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-48 w-full rounded-card" />
-      </div>
-    );
+  if (loading) return <PageState title="Booking rules" />;
   if (loadError)
     return (
-      <EmptyState
-        title="Booking rules did not load"
-        description="We were unable to load the booking rules. Please try again."
-        action={
-          <Button
-            variant="outline"
-            onClick={() => {
-              setLoadError(false);
-              setLoading(true);
-              setRetry((value) => value + 1);
-            }}
-          >
-            Try again
-          </Button>
-        }
+      <PageState
+        title="Booking rules"
+        error={{
+          title: "Booking rules did not load",
+          description: "Check your connection and try again.",
+          onRetry: () => {
+            setLoadError(false);
+            setLoading(true);
+            setRetry((value) => value + 1);
+          },
+        }}
       />
     );
+
   return (
     <section className="max-w-2xl space-y-6">
       <PageHeader title="Booking rules" />
