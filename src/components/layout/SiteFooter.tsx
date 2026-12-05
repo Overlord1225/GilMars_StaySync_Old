@@ -78,7 +78,6 @@ export function SiteFooter() {
             links={[
               // Guests already have this under "Your account".
               ...(role ? [] : [{ label: "Inquire now", to: "/inquire" }]),
-              { label: "FAQ", to: "/help" },
               { label: "House rules", to: "/house-rules" },
               { label: "Cancellation policy", to: "/cancellation-policy" },
               { label: "Terms of Service & Privacy Policy", to: "/terms" },
