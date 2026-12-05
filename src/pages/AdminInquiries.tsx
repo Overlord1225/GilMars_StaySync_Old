@@ -110,10 +110,11 @@ export default function AdminInquiries() {
     [profiles],
   );
   const filtered = rows
-    .filter(
-      (row) =>
-        (pinnedId ? row.id === pinnedId : inTab(row, tab)) &&
-        (filterStatus === "all" || row.status === filterStatus),
+    .filter((row) =>
+      pinnedId
+        ? row.id === pinnedId
+        : inTab(row, tab) &&
+          (filterStatus === "all" || row.status === filterStatus),
     )
     .sort(
       (a, b) =>
@@ -191,7 +192,7 @@ export default function AdminInquiries() {
     }
   }
 
-  const unresolved = filtered.filter((row) => row.status !== "resolved");
+  const unresolved = shown.filter((row) => row.status !== "resolved");
 
   async function resolveShown() {
     setBusyId("bulk");

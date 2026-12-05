@@ -221,21 +221,22 @@ export default function AdminReservations() {
       ),
     [profiles],
   );
-  const filtered = rows.filter(
-    (row) =>
-      (!pinnedId || row.id === pinnedId) &&
-      (status === "all" || row.status === status) &&
-      (unitFilter === "all" || row.unit_id === unitFilter) &&
-      (sourceFilter === "all" || row.source === sourceFilter) &&
-      (typeFilter === "all" ||
-        (row.source !== "block" &&
-          isDayTour(row.stay_type) === (typeFilter === "day_tour"))) &&
-      (!dateFrom || row.check_out > dateFrom) &&
-      (!dateTo || row.check_in < dateTo) &&
-      (!search.trim() ||
-        `${guestNames.get(row.guest_id ?? "") ?? ""} ${row.manual_guest_name ?? ""}`
-          .toLowerCase()
-          .includes(search.trim().toLowerCase())),
+  const filtered = rows.filter((row) =>
+    // A linked reservation shows whatever the filters say.
+    pinnedId
+      ? row.id === pinnedId
+      : (status === "all" || row.status === status) &&
+        (unitFilter === "all" || row.unit_id === unitFilter) &&
+        (sourceFilter === "all" || row.source === sourceFilter) &&
+        (typeFilter === "all" ||
+          (row.source !== "block" &&
+            isDayTour(row.stay_type) === (typeFilter === "day_tour"))) &&
+        (!dateFrom || row.check_out > dateFrom) &&
+        (!dateTo || row.check_in < dateTo) &&
+        (!search.trim() ||
+          `${guestNames.get(row.guest_id ?? "") ?? ""} ${row.manual_guest_name ?? ""}`
+            .toLowerCase()
+            .includes(search.trim().toLowerCase())),
   );
 
   const PAGE_SIZE = 10;

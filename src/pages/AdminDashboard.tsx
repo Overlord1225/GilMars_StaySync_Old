@@ -62,6 +62,7 @@ export default function AdminDashboard() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -76,6 +77,8 @@ export default function AdminDashboard() {
         setInquiries(inquiryRows);
         setUnits(unitRows);
         setProfiles(profileRows);
+        setError(false);
+        setLoaded(true);
       })
       .catch(() => {
         if (active) setError(true);
@@ -132,7 +135,7 @@ export default function AdminDashboard() {
         <Skeleton className="h-32 w-full rounded-card" />
       </div>
     );
-  if (error)
+  if (error && !loaded)
     return (
       <EmptyState
         title="Dashboard data did not load"
