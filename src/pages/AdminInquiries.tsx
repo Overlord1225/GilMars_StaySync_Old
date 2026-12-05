@@ -290,7 +290,7 @@ export default function AdminInquiries() {
         {tabs.map(([id, label]) => (
           <Button
             key={id}
-            variant={tab === id ? "secondary" : "outline"}
+            variant={tab === id ? "primary" : "outline"}
             aria-pressed={tab === id}
             onClick={() => {
               setTab(id);

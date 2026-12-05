@@ -154,7 +154,6 @@ export function AdminLayout() {
               StaySync
             </Link>
             <NotificationBell
-              align="left"
               rows={notifications.rows}
               unread={notifications.unread}
               onMarkAllRead={() => void notifications.markAllRead()}

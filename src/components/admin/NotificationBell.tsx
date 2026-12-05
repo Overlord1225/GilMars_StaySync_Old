@@ -10,13 +10,10 @@ export function NotificationBell({
   rows,
   unread,
   onMarkAllRead,
-  align = "right",
 }: {
   rows: StaffNotification[];
   unread: number;
   onMarkAllRead: () => void;
-  /** Edge of the button the panel lines up with. */
-  align?: "left" | "right";
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const { pathname, search } = useLocation();
@@ -49,9 +46,8 @@ export function NotificationBell({
           </span>
         )}
       </summary>
-      <div
-        className={`absolute top-12 z-dropdown w-72 rounded-card border border-rule bg-surface p-2 shadow-raised ${align === "right" ? "right-0" : "left-0"}`}
-      >
+      {/* Full width under the header on phones; beside the bell on desktop. */}
+      <div className="fixed inset-x-2 top-16 z-dropdown rounded-card border border-rule bg-surface p-2 shadow-raised lg:absolute lg:inset-x-auto lg:left-0 lg:top-12 lg:w-72">
         <div className="flex items-center justify-between gap-2 border-b border-rule px-2 pb-2">
           <p className="font-medium text-ink">Notifications</p>
           <Button variant="outline" disabled={!unread} onClick={onMarkAllRead}>
