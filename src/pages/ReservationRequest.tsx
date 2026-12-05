@@ -114,7 +114,9 @@ export default function ReservationRequest() {
       })
       .catch(() => {
         if (mounted)
-          setError("We couldn’t load the request details. Please try again.");
+          setError(
+            "We were unable to load the request details. Please try again.",
+          );
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -192,7 +194,7 @@ export default function ReservationRequest() {
       return {
         field: "stay-dates",
         message:
-          "Some of those nights are already booked. Choose different dates.",
+          "Some of the selected nights are already booked. Please choose different dates.",
       };
     const guests = Number.parseInt(numGuests, 10);
     if (!/^\d+$/.test(numGuests.trim()) || guests < 1)
@@ -256,7 +258,7 @@ export default function ReservationRequest() {
       const text = String(databaseError.message ?? "").toLowerCase();
       // Matches the wording of create_reservation_request's exceptions.
       let message =
-        "We couldn’t send your request right now. Please try again; your details are still here.";
+        "We were unable to send your request right now. Please try again. Your details have been kept.";
       if (
         databaseError.code === "23P01" ||
         text.includes("requested dates are unavailable")
@@ -265,10 +267,10 @@ export default function ReservationRequest() {
           "Those dates were just taken. Choose another date range and check availability again.";
       else if (text.includes("unit is unavailable"))
         message =
-          "This stay isn’t accepting requests right now. Browse the other stays or ask us a question.";
+          "This stay is not accepting requests right now. Please view our other rooms or send an inquiry.";
       else if (text.includes("exceeds unit capacity"))
         message =
-          "That’s more guests than this stay can host. Lower the guest count and try again.";
+          "The guest count exceeds the capacity of this room. Please reduce the number of guests.";
       else if (text.includes("sign in is required"))
         message = "Your session ended. Sign in again to send your request.";
       else if (text.includes("advance"))
@@ -277,11 +279,11 @@ export default function ReservationRequest() {
         message = `Check-in can be at most ${maxAdvanceDays} days from today.`;
       else if (text.includes("day tours are not offered"))
         message =
-          "This stay doesn’t offer day tours. Choose an overnight stay.";
+          "This stay does not offer day tours. Choose an overnight stay.";
       else if (text.includes("maximum number"))
         message = `A stay can be at most ${maxStayNights} ${maxStayNights === 1 ? "night" : "nights"}.`;
       setError(message);
-      showToast("The request wasn’t sent. Please try again.", "error");
+      showToast("The request was not sent. Please try again.", "error");
     } finally {
       setSaving(false);
     }
@@ -304,7 +306,7 @@ export default function ReservationRequest() {
   if (!unit || !rules || !user)
     return (
       <EmptyState
-        title={error ? "Request details didn’t load" : "Stay not found"}
+        title={error ? "Request details did not load" : "Stay not found"}
         description={
           error ??
           "This stay could not be found. Browse the other GilMars stays."
@@ -346,7 +348,7 @@ export default function ReservationRequest() {
               Pay the down payment to confirm
             </h2>
             <p className="mt-1 text-sm leading-6 text-ink">
-              Your dates aren’t held until GilMars confirms the payment. A
+              Your dates are not held until GilMars confirms the payment. A
               request with no reference number expires after{" "}
               {rules.pending_expiry_hours} hours.
             </p>
@@ -410,8 +412,8 @@ export default function ReservationRequest() {
                     </p>
                     {blockedError && (
                       <p className="text-sm text-ink-muted">
-                        We couldn’t load booked dates. Staff will check them
-                        when they review your request.
+                        We were unable to load booked dates. Staff will check
+                        them when they review your request.
                       </p>
                     )}
                     {fieldError?.field === "stay-dates" && (
@@ -540,7 +542,7 @@ export default function ReservationRequest() {
                 </div>
                 <p className="text-sm leading-6 text-ink-muted">
                   You can cancel while your request is pending. Once confirmed,
-                  a booking can’t be cancelled and the down payment isn’t
+                  a booking cannot be cancelled and the down payment is not
                   refunded. See the{" "}
                   <Link
                     className="text-brand underline"
@@ -565,16 +567,7 @@ export default function ReservationRequest() {
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        Booking Agreement
-                      </Link>{" "}
-                      and{" "}
-                      <Link
-                        className="text-brand underline"
-                        to="/privacy"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Privacy Policy
+                        Terms of Service and Privacy Policy
                       </Link>
                       , and understand the{" "}
                       {formatCurrency(rules.deposit_amount)} down payment is
@@ -702,7 +695,7 @@ export default function ReservationRequest() {
               <p className="mt-3 text-xs leading-5 text-ink-muted">
                 {isDayTour
                   ? `Day-tour rates: ${dayTourTierLines(unit).join(" · ")}.`
-                  : "Check-out is the morning you leave, so that night isn’t counted."}
+                  : "The check-out day is not counted as a night."}
               </p>
             </div>
           </aside>

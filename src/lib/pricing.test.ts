@@ -68,10 +68,10 @@ describe("day tour pricing", () => {
   });
   it("lists the tiers for display", () => {
     expect(dayTourTierLines(dayUnit)).toEqual([
-      "1–2 guests PHP 1,599",
-      "3 guests PHP 2,099",
-      "4 guests PHP 2,599",
-      "+PHP 300 per extra guest",
+      "1–2 guests ₱1,599",
+      "3 guests ₱2,099",
+      "4 guests ₱2,599",
+      "+₱300 per extra guest",
     ]);
   });
 });

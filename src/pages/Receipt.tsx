@@ -47,7 +47,7 @@ export default function Receipt() {
   if (!row)
     return (
       <EmptyState
-        title={data.failed ? "The receipt didn’t load" : "No receipt yet"}
+        title={data.failed ? "The receipt did not load" : "No receipt yet"}
         description={
           data.failed
             ? "Please try again."

@@ -17,6 +17,7 @@ describe("siteNav", () => {
     const t = targets("guest");
     expect(t).toContain("/my-bookings");
     expect(t).toContain("/account");
+    expect(t).not.toContain("/inquire");
     expect(
       t.some((p) => p.startsWith("/admin") || p.startsWith("/super")),
     ).toBe(false);

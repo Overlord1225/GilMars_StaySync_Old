@@ -43,7 +43,7 @@ export default function Register() {
       );
     } catch {
       setSubmitError(
-        "We couldn’t start Google sign-in right now. Please try again.",
+        "We were unable to start Google sign-in right now. Please try again.",
       );
       setGoogleBusy(false);
     }
@@ -66,7 +66,7 @@ export default function Register() {
       setSubmitError(
         /already registered|already exists|user exists/i.test(rawMessage)
           ? "An account with this email already exists. Sign in or reset your password instead."
-          : "We couldn’t create your account right now. Check your details and try again.",
+          : "We were unable to create your account right now. Check your details and try again.",
       );
     }
   }

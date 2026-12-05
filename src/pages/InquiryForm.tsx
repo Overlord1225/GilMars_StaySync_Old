@@ -51,9 +51,10 @@ export default function InquiryForm() {
     let mounted = true;
     getActiveUnits()
       .then((rows) => {
-        if (mounted) setUnits(rows);
+        // Inquiries are about the two GilMars rooms only.
+        if (mounted) setUnits(rows.filter((unit) => unit.is_protected));
       })
-      // The room is optional, so the form still works without the list.
+      // A failed load leaves the list empty; submitting then asks for a room.
       .catch(() => undefined);
     return () => {
       mounted = false;
@@ -78,7 +79,7 @@ export default function InquiryForm() {
         message: message.trim(),
         category,
         subject: subject.trim() || null,
-        unitId: units.some((unit) => unit.id === unitId) ? unitId : null,
+        unitId,
         checkIn,
         checkOut,
         name: user ? null : name.trim(),
@@ -91,9 +92,9 @@ export default function InquiryForm() {
       setError(
         limited
           ? "We have received several inquiries in the past hour. Please try again later."
-          : "We couldn’t send your message right now. Please check your details and try again; your message is still here.",
+          : "We were unable to send your message right now. Please check your details and try again. Your message has been kept.",
       );
-      showToast("Your message wasn’t sent. Please try again.", "error");
+      showToast("Your message was not sent. Please try again.", "error");
     } finally {
       setSaving(false);
     }
@@ -111,7 +112,7 @@ export default function InquiryForm() {
           </p>
           <p className="text-sm text-ink-muted">
             {user
-              ? "GilMars staff will reply in My inquiries. Please check back there for the answer."
+              ? "GilMars staff will reply under My inquiries."
               : `Thank you. GilMars staff will contact you at ${email.trim()}.`}
           </p>
           <Link
@@ -171,11 +172,12 @@ export default function InquiryForm() {
           </div>
           <Select
             id="inquiry-unit"
-            label="Room (optional)"
+            label="Room"
+            required
             value={unitId}
             onChange={(event) => setUnitId(event.target.value)}
           >
-            <option value="">Any room</option>
+            <option value="">Select a room</option>
             {units.map((unit) => (
               <option key={unit.id} value={unit.id}>
                 {unit.name}
@@ -213,7 +215,7 @@ export default function InquiryForm() {
               maxLength={1000}
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              hint="Please include your group size if relevant, and leave out bank or card details."
+              hint="Include your group size if relevant. Do not include bank or card details."
             />
             <p className="mt-1 text-right text-xs text-ink-muted">
               {message.length}/1,000 characters

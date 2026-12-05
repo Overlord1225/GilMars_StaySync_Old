@@ -46,7 +46,7 @@ export function unitJsonLd(siteUrl: string, unit: Unit) {
       name,
       value: true,
     })),
-    priceRange: `PHP ${unit.price_per_night}`,
+    priceRange: `₱${unit.price_per_night}`,
   };
 }
 
@@ -54,7 +54,6 @@ const INDEXABLE_EXACT = new Set([
   "/",
   "/units",
   "/help",
-  "/privacy",
   "/terms",
   "/cancellation-policy",
   "/house-rules",

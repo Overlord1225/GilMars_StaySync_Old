@@ -20,8 +20,8 @@ function questions(minDays: number) {
   const days = `${minDays} ${minDays === 1 ? "day" : "days"}`;
   return [
     {
-      title: "May I book for the same day?",
-      answer: `Same-day bookings are not available. Kindly choose a check-in date at least ${days} ahead; the earliest available date is shown below the calendar.`,
+      title: "Is same-day booking available?",
+      answer: `Same-day bookings are not available. Please choose a check-in date at least ${days} ahead; the earliest available date is shown below the calendar.`,
     },
     {
       title: "How is the check-out date counted?",
@@ -37,11 +37,11 @@ function questions(minDays: number) {
     {
       title: "How are rates charged, and do you offer day tours?",
       answer:
-        "Yes, we offer both overnight stays and day tours. Overnight rates are charged per night: PHP 1,899 for 1–2 guests, PHP 2,399 for 3 and PHP 2,899 for 4. Day tours run from 8:00 AM to 5:00 PM: PHP 1,599 for 1–2 guests, PHP 2,099 for 3 and PHP 2,599 for 4. Each room’s page shows its current rates. The regular rate applies on holidays and on PH Arena concert dates.",
+        "Yes, we offer both overnight stays and day tours. Overnight rates are charged per night: ₱1,899 for 1–2 guests, ₱2,399 for 3 and ₱2,899 for 4. Day tours run from 8:00 AM to 5:00 PM: ₱1,599 for 1–2 guests, ₱2,099 for 3 and ₱2,599 for 4. Each room’s page shows its current rates. The regular rate applies on holidays and on PH Arena concert dates.",
     },
     {
       title: "What time are check-in and check-out?",
-      answer: `Check-in is at ${CHECK_IN_TIME} and check-out is at ${CHECK_OUT_TIME}, regardless of your arrival time. We are unable to offer early check-in or late check-out; any extra hour is charged at PHP 300.`,
+      answer: `Check-in is at ${CHECK_IN_TIME} and check-out is at ${CHECK_OUT_TIME}, regardless of your arrival time. We are unable to offer early check-in or late check-out; any extra hour is charged at ₱300.`,
     },
     {
       title: "What should I bring?",

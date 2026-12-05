@@ -14,13 +14,10 @@ import {
 } from "@/features/auth/authSchemas";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Textarea } from "@/components/ui/Textarea";
-import { Select } from "@/components/ui/Select";
 import {
   clearDeletionRequest,
   getDeletionRequests,
-  getGuestPreferences,
   requestAccountDeletion,
-  saveGuestPreferences,
 } from "@/lib/db";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 
@@ -50,7 +47,10 @@ export default function Account() {
       await sendPasswordReset(profile.email);
       showToast("Check your email for a password reset link.", "success");
     } catch {
-      showToast("We couldn’t send the reset link. Please try again.", "error");
+      showToast(
+        "We were unable to send the reset link. Please try again.",
+        "error",
+      );
     } finally {
       setResetBusy(false);
     }
@@ -62,45 +62,6 @@ export default function Account() {
   const [deleteReason, setDeleteReason] = useState("");
   const [deleteBusy, setDeleteBusy] = useState(false);
   const isGuest = profile?.role === "guest";
-  const [prefsLoaded, setPrefsLoaded] = useState(false);
-  const [contactPref, setContactPref] = useState("any");
-  const [arrivalNote, setArrivalNote] = useState("");
-  const [prefsBusy, setPrefsBusy] = useState(false);
-
-  useEffect(() => {
-    if (!isGuest) return;
-    let active = true;
-    getGuestPreferences()
-      .then((rows) => {
-        if (!active) return;
-        setContactPref(rows[0]?.contact_preference ?? "any");
-        setArrivalNote(rows[0]?.arrival_note ?? "");
-        setPrefsLoaded(true);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [isGuest]);
-
-  async function savePrefs() {
-    setPrefsBusy(true);
-    try {
-      await saveGuestPreferences({
-        contactPreference: contactPref,
-        arrivalNote,
-      });
-      showToast("Preferences saved.", "success");
-    } catch {
-      showToast(
-        "We couldn’t save your preferences. Please try again.",
-        "error",
-      );
-    } finally {
-      setPrefsBusy(false);
-    }
-  }
-
   useEffect(() => {
     if (!isGuest) return;
     let active = true;
@@ -130,7 +91,10 @@ export default function Account() {
         "success",
       );
     } catch {
-      showToast("We couldn’t update your request. Please try again.", "error");
+      showToast(
+        "We were unable to update your request. Please try again.",
+        "error",
+      );
     } finally {
       setDeleteBusy(false);
     }
@@ -152,7 +116,7 @@ export default function Account() {
       showToast("Your password was changed.", "success");
     } catch {
       setPasswordError("root", {
-        message: "We couldn’t change your password. Please try again.",
+        message: "We were unable to change your password. Please try again.",
       });
     }
   }
@@ -182,7 +146,7 @@ export default function Account() {
           ? error.message
           : "Unable to save your profile. Please try again.";
       setError("root", { message });
-      showToast("Your profile wasn’t saved. Please try again.", "error");
+      showToast("Your profile was not saved. Please try again.", "error");
     }
   }
 
@@ -286,54 +250,10 @@ export default function Account() {
             disabled={resetBusy}
             onClick={() => void emailResetLink()}
           >
-            Email me a reset link
+            Send a reset link
           </button>
         </p>
       </Card>
-      {isGuest && prefsLoaded && (
-        <Card
-          as="section"
-          aria-labelledby="prefs-heading"
-          className="p-5 sm:p-7"
-        >
-          <h2
-            id="prefs-heading"
-            className="font-heading text-xl text-brand-dark"
-          >
-            Contact and arrival
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            GilMars staff can see this. It does not send you anything.
-          </p>
-          <div className="mt-4 grid gap-4 sm:max-w-md">
-            <Select
-              id="contact-pref"
-              label="Best way to reach me"
-              value={contactPref}
-              onChange={(event) => setContactPref(event.target.value)}
-            >
-              <option value="any">Any</option>
-              <option value="email">Email</option>
-              <option value="facebook">Facebook</option>
-              <option value="instagram">Instagram</option>
-            </Select>
-            <Textarea
-              id="arrival-note"
-              label="Arrival note (for example, arriving after 10 PM)"
-              maxLength={300}
-              value={arrivalNote}
-              onChange={(event) => setArrivalNote(event.target.value)}
-            />
-            <Button
-              className="self-start"
-              loading={prefsBusy}
-              onClick={() => void savePrefs()}
-            >
-              Save preferences
-            </Button>
-          </div>
-        </Card>
-      )}
       {isGuest && deletionRequested !== null && (
         <Card
           as="section"
@@ -348,7 +268,7 @@ export default function Account() {
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
             {deletionRequested
-              ? "Your request is waiting for GilMars staff. You can still sign in until they act on it."
+              ? "Your request is awaiting review by GilMars staff. Your account remains active until it is processed."
               : "Ask GilMars staff to delete your account. Staff review each request, and some booking records may need to be kept."}
           </p>
           <Button
@@ -373,7 +293,7 @@ export default function Account() {
         onConfirm={() => void toggleDeletionRequest()}
         loading={deleteBusy}
         title="Ask to delete your account?"
-        consequence="Staff will review your request. Nothing is deleted until they act on it."
+        consequence="Staff will review your request. No data is deleted until it is processed."
         confirmLabel="Send request"
         cancelLabel="Keep my account"
       >

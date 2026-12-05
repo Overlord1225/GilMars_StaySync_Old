@@ -29,7 +29,7 @@ export default function ForgotPassword() {
       setSubmitError(
         error instanceof Error && /rate limit|too many/i.test(error.message)
           ? "A reset email was requested recently. Wait a moment, then try again."
-          : "We couldn’t send a reset email right now. Please try again.",
+          : "We were unable to send a reset email right now. Please try again.",
       );
     }
   }
@@ -37,7 +37,7 @@ export default function ForgotPassword() {
   return (
     <AuthShell
       title="Reset your password"
-      description="We’ll email you a reset link."
+      description="A reset link will be sent to your email address."
     >
       {sent ? (
         <div className="space-y-4">

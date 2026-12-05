@@ -134,3 +134,21 @@ export function rangeUnavailable(
           : range.stay_type === "day_tour" && checkOut === range.check_in)),
   );
 }
+
+/**
+ * How a calendar day relates to the chosen dates. A day tour is stored as
+ * [D, D+1) but is one date to the reader, so D+1 is never marked.
+ */
+export function selectionMark(
+  day: string,
+  checkIn: string,
+  checkOut: string,
+  stayType?: string,
+): "start" | "end" | "inside" | null {
+  if (day === checkIn) return "start";
+  if (stayType === "day_tour") return null;
+  if (day === checkOut) return "end";
+  return checkIn && checkOut && day > checkIn && day < checkOut
+    ? "inside"
+    : null;
+}

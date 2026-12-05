@@ -15,7 +15,6 @@ const staticPaths = [
   "/house-rules",
   "/cancellation-policy",
   "/terms",
-  "/privacy",
 ];
 
 async function fetchUnits() {

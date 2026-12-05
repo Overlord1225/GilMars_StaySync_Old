@@ -57,7 +57,8 @@ export default function StaffManagement() {
     setLoading(true);
     setError("");
     const { data, error: queryError } = await fetchStaff();
-    if (queryError) setError("We couldn’t load accounts. Please try again.");
+    if (queryError)
+      setError("We were unable to load accounts. Please try again.");
     else setStaff(data ?? []);
     setLoading(false);
   }, [fetchStaff]);
@@ -66,7 +67,8 @@ export default function StaffManagement() {
     let active = true;
     void fetchStaff().then(({ data, error: queryError }) => {
       if (!active) return;
-      if (queryError) setError("We couldn’t load accounts. Please try again.");
+      if (queryError)
+        setError("We were unable to load accounts. Please try again.");
       else setStaff(data ?? []);
       setLoading(false);
     });
@@ -87,7 +89,9 @@ export default function StaffManagement() {
       .update(updates)
       .eq("id", profile.id);
     if (updateError) {
-      setError("We couldn’t update this staff account. Please try again.");
+      setError(
+        "We were unable to update this staff account. Please try again.",
+      );
       setSavingId(null);
       return false;
     }
@@ -217,7 +221,7 @@ export default function StaffManagement() {
                   )}
                   {profile.id === user?.id ? (
                     <p className="flex min-h-11 w-32 items-center text-sm text-ink-muted">
-                      You can’t deactivate your own account here.
+                      You cannot deactivate your own account here.
                     </p>
                   ) : (
                     <>

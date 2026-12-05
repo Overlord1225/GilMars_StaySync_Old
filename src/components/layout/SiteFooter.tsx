@@ -59,8 +59,8 @@ export function SiteFooter() {
               </span>
             </Link>
             <p className="max-w-xs text-on-band/80">
-              Reserve a GilMars stay and message the team about dates, bookings
-              or anything else.
+              Reserve a GilMars stay and contact our team about dates and
+              reservations.
             </p>
             <p className="text-on-band/80">
               <a
@@ -89,8 +89,7 @@ export function SiteFooter() {
               { label: "FAQ and booking rules", to: "/help" },
               { label: "House rules", to: "/house-rules" },
               { label: "Cancellation policy", to: "/cancellation-policy" },
-              { label: "Terms", to: "/terms" },
-              { label: "Privacy", to: "/privacy" },
+              { label: "Terms and Privacy", to: "/terms" },
             ]}
           />
         </div>

@@ -46,7 +46,7 @@ export default function ResetPassword() {
       setSubmitError(
         error instanceof Error && /session|token|expired/i.test(error.message)
           ? "This reset link may have expired. Request a new link and open it on this device."
-          : "We couldn’t update your password right now. Please try again.",
+          : "We were unable to update your password right now. Please try again.",
       );
     }
   }

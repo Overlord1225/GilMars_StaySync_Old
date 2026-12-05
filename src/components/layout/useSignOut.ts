@@ -16,7 +16,7 @@ export function useSignOut() {
       await signOut();
       navigate("/login");
     } catch {
-      showToast("We couldn’t sign you out. Please try again.", "error");
+      showToast("We were unable to sign you out. Please try again.", "error");
     } finally {
       setSigningOut(false);
     }

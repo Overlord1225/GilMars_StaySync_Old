@@ -5,10 +5,12 @@ import {
   nightsBetween,
   todayManila,
   rangeUnavailable,
+  selectionMark,
   type BookedRange,
 } from "../../lib/dates";
 import type { DayInfo } from "../../lib/calendar";
 import { formatStayDate } from "../../lib/format";
+import { STAY_HOURS } from "../../lib/policies";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Select } from "../ui/Select";
 
@@ -72,7 +74,8 @@ export function DateRangePicker({
     );
   const isRangeBlocked = (start: string, end: string) =>
     rangeUnavailable(blockedRanges, start, end, stayType);
-  const selectingCheckout = Boolean(checkIn && !checkOut);
+  const dayTour = stayType === "day_tour";
+  const selectingCheckout = !dayTour && Boolean(checkIn && !checkOut);
   const nightCount = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
 
   const tooFar = (day: string) =>
@@ -103,10 +106,16 @@ export function DateRangePicker({
     }
     if (day < minDate || tooFar(day) || (isBooked(day) && !selectingCheckout))
       return;
-    if (stayType === "day_tour" && isRangeBlocked(day, addDays(day, 1))) {
-      setAnnouncement(
-        "A day tour isn’t available on that date. Please choose another.",
-      );
+    if (dayTour) {
+      if (isRangeBlocked(day, addDays(day, 1))) {
+        setAnnouncement(
+          "A day tour is not available on that date. Please choose another.",
+        );
+        return;
+      }
+      onChange?.(day, addDays(day, 1));
+      setActiveDate(day);
+      setAnnouncement(`Day tour date selected: ${formatStayDate(day)}.`);
       return;
     }
     if (!checkIn || checkOut || day < checkIn) {
@@ -214,13 +223,13 @@ export function DateRangePicker({
           {Array.from({ length: 42 }, (_, index) => {
             const day = addDays(start, index);
             const inMonth = day.slice(0, 7) === value.slice(0, 7);
-            const startDay = day === checkIn;
-            const endDay = day === checkOut;
+            const mark = selectionMark(day, checkIn, checkOut, stayType);
+            const startDay = mark === "start";
+            const endDay = mark === "end";
             const bookedRangeDay = isBooked(day);
             const booked = bookedRangeDay && !endDay;
-            const inRange = Boolean(
-              checkIn && checkOut && day > checkIn && day < checkOut,
-            );
+            const inRange = mark === "inside";
+            const startLabel = dayTour ? ", day tour date" : ", check-in";
             const blockedByRange =
               selectingCheckout &&
               day > checkIn &&
@@ -239,9 +248,9 @@ export function DateRangePicker({
                 ? `${formatStayDate(day)}, unavailable because the date range overlaps booked nights`
                 : booked
                   ? `${formatStayDate(day)}, booked`
-                  : `${formatStayDate(day)}${startDay ? ", check-in" : ""}${inRange ? ", in selected stay" : ""}${disabled && day < minDate ? ", advance booking required" : ""}${tooFar(day) ? ", beyond the booking limit" : ""}`;
+                  : `${formatStayDate(day)}${startDay ? startLabel : ""}${inRange ? ", in selected stay" : ""}${disabled && day < minDate ? ", advance booking required" : ""}${tooFar(day) ? ", beyond the booking limit" : ""}`;
             const label = info
-              ? `${formatStayDate(day)}, ${info.full}${startDay ? ", check-in" : ""}${endDay ? ", check-out" : ""}`
+              ? `${formatStayDate(day)}, ${info.full}${startDay ? startLabel : ""}${endDay ? ", check-out" : ""}`
               : baseLabel;
             // Days from the neighbouring month stay as empty grid cells: the
             // same date also renders in that month's own grid, and a second
@@ -274,9 +283,9 @@ export function DateRangePicker({
                   {(startDay || endDay) && (
                     <span
                       aria-hidden="true"
-                      className="text-2xs font-bold leading-none"
+                      className="text-center text-2xs font-bold leading-none"
                     >
-                      {startDay ? "In" : "Out"}
+                      {endDay ? "Out" : dayTour ? "Day tour" : "In"}
                     </span>
                   )}
                 </button>
@@ -323,7 +332,7 @@ export function DateRangePicker({
         <p className="text-sm font-semibold text-ink">
           {!staff
             ? "Select your dates"
-            : stayType === "day_tour"
+            : dayTour
               ? "Select a date to add a day tour or block it. Select a booked date to see its details."
               : "Select a check-in and check-out date to block them or add a booking. Select a booked date to see its details."}
         </p>
@@ -379,7 +388,9 @@ export function DateRangePicker({
           {
             swatch: "border-brand bg-brand",
             name: "Selected",
-            detail: "your check-in and check-out dates",
+            detail: dayTour
+              ? "your day tour date"
+              : "your check-in and check-out dates",
           },
           {
             swatch: "border-cal-booked bg-cal-booked",
@@ -412,20 +423,24 @@ export function DateRangePicker({
       <p hidden={staff} className="text-xs leading-5 text-ink-muted">
         Book at least {minAdvanceDays} {minAdvanceDays === 1 ? "day" : "days"}{" "}
         ahead
-        {minDate ? ` (earliest: ${formatStayDate(minDate)})` : ""}. Check-out
-        day isn’t counted as a night.
-        {maxNights !== undefined && ` Stays can be up to ${maxNights} nights.`}
+        {minDate ? ` (earliest: ${formatStayDate(minDate)})` : ""}.
+        {dayTour
+          ? ` Day tour hours are ${STAY_HOURS.day_tour} on the selected date.`
+          : " The check-out day is not counted as a night."}
+        {!dayTour &&
+          maxNights !== undefined &&
+          ` Stays can be up to ${maxNights} nights.`}
         {maxDate !== undefined &&
-          ` Bookings open up to ${bookingWindowLabel(nightsBetween(todayManila(), maxDate))} ahead: check-in until ${formatStayDate(maxDate)}.`}
+          ` Bookings open up to ${bookingWindowLabel(nightsBetween(todayManila(), maxDate))} ahead: ${dayTour ? "dates" : "check-in"} until ${formatStayDate(maxDate)}.`}
       </p>
       <p
         aria-live="polite"
         className="min-h-5 text-sm font-medium text-brand-dark"
       >
-        {stayType === "day_tour"
+        {dayTour
           ? checkIn
-            ? `Day tour: ${formatStayDate(checkIn)}`
-            : "Choose a date."
+            ? `Day tour: ${formatStayDate(checkIn)}, ${STAY_HOURS.day_tour}.`
+            : "Choose your day tour date."
           : nightCount > 0
             ? `${nightCount} ${nightCount === 1 ? "night" : "nights"}: ${formatStayDate(checkIn)} to ${formatStayDate(checkOut)} (check-out not included)`
             : checkIn
