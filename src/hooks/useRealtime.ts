@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useId, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   applyRealtimeChange,
@@ -26,10 +26,12 @@ export function useRealtime<RowType extends RealtimeRow = RealtimeRow>(
   }, [handler]);
 
   const channelRef = useRef<RealtimeChannel | null>(null);
+  // Unique per caller: a channel still closing must not be handed to a new one.
+  const id = useId();
 
   useEffect(() => {
     const channel = supabase.channel(
-      `realtime:${table}:${event}:${options?.filter ?? "all"}`,
+      `realtime:${table}:${event}:${options?.filter ?? "all"}:${id}`,
     );
     channelRef.current = channel;
 
@@ -51,7 +53,7 @@ export function useRealtime<RowType extends RealtimeRow = RealtimeRow>(
         channelRef.current = null;
       }
     };
-  }, [table, event, options?.filter]);
+  }, [table, event, options?.filter, id]);
 
   const unsubscribe = useCallback(() => {
     const channel = channelRef.current;

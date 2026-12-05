@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { buttonClass } from "@/components/ui/buttonStyles";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { getBookingRules } from "@/lib/db";
+import { getActiveUnits, getBookingRules } from "@/lib/db";
+import { dayTourRate, nightlyRate, offersDayTour } from "@/lib/pricing";
+import type { Unit } from "@/lib/types";
 import { formatCurrency } from "@/lib/format";
 import { useAuth } from "@/features/auth/useAuth";
 import {
@@ -17,7 +19,18 @@ import {
 } from "@/lib/policies";
 import { ChevronDown } from "lucide-react";
 
-function questions(minDays: number) {
+function rateSentence(unit?: Unit) {
+  if (!unit) return "";
+  const list = (rate: (guests: number) => number) =>
+    `${formatCurrency(rate(2))} for 1–2 guests, ${formatCurrency(rate(3))} for 3 and ${formatCurrency(rate(4))} for 4`;
+  const overnight = `Overnight rates are charged per night: ${list((n) => nightlyRate(unit, n))}. `;
+  const dayTour = offersDayTour(unit)
+    ? `Day tours run from 8:00 AM to 5:00 PM: ${list((n) => dayTourRate(unit, n))}. `
+    : "";
+  return overnight + dayTour;
+}
+
+function questions(minDays: number, unit?: Unit) {
   const days = `${minDays} ${minDays === 1 ? "day" : "days"}`;
   return [
     {
@@ -37,8 +50,7 @@ function questions(minDays: number) {
     },
     {
       title: "How are rates charged, and do you offer day tours?",
-      answer:
-        "Yes, we offer both overnight stays and day tours. Overnight rates are charged per night: ₱1,899 for 1–2 guests, ₱2,399 for 3 and ₱2,899 for 4. Day tours run from 8:00 AM to 5:00 PM: ₱1,599 for 1–2 guests, ₱2,099 for 3 and ₱2,599 for 4. Each room’s page shows its current rates. The regular rate applies on holidays and on PH Arena concert dates.",
+      answer: `Yes, we offer both overnight stays and day tours. ${rateSentence(unit)}Each room’s page shows its current rates. The regular rate applies on holidays and on PH Arena concert dates.`,
     },
     {
       title: "What time are check-in and check-out?",
@@ -66,7 +78,7 @@ function questions(minDays: number) {
     {
       title: "How are inquiry categories used?",
       answer:
-        "You choose a topic when you send an inquiry, and StaySync also reads your message to help our team route it. Booking request is about requesting a stay, Availability is about open dates, General question covers other information, and Concern is a complaint or problem for our team to review.",
+        "You do not need to choose a topic. StaySync reads your message and files it as a booking request, an availability question, a general question or a concern, so our team can route it. Our team may correct the category.",
     },
   ];
 }
@@ -76,7 +88,12 @@ export default function Help() {
   const isStaff = user?.role === "admin" || user?.role === "super_admin";
   const [depositAmount, setDepositAmount] = useState(DEFAULT_DOWN_PAYMENT);
   const [minDays, setMinDays] = useState(1);
+  const [room, setRoom] = useState<Unit>();
   useEffect(() => {
+    // The two GilMars rooms share one rate card; without it the line is left out.
+    void getActiveUnits()
+      .then((units) => setRoom(units.find((unit) => unit.is_protected)))
+      .catch(() => undefined);
     void getBookingRules()
       .then((rules) => {
         setDepositAmount(rules.deposit_amount);
@@ -96,7 +113,7 @@ export default function Help() {
         >
           Frequently asked questions
         </h2>
-        {questions(minDays).map((item) => (
+        {questions(minDays, room).map((item) => (
           <details
             key={item.title}
             className="group border-b border-rule-strong py-2"

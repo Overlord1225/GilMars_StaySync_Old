@@ -5,7 +5,7 @@ import { getStaffNotifications, markStaffNotificationsSeen } from "@/lib/db";
 import { notificationText, unreadCount } from "@/lib/notifications";
 import type { StaffNotification } from "@/lib/types";
 
-/** Mount once: every caller opens its own realtime channel. */
+/** Mount once and pass the result down, so one event raises one toast. */
 export function useStaffNotifications() {
   const { showToast } = useToast();
   const [rows, setRows] = useState<StaffNotification[]>([]);
