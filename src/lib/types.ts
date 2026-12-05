@@ -13,7 +13,6 @@ export type Reservation = Tables<"reservations">;
 export type Inquiry = Tables<"inquiries">;
 export type InquiryReply = Tables<"inquiry_replies">;
 export type ReservationStaffNote = Tables<"reservation_staff_notes">;
-export type GuestPreferences = Tables<"guest_preferences">;
 export type DeletionRequest = Tables<"account_deletion_requests">;
 export type TestInquiry = Tables<"test_inquiries">;
 export type BookingRule = Tables<"booking_rules">;
