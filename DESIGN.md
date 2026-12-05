@@ -263,7 +263,7 @@ Use these before writing markup. Match their props; do not restyle from the outs
 
 ### Booking and legal patterns
 
-- **Booking box** (`public/BookingPanel.tsx` with `useBooking.ts`): the one dates-and-guests form, shared by the unit page and Our rooms (which adds a Room select). Never build a second one.
+- **Booking box** (`public/BookingPanel.tsx` with `useBooking.ts`): the one dates-and-guests form, used on the unit page. Never build a second one.
 - **Date picker** (`public/DateRangePicker.tsx`): selected ends are `brand` fills, the range is `brand-light`, pending days `cal-pending`, booked or blocked `cal-booked`, with a worded legend. A day tour selects a single date.
 - **Legal pages** (`pages/Legal.tsx`): `max-w-3xl`, one `Card` holding numbered sections separated by rules, bulleted clauses. Terms and Privacy switch with two underline link tabs.
 
