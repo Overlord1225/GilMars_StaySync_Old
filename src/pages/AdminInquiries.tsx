@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { InquiryCard } from "@/components/admin/InquiryCard";
 import { Button } from "@/components/ui/Button";
-import { buttonClass } from "@/components/ui/buttonStyles";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Textarea } from "@/components/ui/Textarea";
-import { Select } from "@/components/ui/Select";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/useToast";
 import { useAuth } from "@/features/auth/useAuth";
 import {
@@ -18,26 +15,29 @@ import {
   getAllInquiries,
   hideInquiry,
   getAllProfiles,
+  getAllUnits,
+  getBookingRules,
   getInquiryReplies,
+  getStaffReservations,
   updateInquiry,
 } from "@/lib/db";
-import { useInquiriesRealtime } from "@/hooks/useRealtime";
-import { formatStayDate } from "@/lib/format";
-import { categoryLabels, statusLabels } from "@/lib/inquiryLabels";
+import {
+  useInquiriesRealtime,
+  useReservationsRealtime,
+} from "@/hooks/useRealtime";
+import { todayManila } from "@/lib/dates";
+import { adminStatusLabels } from "@/lib/inquiryLabels";
+import { DEFAULT_DOWN_PAYMENT } from "@/lib/policies";
 import type {
   Inquiry,
   InquiryCategory,
   InquiryReply,
   InquiryStatus,
   Profile,
+  Reservation,
+  Unit,
 } from "@/lib/types";
 
-const categories: InquiryCategory[] = [
-  "booking_request",
-  "availability_inquiry",
-  "general_question",
-  "complaint",
-];
 const statuses: InquiryStatus[] = ["new", "in_progress", "resolved"];
 
 type Tab = "attention" | "all" | InquiryCategory;
@@ -62,6 +62,9 @@ export default function AdminInquiries() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [rows, setRows] = useState<Inquiry[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [units, setUnits] = useState<Unit[]>([]);
+  const [reservations, setReservations] = useState<Reservation[]>();
+  const [downPayment, setDownPayment] = useState(DEFAULT_DOWN_PAYMENT);
   const [tab, setTab] = useState<Tab>("attention");
   const [page, setPage] = useState(1);
   const [filterStatus, setFilterStatus] = useState("all");
@@ -82,6 +85,15 @@ export default function AdminInquiries() {
         getAllProfiles(),
         getInquiryReplies(),
       ]);
+      // Availability is secondary: the inbox still loads without it.
+      const [unitRows, bookingRows, rules] = await Promise.all([
+        getAllUnits().catch(() => []),
+        getStaffReservations().catch(() => undefined),
+        getBookingRules().catch(() => undefined),
+      ]);
+      setUnits(unitRows);
+      setReservations(bookingRows);
+      if (rules) setDownPayment(Number(rules.deposit_amount));
       setReplies(replyRows);
       setError("");
       setRows(inquiries);
@@ -98,6 +110,7 @@ export default function AdminInquiries() {
     void Promise.resolve().then(load);
   }, [load, reload]);
   useInquiriesRealtime(() => setReload((value) => value + 1));
+  useReservationsRealtime(() => setReload((value) => value + 1));
 
   const names = useMemo(
     () =>
@@ -287,42 +300,47 @@ export default function AdminInquiries() {
           </>
         }
       />
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Category">
-        {tabs.map(([id, label]) => (
-          <Button
-            key={id}
-            variant={tab === id ? "primary" : "outline"}
-            aria-pressed={tab === id}
-            onClick={() => {
-              setTab(id);
-              setPage(1);
-              if (pinnedId) setSearchParams({}, { replace: true });
-            }}
-          >
-            {label} (
-            {id === "all"
-              ? rows.length
-              : rows.filter(
-                  (row) => row.status !== "resolved" && inTab(row, id),
-                ).length}
-            )
-          </Button>
-        ))}
-      </div>
-      <div className="max-w-xs">
-        <Select
-          id="inquiry-status-filter"
-          label="Status"
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
+        <div
+          className="flex flex-1 flex-wrap gap-2"
+          role="group"
+          aria-label="Category"
+        >
+          {tabs.map(([id, label]) => (
+            <Button
+              key={id}
+              className="px-3! text-sm"
+              variant={tab === id ? "primary" : "outline"}
+              aria-pressed={tab === id}
+              onClick={() => {
+                setTab(id);
+                setPage(1);
+                if (pinnedId) setSearchParams({}, { replace: true });
+              }}
+            >
+              {label} (
+              {id === "all"
+                ? rows.length
+                : rows.filter(
+                    (row) => row.status !== "resolved" && inTab(row, id),
+                  ).length}
+              )
+            </Button>
+          ))}
+        </div>
+        <select
+          aria-label="Filter by status"
           value={filterStatus}
           onChange={(event) => setFilterStatus(event.target.value)}
+          className="min-h-11 shrink-0 rounded-control border border-rule-strong bg-surface px-3 text-sm text-ink pointer-coarse:min-h-12"
         >
           <option value="all">All statuses</option>
           {statuses.map((status) => (
             <option key={status} value={status}>
-              {statusLabels[status]}
+              {adminStatusLabels[status]}
             </option>
           ))}
-        </Select>
+        </select>
       </div>
       {pinnedId && (
         <p className="mb-4 text-sm text-ink-muted">
@@ -349,148 +367,33 @@ export default function AdminInquiries() {
         <Card as="section" padded={false} aria-label="Inquiries">
           <ul className="divide-y divide-rule">
             {shown.map((row) => (
-              <li key={row.id} className="space-y-4 p-4 sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm text-ink-muted">
-                      {row.guest_id
-                        ? (names.get(row.guest_id) ?? "Guest")
-                        : `${row.contact_name} · Guest (no account)`}{" "}
-                      · {formatStayDate((row.created_at ?? "").slice(0, 10))}
-                    </p>
-                    <p className="text-sm text-ink-muted">
-                      {row.contact_email ??
-                        profiles.find((item) => item.id === row.guest_id)
-                          ?.email}
-                      {row.preferred_check_in &&
-                        ` · Preferred dates: ${formatStayDate(row.preferred_check_in)}${row.preferred_check_out ? ` to ${formatStayDate(row.preferred_check_out)}` : ""}`}
-                    </p>
-                    <h2 className="mt-1 font-heading text-xl text-brand-dark">
-                      {row.subject || "Guest message"}
-                    </h2>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <StatusBadge status={row.status} />
-                    <Button
-                      variant="danger"
-                      disabled={busyId === row.id}
-                      aria-label={`Delete inquiry: ${row.subject || "Guest message"}`}
-                      onClick={() => setDeleteTarget(row)}
-                    >
-                      Delete
-                    </Button>
-                  </div>
-                </div>
-                <p className="whitespace-pre-wrap text-sm leading-6 text-ink">
-                  {row.message}
-                </p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Select
-                    id={`category-${row.id}`}
-                    label="Category"
-                    value={row.category ?? "general_question"}
-                    disabled={busyId === row.id}
-                    onChange={(event) =>
-                      void save(row, {
-                        category: event.target.value as InquiryCategory,
-                      })
-                    }
-                  >
-                    {categories.map((category) => (
-                      <option key={category} value={category}>
-                        {categoryLabels[category]}
-                      </option>
-                    ))}
-                  </Select>
-                  <Select
-                    id={`status-${row.id}`}
-                    label="Status"
-                    value={row.status}
-                    disabled={busyId === row.id}
-                    onChange={(event) =>
-                      void save(row, {
-                        status: event.target.value as InquiryStatus,
-                      })
-                    }
-                  >
-                    {statuses.map((status) => (
-                      <option key={status} value={status}>
-                        {statusLabels[status]}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                {replies
-                  .filter((reply) => reply.inquiry_id === row.id)
-                  .map((reply) => (
-                    <div
-                      key={reply.id}
-                      className="rounded-card bg-brand-light p-3 text-sm"
-                    >
-                      <p className="text-xs font-semibold text-brand-dark">
-                        {reply.from_guest ? "Guest" : "Staff reply"} ·{" "}
-                        {formatStayDate(reply.created_at.slice(0, 10))}
-                      </p>
-                      <p className="mt-1 whitespace-pre-wrap text-ink">
-                        {reply.message}
-                      </p>
-                    </div>
-                  ))}
-                {row.guest_id ? (
-                  <form
-                    className="space-y-2"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void sendReply(row);
-                    }}
-                  >
-                    <Textarea
-                      id={`reply-${row.id}`}
-                      label="Reply to guest"
-                      maxLength={2000}
-                      value={drafts[row.id] ?? ""}
-                      onChange={(event) =>
-                        setDrafts({ ...drafts, [row.id]: event.target.value })
-                      }
-                    />
-                    <Button
-                      type="submit"
-                      disabled={
-                        busyId === row.id || !(drafts[row.id] ?? "").trim()
-                      }
-                    >
-                      Send reply
-                    </Button>
-                  </form>
-                ) : (
-                  <a
-                    className={buttonClass("outline")}
-                    href={`mailto:${row.contact_email}`}
-                  >
-                    Reply by email
-                  </a>
-                )}
-                {row.category_source === "auto" && (
-                  <p className="text-xs text-ink-muted">
-                    {row.matched_keywords.length
-                      ? `Sorted automatically. Matched: ${row.matched_keywords.join(", ")}`
-                      : "No keyword matched, so it is filed as a general question."}
-                  </p>
-                )}
-                {(row.guest_category && row.guest_category !== row.category) ||
-                row.category_source === "admin" ? (
-                  <p className="text-xs text-ink-muted">
-                    {row.guest_category &&
-                      row.guest_category !== row.category &&
-                      `Guest chose: ${categoryLabels[row.guest_category]}. `}
-                    {row.category_source === "admin" && (
-                      <span className="font-medium text-brand-dark">
-                        Corrected by admin
-                      </span>
-                    )}
-                  </p>
-                ) : null}
-              </li>
+              <InquiryCard
+                key={row.id}
+                inquiry={row}
+                guestName={
+                  row.guest_id
+                    ? (names.get(row.guest_id) ?? "Guest")
+                    : (row.contact_name ?? "Guest")
+                }
+                email={
+                  row.contact_email ??
+                  profiles.find((item) => item.id === row.guest_id)?.email ??
+                  ""
+                }
+                replies={replies.filter((reply) => reply.inquiry_id === row.id)}
+                units={units}
+                reservations={reservations}
+                downPayment={downPayment}
+                today={todayManila()}
+                draft={drafts[row.id] ?? ""}
+                busy={busyId === row.id}
+                onDraft={(value) =>
+                  setDrafts((current) => ({ ...current, [row.id]: value }))
+                }
+                onReply={() => void sendReply(row)}
+                onChange={(changes) => void save(row, changes)}
+                onDelete={() => setDeleteTarget(row)}
+              />
             ))}
           </ul>
         </Card>

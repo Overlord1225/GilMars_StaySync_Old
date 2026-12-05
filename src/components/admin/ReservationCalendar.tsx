@@ -15,11 +15,20 @@ import { addAirbnbReservation, addDateBlock } from "@/lib/db";
 import { friendlyReservationError } from "@/lib/reservationErrors";
 import type { Reservation, Unit } from "@/lib/types";
 
+export type BookingPrefill = {
+  guestName: string;
+  checkIn: string;
+  checkOut: string;
+  notes: string;
+};
+
 type Props = {
   units: Unit[];
   rows: Reservation[];
   unitId: string;
   initialCheckIn: string;
+  /** Details carried over from an inquiry; opens the "Add booking" form. */
+  prefill?: BookingPrefill;
   onUnitChange: (unitId: string) => void;
   nameOf: (row: Reservation) => string;
   onInspect: (reservationId: string) => void;
@@ -33,6 +42,7 @@ export function ReservationCalendar({
   rows,
   unitId,
   initialCheckIn,
+  prefill,
   onUnitChange,
   nameOf,
   onInspect,
@@ -41,11 +51,17 @@ export function ReservationCalendar({
   const { showToast } = useToast();
   // The page keys this component by room, so a room change resets the pick.
   const [{ checkIn, checkOut }, setPick] = useState({
-    checkIn: initialCheckIn,
-    checkOut: "",
+    checkIn: prefill?.checkIn || initialCheckIn,
+    checkOut: prefill?.checkOut ?? "",
   });
-  const [mode, setMode] = useState<"block" | "airbnb">("block");
-  const [form, setForm] = useState(emptyForm);
+  const [mode, setMode] = useState<"block" | "airbnb">(
+    prefill ? "airbnb" : "block",
+  );
+  const [form, setForm] = useState(() =>
+    prefill
+      ? { ...emptyForm, guestName: prefill.guestName, notes: prefill.notes }
+      : emptyForm,
+  );
   const [busy, setBusy] = useState(false);
   const unit = units.find((item) => item.id === unitId);
   const [wantsDayTour, setWantsDayTour] = useState(false);

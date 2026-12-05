@@ -12,3 +12,9 @@ export const statusLabels: Record<InquiryStatus, string> = {
   in_progress: "In progress",
   resolved: "Resolved",
 };
+
+/** Inbox wording: an inquiry in progress is one staff have replied to. */
+export const adminStatusLabels: Record<InquiryStatus, string> = {
+  ...statusLabels,
+  in_progress: "Replied",
+};

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -13,7 +13,10 @@ import { Badge } from "@/components/ui/Badge";
 import { Pagination } from "@/components/ui/Pagination";
 import { sourceLabel } from "@/lib/calendar";
 import { friendlyReservationError } from "@/lib/reservationErrors";
-import { ReservationCalendar } from "@/components/admin/ReservationCalendar";
+import {
+  ReservationCalendar,
+  type BookingPrefill,
+} from "@/components/admin/ReservationCalendar";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/useToast";
 import {
@@ -117,6 +120,11 @@ export default function AdminReservations() {
     null,
   );
   const pinnedId = searchParams.get("id");
+  // Sent by "Convert to reservation" in the inbox; kept out of the URL.
+  const location = useLocation();
+  const [prefill, setPrefill] = useState(
+    () => (location.state as { prefill?: BookingPrefill } | null)?.prefill,
+  );
 
   useEffect(() => {
     setSearchParams(
@@ -474,6 +482,7 @@ export default function AdminReservations() {
         rows={rows}
         unitId={calendarUnitId}
         initialCheckIn={startDate}
+        prefill={prefill}
         onUnitChange={(id) => {
           setUnitFilter(id);
           setStartDate("");
@@ -490,6 +499,7 @@ export default function AdminReservations() {
         nameOf={guestName}
         onInspect={showReservation}
         onCreated={(id, message) => {
+          setPrefill(undefined);
           showToast(message, "success", undoCreate(id));
           setRefresh((value) => value + 1);
         }}
