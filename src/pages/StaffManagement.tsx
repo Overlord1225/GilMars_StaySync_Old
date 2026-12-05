@@ -44,6 +44,7 @@ export default function StaffManagement() {
     temporaryPassword: "",
   });
   const [creating, setCreating] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [pendingChange, setPendingChange] =
     useState<PendingProfileChange | null>(null);
   const [reason, setReason] = useState("");
@@ -154,6 +155,7 @@ export default function StaffManagement() {
       setNewStaff({ fullName: "", email: "", temporaryPassword: "" });
       await loadStaff();
       showToast("Admin account created.", "success");
+      setAdding(false);
       void auditLog({
         action: "staff.create",
         targetTable: "profiles",
@@ -306,6 +308,9 @@ export default function StaffManagement() {
         title="Accounts"
         actions={
           <>
+            <Button aria-expanded={adding} onClick={() => setAdding(!adding)}>
+              {adding ? "Close form" : "Add admin"}
+            </Button>
             <Button
               variant="outline"
               onClick={() => {
@@ -335,71 +340,76 @@ export default function StaffManagement() {
             label: `Admins (${admins.length})`,
             content: (
               <div className="space-y-6">
-                <Card>
-                  <form
-                    onSubmit={(event) => void createStaff(event)}
-                    className="grid gap-4 sm:grid-cols-2"
-                  >
-                    <div className="sm:col-span-2">
-                      <h2 className="font-heading text-lg text-brand-dark">
-                        Create admin account
-                      </h2>
-                      <p className="mt-1 text-sm text-ink-muted">
-                        A temporary password is required. Share it with the new
-                        staff member privately.
-                      </p>
-                    </div>
-                    <Input
-                      id="staff-name"
-                      label="Full name"
-                      autoComplete="name"
-                      required
-                      minLength={2}
-                      value={newStaff.fullName}
-                      onChange={(event) =>
-                        setNewStaff({
-                          ...newStaff,
-                          fullName: event.target.value,
-                        })
-                      }
-                    />
-                    <Input
-                      id="staff-email"
-                      label="Email"
-                      type="email"
-                      autoComplete="email"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      required
-                      value={newStaff.email}
-                      onChange={(event) =>
-                        setNewStaff({ ...newStaff, email: event.target.value })
-                      }
-                    />
-                    <Input
-                      id="staff-temporary-password"
-                      label="Temporary password"
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      minLength={PASSWORD_MIN_LENGTH}
-                      hint={`Use at least ${PASSWORD_MIN_LENGTH} characters.`}
-                      value={newStaff.temporaryPassword}
-                      onChange={(event) =>
-                        setNewStaff({
-                          ...newStaff,
-                          temporaryPassword: event.target.value,
-                        })
-                      }
-                    />
-                    <div className="sm:col-span-2">
-                      <Button type="submit" loading={creating}>
-                        Create admin
-                      </Button>
-                    </div>
-                  </form>
-                </Card>
+                {adding && (
+                  <Card>
+                    <form
+                      onSubmit={(event) => void createStaff(event)}
+                      className="grid gap-4 sm:grid-cols-2"
+                    >
+                      <div className="sm:col-span-2">
+                        <h2 className="font-heading text-lg text-brand-dark">
+                          Create admin account
+                        </h2>
+                        <p className="mt-1 text-sm text-ink-muted">
+                          A temporary password is required. Share it with the
+                          new staff member privately.
+                        </p>
+                      </div>
+                      <Input
+                        id="staff-name"
+                        label="Full name"
+                        autoComplete="name"
+                        required
+                        minLength={2}
+                        value={newStaff.fullName}
+                        onChange={(event) =>
+                          setNewStaff({
+                            ...newStaff,
+                            fullName: event.target.value,
+                          })
+                        }
+                      />
+                      <Input
+                        id="staff-email"
+                        label="Email"
+                        type="email"
+                        autoComplete="email"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        required
+                        value={newStaff.email}
+                        onChange={(event) =>
+                          setNewStaff({
+                            ...newStaff,
+                            email: event.target.value,
+                          })
+                        }
+                      />
+                      <Input
+                        id="staff-temporary-password"
+                        label="Temporary password"
+                        type="password"
+                        autoComplete="new-password"
+                        required
+                        minLength={PASSWORD_MIN_LENGTH}
+                        hint={`Use at least ${PASSWORD_MIN_LENGTH} characters.`}
+                        value={newStaff.temporaryPassword}
+                        onChange={(event) =>
+                          setNewStaff({
+                            ...newStaff,
+                            temporaryPassword: event.target.value,
+                          })
+                        }
+                      />
+                      <div className="sm:col-span-2">
+                        <Button type="submit" loading={creating}>
+                          Create admin
+                        </Button>
+                      </div>
+                    </form>
+                  </Card>
+                )}
                 {accountList(
                   admins,
                   "No admin accounts yet.",

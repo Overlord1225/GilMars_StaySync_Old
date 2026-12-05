@@ -18,7 +18,7 @@ export default function NotFound() {
             {home === "/" ? "Home" : "Go to my dashboard"}
           </Link>
           <Link to="/units" className={buttonClass("secondary")}>
-            Our rooms
+            Our units
           </Link>
         </div>
       </Card>

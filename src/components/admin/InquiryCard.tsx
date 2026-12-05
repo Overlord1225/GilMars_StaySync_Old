@@ -126,7 +126,7 @@ export function InquiryCard({
     request && (replies.length === 0 || Object.keys(edit).length > 0);
   const text = draft ?? (suggest ? template.slice(0, 2000) : "");
   const roomLabel =
-    chosen.length === 1 && chosen[0] ? chosen[0].name : "Any room";
+    chosen.length === 1 && chosen[0] ? chosen[0].name : "Any unit";
   const summary = request
     ? [
         roomLabel,
@@ -210,7 +210,7 @@ export function InquiryCard({
                 ))
               ) : (
                 <Badge variant={request.others.length ? "success" : "rejected"}>
-                  {request.others.length} of {activeUnits.length} rooms free
+                  {request.others.length} of {activeUnits.length} units free
                 </Badge>
               )}
             </span>
@@ -270,13 +270,13 @@ export function InquiryCard({
           />
           <Select
             id={`room-${inquiry.id}`}
-            label="Room"
+            label="Unit"
             value={unitId}
             onChange={(event) =>
               setEdit({ ...edit, unitId: event.target.value })
             }
           >
-            <option value="">Any room</option>
+            <option value="">Any unit</option>
             {activeUnits.map((unit) => (
               <option key={unit.id} value={unit.id}>
                 {unit.name}

@@ -133,7 +133,7 @@ export default function Landing() {
                     "focus-visible:ring-2 focus-visible:ring-white",
                   )}
                 >
-                  Our rooms
+                  Our units
                 </Link>
                 <Link
                   to="/inquire"
@@ -154,15 +154,15 @@ export default function Landing() {
                   id="units-heading"
                   className="text-3xl text-brand-dark sm:text-4xl"
                 >
-                  Our rooms
+                  Our units
                 </h2>
               </div>
             </div>
             {units?.length === 0 && (
               <p className="mt-8 text-ink-muted">
-                The rooms did not load here.{" "}
+                The units did not load here.{" "}
                 <Link to="/units" className="font-medium text-brand underline">
-                  See our rooms
+                  See our units
                 </Link>
                 .
               </p>
@@ -170,7 +170,7 @@ export default function Landing() {
             {units === null ? (
               <Skeleton
                 className="mt-8 aspect-card w-full max-w-2xl rounded-card"
-                label="Loading rooms"
+                label="Loading units"
               />
             ) : (
               <ul className="mt-8 grid gap-8 md:grid-cols-2">
@@ -179,7 +179,6 @@ export default function Landing() {
                     key={unit.id}
                     unit={unit}
                     to={`/units/${unit.id}`}
-                    compact
                   />
                 ))}
               </ul>
@@ -203,7 +202,7 @@ export default function Landing() {
                 {[
                   {
                     title: "Choose your dates",
-                    text: `Select an available room and dates at least ${minimumAdvanceDays} ${minimumAdvanceDays === 1 ? "day" : "days"} in advance.`,
+                    text: `Select an available unit and dates at least ${minimumAdvanceDays} ${minimumAdvanceDays === 1 ? "day" : "days"} in advance.`,
                   },
                   {
                     title: "Review and accept",
@@ -375,7 +374,7 @@ export default function Landing() {
                     {
                       term: "Cleaning fee",
                       amount: CLEANING_FEE,
-                      note: "Charged only if the room is left dirty.",
+                      note: "Charged only if the unit is left dirty.",
                     },
                   ].map((fee) => (
                     <div

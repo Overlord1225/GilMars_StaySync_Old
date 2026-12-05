@@ -118,12 +118,12 @@ export function ReservationCalendar({
   }
 
   return (
-    <Card as="section" aria-label="Room calendar">
+    <Card as="section" aria-label="Unit calendar">
       <div className="space-y-4">
         <div className="max-w-sm">
           <Select
             id="calendar-unit"
-            label="Room calendar"
+            label="Unit calendar"
             value={unitId}
             onChange={(event) => onUnitChange(event.target.value)}
           >
@@ -154,7 +154,6 @@ export function ReservationCalendar({
           checkIn={checkIn}
           checkOut={checkOut}
           minDate={todayManila()}
-          minAdvanceDays={0}
           maxNights={dayTour ? 1 : undefined}
           stayType={stayType}
           blockedRanges={rows.filter(

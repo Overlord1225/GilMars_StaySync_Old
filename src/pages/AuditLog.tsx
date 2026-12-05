@@ -24,11 +24,20 @@ const ACTION_LABELS: Record<string, string> = {
   "reservation.confirmed": "Confirmed a reservation",
   "reservation.rejected": "Rejected a reservation",
   "reservation.cancelled": "Cancelled a reservation",
-  "reservation.completed": "Marked a stay completed",
+  "reservation.completed": "Marked a reservation completed",
   "reservation.deposit": "Recorded a down payment",
-  "reservation.rescheduled": "Rescheduled a stay",
+  "reservation.rescheduled": "Rescheduled a reservation",
   "inquiry.status": "Changed inquiry status",
   "inquiry.category": "Changed inquiry category",
+  inquiry_deleted: "Deleted an inquiry",
+  review_hidden: "Hid a review",
+  "staff.email": "Changed account email",
+  "staff.full_name": "Changed account name",
+};
+
+const ROLE_LABELS: Record<string, string> = {
+  super_admin: "Owner",
+  admin: "Admin",
 };
 
 function actionLabel(action: string) {
@@ -195,7 +204,7 @@ export default function AuditLog() {
                     <td className="px-4 py-3">
                       {row.actor_email}
                       <span className="block text-xs text-ink-muted">
-                        {row.actor_role}
+                        {ROLE_LABELS[row.actor_role ?? ""] ?? row.actor_role}
                       </span>
                     </td>
                     <td className="px-4 py-3">{actionLabel(row.action)}</td>

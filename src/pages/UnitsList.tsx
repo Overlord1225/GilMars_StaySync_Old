@@ -27,8 +27,8 @@ export default function UnitsList() {
         if (mounted)
           setError(
             reason instanceof Error
-              ? "We were unable to load the stays. Please try again."
-              : "The stays could not be loaded.",
+              ? "We were unable to load the units. Please try again."
+              : "The units could not be loaded.",
           );
       })
       .finally(() => {
@@ -49,8 +49,8 @@ export default function UnitsList() {
     <div className="min-h-[70vh] bg-paper px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
       <div className="reveal mx-auto max-w-7xl space-y-8 lg:space-y-10">
         <PageHeader
-          title="Our rooms"
-          breadcrumbs={[{ label: "Home", href: "/" }, { label: "Our rooms" }]}
+          title="Our units"
+          breadcrumbs={[{ label: "Home", href: "/" }, { label: "Our units" }]}
           actions={
             user ? (
               <Link
@@ -70,7 +70,7 @@ export default function UnitsList() {
         {error ? (
           <EmptyState
             headingLevel={2}
-            title="The stays did not load"
+            title="The units did not load"
             description={error}
             action={
               <Button variant="outline" onClick={retryLoad}>
@@ -80,21 +80,21 @@ export default function UnitsList() {
           />
         ) : loading ? (
           <div
-            aria-label="Loading stays"
+            aria-label="Loading units"
             className="grid gap-6 md:grid-cols-2 md:gap-10"
           >
             {[1, 2].map((item) => (
               <div key={item} className="space-y-3">
                 <Skeleton
                   className="aspect-card w-full rounded-card"
-                  label="Loading stay photo"
+                  label="Loading unit photo"
                 />
                 <div className="space-y-3">
-                  <Skeleton className="h-6 w-2/3" label="Loading stay name" />
+                  <Skeleton className="h-6 w-2/3" label="Loading unit name" />
                   <Skeleton className="h-4 w-1/2" label="Loading capacity" />
                   <Skeleton
                     className="h-10 w-full"
-                    label="Loading stay details"
+                    label="Loading unit details"
                   />
                 </div>
               </div>
@@ -103,8 +103,8 @@ export default function UnitsList() {
         ) : !units.length ? (
           <EmptyState
             headingLevel={2}
-            title="No stays are available"
-            description="No rooms are available at this time."
+            title="No units are available"
+            description="No units are available at this time."
             action={
               <Button variant="outline" onClick={retryLoad}>
                 Check again

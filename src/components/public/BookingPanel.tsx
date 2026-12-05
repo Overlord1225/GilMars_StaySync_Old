@@ -82,7 +82,6 @@ export function BookingPanel({
           checkIn={checkIn}
           checkOut={checkOut}
           minDate={minDate}
-          minAdvanceDays={minAdvance}
           maxDate={addDays(todayManila(), rules?.max_advance_days ?? 365)}
           maxNights={isDayTour ? 1 : (rules?.max_stay_nights ?? 30)}
           stayType={stayType}
@@ -95,7 +94,7 @@ export function BookingPanel({
           role="alert"
           className="rounded-control border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700"
         >
-          We were unable to load blocked dates for this stay.{" "}
+          We were unable to load blocked dates for this unit.{" "}
           <button
             type="button"
             className="font-medium text-brand underline"
@@ -164,7 +163,7 @@ export function BookingPanel({
               </div>
             ) : (
               <p className="mt-2 text-sm leading-5 text-ink">
-                Please choose another date range or view another room.
+                Please choose another date range or view another unit.
               </p>
             )}
           </div>
@@ -172,7 +171,7 @@ export function BookingPanel({
       </div>
       {available && !isStaff && (
         <Link to={requestHref} className={buttonClass("primary", "w-full")}>
-          Book this room
+          Book this unit
         </Link>
       )}
       <details className="group text-sm text-ink-muted">
@@ -187,7 +186,7 @@ export function BookingPanel({
           The down payment, by GCash or bank transfer, confirms your stay. At
           check-in you also pay a {formatCurrency(SECURITY_DEPOSIT)} security
           deposit. A {formatCurrency(CLEANING_FEE)} cleaning fee applies only if
-          the room is left dirty. See the{" "}
+          the unit is left dirty. See the{" "}
           <Link className="text-brand underline" to="/house-rules">
             house rules
           </Link>
@@ -196,7 +195,7 @@ export function BookingPanel({
       </details>
       {!unit.is_active && (
         <p className="text-sm text-warning-800">
-          This stay is not accepting requests right now.
+          This unit is not accepting requests right now.
         </p>
       )}
     </Card>

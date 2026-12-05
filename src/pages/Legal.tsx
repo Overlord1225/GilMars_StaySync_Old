@@ -66,8 +66,8 @@ function content(
           {
             title: "Definitions",
             body: list([
-              `“GilMars” means ${BUSINESS_NAME}, ${BUSINESS_ADDRESS}, the owner and operator of the listed rooms.`,
-              "“Guest” means a person who inquires about or reserves a room.",
+              `“GilMars” means ${BUSINESS_NAME}, ${BUSINESS_ADDRESS}, the owner and operator of the listed units.`,
+              "“Guest” means a person who inquires about or reserves a unit.",
               "“Reservation” means a request or booking for an overnight stay or day tour.",
               "“Down Payment” means the fixed amount required to confirm a direct Reservation.",
             ]),
@@ -83,9 +83,9 @@ function content(
           {
             title: "Rates and prices",
             body: list([
-              "All rates are in Philippine pesos (₱) and are shown on each room page before booking.",
+              "All rates are in Philippine pesos (₱) and are shown on each unit page before booking.",
               "The total depends on the stay type, number of guests and number of nights, and is shown on the review step before the request is submitted.",
-              `A security deposit of ${formatCurrency(SECURITY_DEPOSIT)} is collected at check-in and refunded at check-out. A cleaning fee of ${formatCurrency(CLEANING_FEE)} applies only if the room is left dirty.`,
+              `A security deposit of ${formatCurrency(SECURITY_DEPOSIT)} is collected at check-in and refunded at check-out. A cleaning fee of ${formatCurrency(CLEANING_FEE)} applies only if the unit is left dirty.`,
               "Charges for loss, damage and extra items are listed in the House Rules.",
             ]),
           },
@@ -136,7 +136,7 @@ function content(
             body: (
               <ul className="list-disc space-y-1 pl-5">
                 <li>Present a valid ID at check-in.</li>
-                <li>Allow only registered guests in the room.</li>
+                <li>Allow only registered guests in the unit.</li>
                 <li>
                   Follow the{" "}
                   <Link className="text-brand underline" to="/house-rules">
@@ -206,8 +206,8 @@ function content(
             title: "Information collected",
             body: list([
               "Account data: name and email address, or the Google account name and email address when signing in with Google.",
-              "Reservation data: dates, room, number of guests, notes, accepted terms version, payment method, amount and reference number.",
-              "Review data: rating, comment and first name. Reviews are public on the room page.",
+              "Reservation data: dates, unit, number of guests, notes, accepted terms version, payment method, amount and reference number.",
+              "Review data: rating, comment and first name. Reviews are public on the unit page.",
               "Inquiry data: messages, preferred dates and the assigned category. For inquiries sent without an account, also the name and email address provided.",
               "Activity records: staff actions on accounts and Reservations.",
               "Device storage: your browser keeps your sign-in session and display settings. StaySync does not use advertising cookies.",
@@ -233,7 +233,7 @@ function content(
           {
             title: "Retention",
             body: list([
-              "Personal details of a Guest are cleared 30 days after the last check-out. A record of the stay (dates, room and booking source) and the sign-in email address are kept.",
+              "Personal details of a Guest are cleared 30 days after the last check-out. A record of the stay (dates, unit and booking source) and the sign-in email address are kept.",
               "The name and comment on a review are removed on the same schedule; the rating is kept.",
               "A name and email address sent with an inquiry without an account are kept until you ask for their removal.",
             ]),

@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { StayImage } from "@/components/public/StayImage";
 import { formatCurrency } from "@/lib/format";
-import { guestTierLines, offersDayTour } from "@/lib/pricing";
+import { offersDayTour } from "@/lib/pricing";
 import type { Unit } from "@/lib/types";
 
 /**
- * The one unit card used on the landing page and the stays list: photo,
- * name, price, guests, per-tier prices, amenities, then one call to
+ * The one unit card used on the landing page and the units list: photo,
+ * name, starting price, guests, amenities, then one call to
  * action. Page-specific rows (availability badge, description) go in children.
  */
 export function UnitCard({
@@ -16,7 +16,6 @@ export function UnitCard({
   as: Tag = "li",
   headingLevel = 3,
   className,
-  compact = false,
   children,
 }: {
   unit: Unit;
@@ -24,12 +23,9 @@ export function UnitCard({
   as?: "li" | "article";
   headingLevel?: 2 | 3;
   className?: string;
-  /** Hide the per-guest tier lines; the detail page already lists them. */
-  compact?: boolean;
   children?: ReactNode;
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
-  const tiers = compact ? [] : guestTierLines(unit);
   return (
     <Tag className={className}>
       <Link
@@ -45,6 +41,7 @@ export function UnitCard({
               {unit.name}
             </Heading>
             <p className="mt-2 inline-block border-b-2 border-mango font-heading text-xl tabular-nums text-brand-dark">
+              <span className="font-sans text-sm text-ink-muted">From </span>
               {formatCurrency(unit.price_per_night)}
               <span className="font-sans text-sm text-ink-muted"> / night</span>
             </p>
@@ -59,13 +56,6 @@ export function UnitCard({
             <p className="mt-2 text-sm text-ink-muted">
               Up to {unit.capacity} {unit.capacity === 1 ? "guest" : "guests"}
             </p>
-            {tiers.length > 0 && (
-              <ul className="mt-1 space-y-0.5 text-sm text-ink-muted">
-                {tiers.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            )}
           </div>
           {children}
           {unit.amenities.length > 0 && (

@@ -129,6 +129,7 @@ export default function AdminReservations() {
   const pinnedId = searchParams.get("id");
   // Sent by "Convert to reservation" in the inbox; kept out of the URL.
   const location = useLocation();
+  const [showFilters, setShowFilters] = useState(false);
   const [prefill, setPrefill] = useState(
     () => (location.state as { prefill?: BookingPrefill } | null)?.prefill,
   );
@@ -473,6 +474,14 @@ export default function AdminReservations() {
     });
   }
 
+  const moreFilters = [
+    typeFilter !== "all",
+    unitFilter !== "all",
+    sourceFilter !== "all",
+    Boolean(search),
+    Boolean(dateFrom || dateTo),
+  ].filter(Boolean).length;
+
   if (loading) return <PageState title="Reservations" />;
   if (error)
     return (
@@ -521,86 +530,29 @@ export default function AdminReservations() {
         }}
       />
       <div ref={listRef} />
-      <SegmentedControl
-        label="Stay type"
-        options={[
-          ["all", "All"],
-          ["overnight", "Overnight"],
-          ["day_tour", "Day tour"],
-        ]}
-        value={typeFilter}
-        onChange={(value) => {
-          setTypeFilter(value);
-          setPage(1);
-        }}
-      />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-        <Select
-          id="filter-status"
-          label="Status"
-          value={status}
-          onChange={(event) => setStatus(event.target.value as FilterStatus)}
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="w-full max-w-60">
+          <Select
+            id="filter-status"
+            label="Status"
+            value={status}
+            onChange={(event) => setStatus(event.target.value as FilterStatus)}
+          >
+            <option value="all">All statuses</option>
+            {STATUS_OPTIONS.map((item) => (
+              <option key={item} value={item}>
+                {item.charAt(0).toUpperCase() + item.slice(1)}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <Button
+          variant="outline"
+          aria-expanded={showFilters}
+          onClick={() => setShowFilters(!showFilters)}
         >
-          <option value="all">All statuses</option>
-          {STATUS_OPTIONS.map((item) => (
-            <option key={item} value={item}>
-              {item.charAt(0).toUpperCase() + item.slice(1)}
-            </option>
-          ))}
-        </Select>
-        <Select
-          id="filter-unit"
-          label="Room"
-          value={unitFilter}
-          onChange={(event) => {
-            setUnitFilter(event.target.value);
-            setStartDate("");
-          }}
-        >
-          <option value="all">All rooms</option>
-          {units.map((unit) => (
-            <option key={unit.id} value={unit.id}>
-              {unit.name}
-            </option>
-          ))}
-        </Select>
-        <Select
-          id="filter-source"
-          label="Source"
-          value={sourceFilter}
-          onChange={(event) => setSourceFilter(event.target.value)}
-        >
-          <option value="all">All sources</option>
-          <option value="staysync">StaySync</option>
-          <option value="airbnb">Airbnb</option>
-          <option value="block">Blocked</option>
-        </Select>
-        <Input
-          id="filter-search"
-          label="Guest name"
-          type="search"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-            setPage(1);
-          }}
-        />
-        <Input
-          id="filter-from"
-          label="From"
-          type="date"
-          value={dateFrom}
-          onChange={(event) => setDateFrom(event.target.value)}
-        />
-        <Input
-          id="filter-to"
-          label="To"
-          type="date"
-          value={dateTo}
-          onChange={(event) => setDateTo(event.target.value)}
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
+          Filters{moreFilters ? ` (${moreFilters})` : ""}
+        </Button>
         <Button
           variant="outline"
           disabled={
@@ -626,6 +578,76 @@ export default function AdminReservations() {
           Clear filters
         </Button>
       </div>
+      {showFilters && (
+        <div className="space-y-3">
+          <SegmentedControl
+            label="Stay type"
+            options={[
+              ["all", "All"],
+              ["overnight", "Overnight"],
+              ["day_tour", "Day tour"],
+            ]}
+            value={typeFilter}
+            onChange={(value) => {
+              setTypeFilter(value);
+              setPage(1);
+            }}
+          />
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+            <Select
+              id="filter-unit"
+              label="Unit"
+              value={unitFilter}
+              onChange={(event) => {
+                setUnitFilter(event.target.value);
+                setStartDate("");
+              }}
+            >
+              <option value="all">All units</option>
+              {units.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {unit.name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              id="filter-source"
+              label="Source"
+              value={sourceFilter}
+              onChange={(event) => setSourceFilter(event.target.value)}
+            >
+              <option value="all">All sources</option>
+              <option value="staysync">StaySync</option>
+              <option value="airbnb">Airbnb</option>
+              <option value="block">Blocked</option>
+            </Select>
+            <Input
+              id="filter-search"
+              label="Guest name"
+              type="search"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+            />
+            <Input
+              id="filter-from"
+              label="From"
+              type="date"
+              value={dateFrom}
+              onChange={(event) => setDateFrom(event.target.value)}
+            />
+            <Input
+              id="filter-to"
+              label="To"
+              type="date"
+              value={dateTo}
+              onChange={(event) => setDateTo(event.target.value)}
+            />
+          </div>
+        </div>
+      )}
       {pinnedId && (
         <p
           role="status"
@@ -672,7 +694,7 @@ export default function AdminReservations() {
                 <tr>
                   {[
                     "Guest and source",
-                    "Room",
+                    "Unit",
                     "Dates",
                     "Payment",
                     "Status",
@@ -730,8 +752,8 @@ export default function AdminReservations() {
                           {sourceLabel(row.source)}
                         </span>
                       </th>
-                      <td data-label="Room" className={cellClass}>
-                        {unitNames.get(row.unit_id) ?? "Stay"}
+                      <td data-label="Unit" className={cellClass}>
+                        {unitNames.get(row.unit_id) ?? "Unit"}
                       </td>
                       <td data-label="Dates" className={cellClass}>
                         {isDayTour(row.stay_type)
@@ -1091,7 +1113,7 @@ export default function AdminReservations() {
           );
         }}
         title="Hide this review?"
-        consequence="It will no longer appear on the room page. This cannot be undone here."
+        consequence="It will no longer appear on the unit page. This cannot be undone here."
         confirmLabel="Hide review"
         cancelLabel="Keep review"
       />

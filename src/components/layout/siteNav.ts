@@ -3,7 +3,7 @@ import type { UserRole } from "@/lib/types";
 export type NavLinkItem = { label: string; to: string };
 
 const explore: NavLinkItem[] = [
-  { label: "Our rooms", to: "/units" },
+  { label: "Our units", to: "/units" },
   { label: "FAQ", to: "/help" },
 ];
 

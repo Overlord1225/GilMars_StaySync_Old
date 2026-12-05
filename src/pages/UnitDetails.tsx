@@ -60,7 +60,7 @@ export default function UnitDetails() {
       .catch(() => {
         if (!mounted) return;
         setUnit(null);
-        setError("We were unable to load this stay. Please try again.");
+        setError("We were unable to load this unit. Please try again.");
       })
       .finally(() => {
         if (mounted) setLoadedRequest(key);
@@ -150,9 +150,9 @@ export default function UnitDetails() {
       <div className="px-4 py-16">
         <EmptyState
           headingLevel={1}
-          title={error ? "This stay did not load" : "Stay not found"}
+          title={error ? "This unit did not load" : "Unit not found"}
           description={
-            error ?? "The stay you are looking for may no longer be available."
+            error ?? "The unit you are looking for may no longer be available."
           }
           action={
             error ? (
@@ -161,7 +161,7 @@ export default function UnitDetails() {
               </Button>
             ) : (
               <Link className={buttonClass("outline")} to="/units">
-                Our rooms
+                Our units
               </Link>
             )
           }
@@ -187,7 +187,7 @@ export default function UnitDetails() {
             title={unit.name}
             breadcrumbs={[
               { label: "Home", href: "/" },
-              { label: "Our rooms", href: "/units" },
+              { label: "Our units", href: "/units" },
               { label: unit.name },
             ]}
           />
@@ -268,7 +268,7 @@ export default function UnitDetails() {
           <div className="space-y-10">
             <section className="reveal border-t border-rule-strong pt-6">
               <h2 className="font-heading text-3xl text-brand-dark sm:text-4xl">
-                About this room
+                About this unit
               </h2>
               {unit.description && (
                 <p className="mt-3 whitespace-pre-line leading-7 text-ink-muted">
@@ -329,7 +329,7 @@ export default function UnitDetails() {
             </section>
             <section className="reveal border-t border-rule-strong pt-6">
               <h2 className="font-heading text-3xl text-brand-dark sm:text-4xl">
-                What this room offers
+                What this unit offers
               </h2>
               {unit.amenities.length ? (
                 <>
@@ -357,7 +357,7 @@ export default function UnitDetails() {
                   <Modal
                     open={showAllAmenities}
                     onClose={() => setShowAllAmenities(false)}
-                    title="What this room offers"
+                    title="What this unit offers"
                   >
                     <ul className="grid gap-2.5 text-ink">
                       {unit.amenities.map((amenity) => (
@@ -412,7 +412,7 @@ export default function UnitDetails() {
                   </span>
                 </p>
                 <Link to={requestHref} className={buttonClass("primary")}>
-                  Book this room
+                  Book this unit
                 </Link>
               </>
             ) : (
