@@ -160,7 +160,7 @@ export default function AdminUnits() {
         .eq("id", unit.id);
       if (deleteError) {
         showToast(
-          "We were unable to delete this stay. If it has reservations, turn off “Accepting requests” instead.",
+          "We were unable to delete this unit. If it has reservations, turn off “Accepting requests” instead.",
           "error",
         );
         return;
@@ -170,7 +170,7 @@ export default function AdminUnits() {
         PHOTO_BUCKET,
         unit.image_urls.flatMap((url) => photoObjectPath(url) ?? []),
       ).catch(() => undefined);
-      showToast("Stay deleted.", "success");
+      showToast("Unit deleted.", "success");
       setReload((value) => value + 1);
     } finally {
       setDeleting(false);
@@ -245,7 +245,7 @@ export default function AdminUnits() {
         removedPhotos.flatMap((url) => photoObjectPath(url) ?? []),
       ).catch(() => undefined);
       setForm(null);
-      showToast("Stay details saved.", "success");
+      showToast("Unit details saved.", "success");
       setReload((value) => value + 1);
     } catch {
       // Do not leave this attempt's uploads behind in the bucket.
@@ -253,7 +253,7 @@ export default function AdminUnits() {
         () => undefined,
       );
       setError(
-        "Stay details could not be saved. Check the fields and photo permissions, then try again.",
+        "Unit details could not be saved. Check the fields and photo permissions, then try again.",
       );
     } finally {
       setSaving(false);
@@ -456,7 +456,7 @@ export default function AdminUnits() {
                   <div className="relative" key={url}>
                     <img
                       src={url}
-                      alt={`${form.name || "Stay"} photo ${index + 1}`}
+                      alt={`${form.name || "Unit"} photo ${index + 1}`}
                       className="size-20 rounded-control object-cover"
                     />
                     <button
@@ -475,7 +475,7 @@ export default function AdminUnits() {
             )}
             <div className="flex gap-2 sm:col-span-2">
               <Button type="submit" loading={saving}>
-                Save stay
+                Save unit
               </Button>
               <Button
                 type="button"
@@ -491,7 +491,7 @@ export default function AdminUnits() {
       )}
       {units.length === 0 ? (
         <EmptyState
-          title="No stays yet"
+          title="No units yet"
           description="Use Add unit to create the first one."
         />
       ) : (
@@ -533,7 +533,7 @@ export default function AdminUnits() {
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button variant="outline" onClick={() => edit(unit)}>
-                    Edit stay
+                    Edit unit
                   </Button>
                   {unit.is_protected ? (
                     <p className="self-center text-sm text-ink-muted">
@@ -567,7 +567,7 @@ export default function AdminUnits() {
           });
         }}
         title="Remove this photo?"
-        consequence="The photo is removed when you save this stay, and the file cannot be recovered after that."
+        consequence="The photo is removed when you save this unit, and the file cannot be recovered after that."
         confirmLabel="Remove photo"
         cancelLabel="Keep photo"
       />
@@ -579,7 +579,7 @@ export default function AdminUnits() {
         }}
         loading={deleting}
         title={`Delete "${deleteTarget?.name ?? ""}"?`}
-        consequence="This will permanently delete the stay and all its photos. This action cannot be undone."
+        consequence="This will permanently delete the unit and all its photos. This action cannot be undone."
         confirmLabel="Delete unit"
         cancelLabel="Keep unit"
       />

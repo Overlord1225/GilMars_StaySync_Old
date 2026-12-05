@@ -236,7 +236,7 @@ export default function AdminDashboard() {
     month.end,
     () => 0,
   ).map((entry) => ({
-    unit: unitNames.get(entry.unitId) ?? "Stay",
+    unit: unitNames.get(entry.unitId) ?? "Unit",
     percent: entry.occupancyPct,
   }));
   const monthly = reservationsByMonth(
@@ -334,8 +334,8 @@ export default function AdminDashboard() {
                 },
                 {
                   key: "stay",
-                  header: "Stay",
-                  render: (row) => unitNames.get(row.unit_id) ?? "Stay",
+                  header: "Unit",
+                  render: (row) => unitNames.get(row.unit_id) ?? "Unit",
                 },
                 {
                   key: "payment",
@@ -428,7 +428,7 @@ export default function AdminDashboard() {
                     {guestName(row)}
                     <span className="font-normal text-ink-muted">
                       {" "}
-                      · {unitNames.get(row.unit_id) ?? "Stay"}
+                      · {unitNames.get(row.unit_id) ?? "Unit"}
                       {isDayTour(row.stay_type) && " · Day tour"}
                     </span>
                   </p>

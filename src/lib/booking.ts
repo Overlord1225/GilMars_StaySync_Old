@@ -24,7 +24,7 @@ export function bookingNote(
     case "rejected":
       return row.rejection_reason
         ? `Not approved: ${row.rejection_reason}`
-        : "Not approved. Please choose other dates or another room.";
+        : "Not approved. Please choose other dates or another unit.";
     default:
       return null;
   }

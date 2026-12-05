@@ -181,7 +181,7 @@ export default function MyReservations() {
           description="Your stay requests will appear here after you send one."
           action={
             <Link className={buttonClass("primary")} to="/units">
-              Our rooms
+              Our units
             </Link>
           }
         />
@@ -416,7 +416,7 @@ function ReservationItem({
             <p className="mt-2 text-ink-muted">
               At check-in you also pay a {formatCurrency(SECURITY_DEPOSIT)}{" "}
               security deposit. A {formatCurrency(CLEANING_FEE)} cleaning fee
-              applies only if the room is left dirty.
+              applies only if the unit is left dirty.
             </p>
           </div>
         )}

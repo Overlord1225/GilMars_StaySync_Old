@@ -139,7 +139,7 @@ export default function App() {
           <Route
             path="/units"
             element={
-              <RoutePage label="our rooms">
+              <RoutePage label="our units">
                 <UnitsList />
               </RoutePage>
             }
@@ -147,7 +147,7 @@ export default function App() {
           <Route
             path="/units/:id"
             element={
-              <RoutePage label="room details">
+              <RoutePage label="unit details">
                 <UnitDetails />
               </RoutePage>
             }

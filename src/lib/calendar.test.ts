@@ -57,7 +57,7 @@ describe("staffDayInfo", () => {
     });
   });
 
-  it("ignores cancelled, rejected and other rooms", () => {
+  it("ignores cancelled, rejected and other units", () => {
     for (const day of ["2026-12-24", "2026-12-25", "2026-12-26"])
       expect(info.has(day)).toBe(false);
   });

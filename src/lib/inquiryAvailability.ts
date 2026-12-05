@@ -125,7 +125,7 @@ function ruleProblem(
     return `bookings open up to ${rules.max_advance_days} days ahead`;
   if (nightsBetween(checkIn, checkOut) > rules.max_stay_nights)
     return `the longest stay is ${rules.max_stay_nights} nights`;
-  if (guests > capacity) return `a room takes up to ${capacity} guests`;
+  if (guests > capacity) return `a unit takes up to ${capacity} guests`;
   return null;
 }
 
@@ -183,7 +183,7 @@ export function checkRequest({
     problem:
       ruleProblem(stay, guests, capacity, rules, today) ??
       (dayTour && named.length && !named.some(offersDayTour)
-        ? "that room does not offer day tours"
+        ? "that unit does not offer day tours"
         : null),
     rooms: named.map(result),
     others: rooms
@@ -217,7 +217,7 @@ function availabilityLines(request: RequestCheck): string[] {
   if (!request.rooms.length)
     return request.others.length
       ? [`Free for ${dates} (${size}): ${priced(request.others)}.`]
-      : [`Sorry, no room is free for ${dates}.`];
+      : [`Sorry, no unit is free for ${dates}.`];
   const lines = request.rooms.map((room) => {
     if (room.available)
       return `${room.name} is available for ${dates} (${size}: ${formatCurrency(room.total)}).`;
@@ -230,7 +230,7 @@ function availabilityLines(request: RequestCheck): string[] {
     lines.push(
       request.others.length
         ? `Free for your dates: ${priced(request.others)}.`
-        : "No other room is free for those dates.",
+        : "No other unit is free for those dates.",
     );
   return lines;
 }
@@ -256,7 +256,7 @@ export function availabilityReply({
     `Hello ${guestName}, thank you for your inquiry.`,
     request
       ? availabilityLines(request).join("\n")
-      : "Please tell us your preferred dates and room so we can check availability.",
+      : "Please tell us your preferred dates and unit so we can check availability.",
     ...(bookable
       ? [
           `To book:\n- ${downPayment} non-refundable down payment, paid before we confirm\n- ${securityDeposit} refundable security deposit, collected at check-in`,

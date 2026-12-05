@@ -89,7 +89,7 @@ export default function Receipt() {
   const dayTour = isDayTour(row.stay_type);
   const lines: [string, string][] = [
     ["Reference code", bookingCode(row.id)],
-    ["Room", unit?.name ?? "GilMars stay"],
+    ["Unit", unit?.name ?? "GilMars stay"],
     [dayTour ? "Date" : "Check-in", formatStayDate(row.check_in)],
     ...(dayTour
       ? []

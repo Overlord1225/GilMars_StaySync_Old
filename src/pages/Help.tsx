@@ -51,7 +51,7 @@ function questions(minDays: number, unit?: Unit) {
     },
     {
       title: "How are rates charged, and do you offer day tours?",
-      answer: `Yes, we offer both overnight stays and day tours. ${rateSentence(unit)}Each room’s page shows its current rates. The regular rate applies on holidays and on PH Arena concert dates.`,
+      answer: `Yes, we offer both overnight stays and day tours. ${rateSentence(unit)}Each unit’s page shows its current rates. The regular rate applies on holidays and on PH Arena concert dates.`,
     },
     {
       title: "What time are check-in and check-out?",
@@ -59,7 +59,7 @@ function questions(minDays: number, unit?: Unit) {
     },
     {
       title: "What should I bring?",
-      answer: `Please bring a valid ID for every guest, as only registered guests may stay, and non-cotton clothes for the pool. A ${formatCurrency(SECURITY_DEPOSIT)} security deposit is collected at check-in and refunded at check-out. A ${formatCurrency(CLEANING_FEE)} cleaning fee applies only if the room is left dirty.`,
+      answer: `Please bring a valid ID for every guest, as only registered guests may stay, and non-cotton clothes for the pool. A ${formatCurrency(SECURITY_DEPOSIT)} security deposit is collected at check-in and refunded at check-out. A ${formatCurrency(CLEANING_FEE)} cleaning fee applies only if the unit is left dirty.`,
     },
     {
       title: "When are my dates held?",
@@ -179,7 +179,7 @@ export default function Help() {
           Want to stay?
         </h2>
         <Link to="/units" className={buttonClass("secondary")}>
-          Our rooms
+          Our units
         </Link>
       </section>
     </div>

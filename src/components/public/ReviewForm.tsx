@@ -55,7 +55,7 @@ export function ReviewForm({
         onChange={(event) => setComment(event.target.value)}
       />
       <p className="text-sm text-ink-muted">
-        Your review and your first name are shown publicly on the room page.
+        Your review and your first name are shown publicly on the unit page.
       </p>
       {error && (
         <p role="alert" className="text-sm text-danger-700">

@@ -134,7 +134,7 @@ export default function InquiryForm() {
             to={user ? "/my-inquiries" : "/units"}
             className={buttonClass("primary")}
           >
-            {user ? "View my inquiries" : "Our rooms"}
+            {user ? "View my inquiries" : "Our units"}
           </Link>
         </Card>
       </div>
@@ -171,17 +171,17 @@ export default function InquiryForm() {
           </div>
           <Select
             id="inquiry-unit"
-            label="Room"
+            label="Unit"
             required
             value={unitId}
             onChange={(event) => setUnitId(event.target.value)}
             error={
               unitsFailed
-                ? "The rooms did not load. Please reload the page."
+                ? "The units did not load. Please reload the page."
                 : undefined
             }
           >
-            <option value="">Choose a room</option>
+            <option value="">Choose a unit</option>
             {units.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -201,7 +201,7 @@ export default function InquiryForm() {
               />
             ) : (
               <p className="text-sm text-ink-muted">
-                This room offers overnight stays only.
+                This unit offers overnight stays only.
               </p>
             )}
           </div>

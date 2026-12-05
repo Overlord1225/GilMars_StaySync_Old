@@ -111,7 +111,7 @@ describe("checkRequest and reply", () => {
     expect(reply(request)).toContain("₱500 refundable security deposit");
   });
 
-  it("names the booked nights and offers the free room", () => {
+  it("names the booked nights and offers the free unit", () => {
     const request = ask({
       rows: [{ ...confirmed, check_in: "2026-12-23", check_out: "2026-12-27" }],
     });
@@ -124,13 +124,13 @@ describe("checkRequest and reply", () => {
     expect(reply(request)).toContain("Unit 530");
   });
 
-  it("lists free rooms when none is named, and says when none is", () => {
+  it("lists free units when none is named, and says when none is", () => {
     expect(reply(ask({ named: [] }))).toContain("Unit 122 (₱13,293)");
     const full = ask({
       named: [],
       rows: ["f", "g"].map((unit_id) => ({ ...confirmed, unit_id })),
     });
-    expect(reply(full)).toContain("no room is free");
+    expect(reply(full)).toContain("no unit is free");
     expect(reply(full)).not.toContain("down payment");
   });
 

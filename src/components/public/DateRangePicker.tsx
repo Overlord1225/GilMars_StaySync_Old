@@ -1,9 +1,7 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import {
   addDays,
-  bookingWindowLabel,
   nightsBetween,
-  todayManila,
   rangeUnavailable,
   selectionMark,
   type BookedRange,
@@ -17,7 +15,6 @@ type Props = {
   checkIn: string;
   checkOut: string;
   minDate: string;
-  minAdvanceDays: number;
   /** Latest bookable check-in (booking window). */
   maxDate?: string;
   /** Longest stay in nights. */
@@ -51,7 +48,6 @@ export function DateRangePicker({
   checkIn,
   checkOut,
   minDate,
-  minAdvanceDays,
   maxDate,
   maxNights,
   blockedRanges = [],
@@ -383,15 +379,10 @@ export function DateRangePicker({
         ))}
       </ul>
       <p hidden={staff} className="text-xs leading-5 text-ink-muted">
-        Book at least {minAdvanceDays} {minAdvanceDays === 1 ? "day" : "days"}{" "}
-        ahead
-        {minDate ? ` (earliest: ${formatStayDate(minDate)})` : ""}.
-        {!dayTour && " The check-out day is not counted as a night."}
+        {minDate ? `Earliest date: ${formatStayDate(minDate)}.` : ""}
         {!dayTour &&
           maxNights !== undefined &&
           ` Stays can be up to ${maxNights} nights.`}
-        {maxDate !== undefined &&
-          ` Bookings open up to ${bookingWindowLabel(nightsBetween(todayManila(), maxDate))} ahead: ${dayTour ? "dates" : "check-in"} until ${formatStayDate(maxDate)}.`}
       </p>
       <p
         aria-live="polite"

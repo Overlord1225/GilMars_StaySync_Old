@@ -223,7 +223,7 @@ export default function ReservationRequest() {
     if (unit && guests > unit.capacity)
       return {
         field: "stay-guests",
-        message: `This stay fits up to ${unit.capacity} ${unit.capacity === 1 ? "guest" : "guests"}.`,
+        message: `This unit fits up to ${unit.capacity} ${unit.capacity === 1 ? "guest" : "guests"}.`,
       };
     return null;
   }
@@ -286,10 +286,10 @@ export default function ReservationRequest() {
           "Those dates were just taken. Choose another date range and check availability again.";
       else if (text.includes("unit is unavailable"))
         message =
-          "This stay is not accepting requests right now. Please view our other rooms or send an inquiry.";
+          "This unit is not accepting requests right now. Please view our other units or send an inquiry.";
       else if (text.includes("exceeds unit capacity"))
         message =
-          "The guest count exceeds the capacity of this room. Please reduce the number of guests.";
+          "The guest count exceeds the capacity of this unit. Please reduce the number of guests.";
       else if (text.includes("sign in is required"))
         message = "Your session ended. Sign in again to send your request.";
       else if (text.includes("advance"))
@@ -298,7 +298,7 @@ export default function ReservationRequest() {
         message = `Check-in can be at most ${maxAdvanceDays} days from today.`;
       else if (text.includes("day tours are not offered"))
         message =
-          "This stay does not offer day tours. Choose an overnight stay.";
+          "This unit does not offer day tours. Choose an overnight stay.";
       else if (text.includes("maximum number"))
         message = `A stay can be at most ${maxStayNights} ${maxStayNights === 1 ? "night" : "nights"}.`;
       setError(message);
@@ -326,10 +326,10 @@ export default function ReservationRequest() {
   if (!unit || !rules || !user)
     return (
       <EmptyState
-        title={error ? "Request details did not load" : "Stay not found"}
+        title={error ? "Request details did not load" : "Unit not found"}
         description={
           error ??
-          "This stay could not be found. Browse the other GilMars stays."
+          "This unit could not be found. Browse the other GilMars units."
         }
         action={
           error ? (
@@ -338,7 +338,7 @@ export default function ReservationRequest() {
             </Button>
           ) : (
             <Link className={buttonClass("outline")} to="/units">
-              Browse stays
+              Browse units
             </Link>
           )
         }
@@ -351,7 +351,7 @@ export default function ReservationRequest() {
         title={requestId ? "Almost done" : "Book your stay"}
         breadcrumbs={[
           { label: "Home", href: "/" },
-          { label: "Our rooms", href: "/units" },
+          { label: "Our units", href: "/units" },
           { label: unit.name, href: `/units/${unitId}` },
           { label: "Book" },
         ]}
@@ -405,7 +405,6 @@ export default function ReservationRequest() {
                       checkIn={checkIn}
                       checkOut={checkOut}
                       minDate={minDate}
-                      minAdvanceDays={minAdvanceDays}
                       maxDate={addDays(todayManila(), maxAdvanceDays)}
                       maxNights={isDayTour ? 1 : maxStayNights}
                       stayType={stayType}
@@ -455,7 +454,7 @@ export default function ReservationRequest() {
                     />
                   </div>
                   <p className="text-sm text-ink-muted">
-                    Have a question about this stay?{" "}
+                    Have a question about this unit?{" "}
                     <Link
                       className="font-medium text-brand underline"
                       to={`/inquire?${new URLSearchParams({ unit: unit.id, check_in: checkIn, check_out: checkOut, type: stayType, guests: String(guestCount) }).toString()}`}
@@ -543,7 +542,7 @@ export default function ReservationRequest() {
                       value={formatCurrency(SECURITY_DEPOSIT)}
                     />
                     <SummaryRow
-                      label="Cleaning fee, only if the room is left dirty"
+                      label="Cleaning fee, only if the unit is left dirty"
                       value={formatCurrency(CLEANING_FEE)}
                     />
                   </dl>
@@ -597,7 +596,7 @@ export default function ReservationRequest() {
                     to={`/units/${unit.id}?${searchParams.toString()}`}
                     className={buttonClass("ghost", "sm:-ml-5")}
                   >
-                    Back to stay details
+                    Back to unit details
                   </Link>
                 ) : (
                   <Button
