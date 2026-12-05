@@ -492,11 +492,15 @@ label {
   }
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+/* In the base layer so utilities such as text-sm and font-semibold still win:
+   unlayered, this made <button> look different from link buttons. */
+@layer base {
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
