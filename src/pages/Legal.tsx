@@ -375,14 +375,18 @@ export default function Legal({ doc }: { doc: Doc }) {
           ))}
         </nav>
       )}
-      {sections.map((section, index) => (
-        <Card key={section.title} className="space-y-2 p-5 sm:p-6">
-          <h2 className="font-heading text-xl text-brand-dark">
-            {index + 1}. {section.title}
-          </h2>
-          <div className="text-sm leading-6 text-ink-muted">{section.body}</div>
-        </Card>
-      ))}
+      <Card className="divide-y divide-rule px-5 sm:px-8">
+        {sections.map((section, index) => (
+          <section key={section.title} className="space-y-2 py-5 sm:py-6">
+            <h2 className="font-heading text-xl text-brand-dark">
+              {index + 1}. {section.title}
+            </h2>
+            <div className="text-sm leading-6 text-ink-muted">
+              {section.body}
+            </div>
+          </section>
+        ))}
+      </Card>
     </div>
   );
 }
