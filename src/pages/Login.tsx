@@ -124,6 +124,7 @@ export default function Login() {
             label="Password"
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
+            placeholder="Enter your password"
             required
             error={errors.password?.message}
             trailing={
