@@ -139,6 +139,7 @@ export type Database = {
       inquiry_replies: {
         Row: {
           created_at: string;
+          from_guest: boolean;
           id: string;
           inquiry_id: string;
           message: string;
@@ -146,6 +147,7 @@ export type Database = {
         };
         Insert: {
           created_at?: string;
+          from_guest?: boolean;
           id?: string;
           inquiry_id: string;
           message: string;
@@ -153,6 +155,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          from_guest?: boolean;
           id?: string;
           inquiry_id?: string;
           message?: string;
@@ -223,6 +226,24 @@ export type Database = {
         Row: { info: string; unit_id: string; updated_at: string };
         Insert: { info: string; unit_id: string; updated_at?: string };
         Update: { info?: string; unit_id?: string; updated_at?: string };
+        Relationships: [];
+      };
+      staff_notifications: {
+        Row: {
+          created_at: string;
+          id: string;
+          inquiry_id: string | null;
+          kind: string;
+          reservation_id: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      staff_notification_seen: {
+        Row: { seen_at: string; user_id: string };
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       reservation_staff_notes: {
@@ -452,6 +473,7 @@ export type Database = {
           paid_at: string | null;
           payment_method: string | null;
           payment_reference: string | null;
+          rejection_reason: string | null;
           rescheduled_at: string | null;
           stay_type: string;
           terms_accepted_at: string | null;
@@ -476,6 +498,7 @@ export type Database = {
           paid_at?: string | null;
           payment_method?: string | null;
           payment_reference?: string | null;
+          rejection_reason?: string | null;
           rescheduled_at?: string | null;
           stay_type?: string;
           terms_accepted_at?: string | null;
@@ -500,6 +523,7 @@ export type Database = {
           paid_at?: string | null;
           payment_method?: string | null;
           payment_reference?: string | null;
+          rejection_reason?: string | null;
           rescheduled_at?: string | null;
           stay_type?: string;
           terms_accepted_at?: string | null;
@@ -634,9 +658,14 @@ export type Database = {
       };
     };
     Functions: {
+      mark_staff_notifications_seen: { Args: never; Returns: undefined };
+      add_guest_inquiry_reply: {
+        Args: { p_inquiry_id: string; p_message: string };
+        Returns: undefined;
+      };
       submit_inquiry: {
         Args: {
-          p_category: Database["public"]["Enums"]["inquiry_category"];
+          p_category?: Database["public"]["Enums"]["inquiry_category"];
           p_check_in?: string;
           p_check_out?: string;
           p_email?: string;

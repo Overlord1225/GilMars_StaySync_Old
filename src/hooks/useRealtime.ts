@@ -76,10 +76,3 @@ export function useInquiriesRealtime<RowType extends RealtimeRow = RealtimeRow>(
 ) {
   return useRealtime("inquiries", "*", handler, options);
 }
-
-export function useUnitsRealtime<RowType extends RealtimeRow = RealtimeRow>(
-  handler: RealtimeHandler<RowType>,
-  options?: { filter?: string },
-) {
-  return useRealtime("units", "*", handler, options);
-}
