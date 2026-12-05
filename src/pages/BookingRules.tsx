@@ -8,11 +8,12 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/useToast";
 import { getBookingRules, saveBookingRules } from "@/lib/db";
+import { DEFAULT_DOWN_PAYMENT } from "@/lib/policies";
 
 export default function BookingRules() {
   const { showToast } = useToast();
   const [advanceDays, setAdvanceDays] = useState("1");
-  const [deposit, setDeposit] = useState("1000");
+  const [deposit, setDeposit] = useState(String(DEFAULT_DOWN_PAYMENT));
   const [expiryHours, setExpiryHours] = useState("48");
   const [maxNights, setMaxNights] = useState("30");
   const [maxAdvance, setMaxAdvance] = useState("365");

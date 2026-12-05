@@ -13,6 +13,7 @@ import {
   SECURITY_DEPOSIT,
   CONTACT_EMAIL,
   SOCIAL_NAME,
+  DEFAULT_DOWN_PAYMENT,
 } from "@/lib/policies";
 import { ChevronDown } from "lucide-react";
 
@@ -73,7 +74,7 @@ function questions(minDays: number) {
 export default function Help() {
   const { user } = useAuth();
   const isStaff = user?.role === "admin" || user?.role === "super_admin";
-  const [depositAmount, setDepositAmount] = useState(1000);
+  const [depositAmount, setDepositAmount] = useState(DEFAULT_DOWN_PAYMENT);
   const [minDays, setMinDays] = useState(1);
   useEffect(() => {
     void getBookingRules()

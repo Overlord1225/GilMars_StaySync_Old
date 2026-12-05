@@ -44,6 +44,7 @@ import type {
   Review,
   Unit,
 } from "@/lib/types";
+import { DEFAULT_DOWN_PAYMENT } from "@/lib/policies";
 
 type FilterStatus = "all" | Reservation["status"];
 
@@ -380,7 +381,7 @@ export default function AdminReservations() {
           reservationId: row.id,
           method: value.method,
           reference: value.reference.trim(),
-          amount: row.deposit_amount ?? 1000,
+          amount: row.deposit_amount ?? DEFAULT_DOWN_PAYMENT,
         }),
       "Down payment recorded.",
     );
@@ -908,7 +909,7 @@ export default function AdminReservations() {
                               </Select>
                               <Input
                                 id={`reference-${row.id}`}
-                                label={`Payment reference (${formatCurrency(row.deposit_amount ?? 1000)})`}
+                                label={`Payment reference (${formatCurrency(row.deposit_amount ?? DEFAULT_DOWN_PAYMENT)})`}
                                 value={paymentValue.reference}
                                 onChange={(event) =>
                                   setPayment({
