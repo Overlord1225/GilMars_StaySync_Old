@@ -155,9 +155,6 @@ export default function Landing() {
                 >
                   Our rooms
                 </h2>
-                <p className="mt-3 max-w-md text-ink-muted">
-                  Overnight stays and day tours.
-                </p>
               </div>
             </div>
             {units === null ? (
