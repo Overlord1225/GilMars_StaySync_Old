@@ -89,8 +89,7 @@ export function SiteFooter() {
               { label: "FAQ and booking rules", to: "/help" },
               { label: "House rules", to: "/house-rules" },
               { label: "Cancellation policy", to: "/cancellation-policy" },
-              { label: "Terms", to: "/terms" },
-              { label: "Privacy", to: "/privacy" },
+              { label: "Terms and Privacy", to: "/terms" },
             ]}
           />
         </div>

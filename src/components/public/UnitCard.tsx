@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { StayImage } from "@/components/public/StayImage";
 import { formatCurrency } from "@/lib/format";
-import { guestTierLines } from "@/lib/pricing";
+import { guestTierLines, offersDayTour } from "@/lib/pricing";
 import type { Unit } from "@/lib/types";
 
 /**
@@ -48,6 +48,14 @@ export function UnitCard({
               {formatCurrency(unit.price_per_night)}
               <span className="font-sans text-sm text-ink-muted"> / night</span>
             </p>
+            {offersDayTour(unit) && (
+              <p className="mt-2 text-sm text-ink">
+                Day tour from{" "}
+                <span className="font-semibold tabular-nums">
+                  {formatCurrency(unit.day_tour_price ?? 0)}
+                </span>
+              </p>
+            )}
             <p className="mt-2 text-sm text-ink-muted">
               Up to {unit.capacity} {unit.capacity === 1 ? "guest" : "guests"}
             </p>

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import type { BookingRule, Unit } from "../lib/types";
 import { formatCurrency } from "../lib/format";
 import { getActiveUnits, getBookingRules } from "../lib/db";
-import { dayTourTierLines, guestTierLines } from "../lib/pricing";
+import { dayTourRate, nightlyRate, offersDayTour } from "../lib/pricing";
 import { buttonClass, linkBase } from "../components/ui/buttonStyles";
 import { Skeleton } from "../components/ui/Skeleton";
 import { StayImage } from "../components/public/StayImage";
@@ -18,22 +18,47 @@ import {
   SECURITY_DEPOSIT,
   STAY_HOURS,
 } from "@/lib/policies";
-import { Plus } from "lucide-react";
 import { siteJsonLd } from "@/lib/seo";
 import { SITE_URL } from "@/lib/siteUrl";
 
-/** One entry per distinct price list, so identical rooms are listed once. */
-function rateGroups(units: Unit[], lines: (unit: Unit) => string[]) {
-  const groups = new Map<string, { names: string[]; lines: string[] }>();
+const GUEST_ROWS = [
+  { label: "1–2 guests", guests: 2 },
+  { label: "3 guests", guests: 3 },
+  { label: "4 guests", guests: 4 },
+];
+
+/** One table per distinct price list, so identical rooms share a table. */
+function rateTables(units: Unit[]) {
+  const tables = new Map<
+    string,
+    {
+      names: string[];
+      rows: { label: string; overnight: string; dayTour: string }[];
+    }
+  >();
   for (const unit of units) {
-    const tiers = lines(unit);
-    if (!tiers.length) continue;
-    const key = tiers.join("|");
-    const group = groups.get(key) ?? { names: [], lines: tiers };
-    group.names.push(unit.name);
-    groups.set(key, group);
+    const money = (amount: number | null, offered = true) =>
+      offered && amount != null ? formatCurrency(amount) : "Not offered";
+    const rows = GUEST_ROWS.map(({ label, guests }) => ({
+      label,
+      overnight: formatCurrency(nightlyRate(unit, guests)),
+      dayTour: money(dayTourRate(unit, guests), offersDayTour(unit)),
+    }));
+    if (unit.extra_guest_fee != null)
+      rows.push({
+        label: "Each guest beyond 4",
+        overnight: `+${formatCurrency(unit.extra_guest_fee)}`,
+        dayTour:
+          offersDayTour(unit) && unit.day_tour_extra_guest_fee != null
+            ? `+${formatCurrency(unit.day_tour_extra_guest_fee)}`
+            : "Not offered",
+      });
+    const key = JSON.stringify(rows);
+    const table = tables.get(key) ?? { names: [], rows };
+    table.names.push(unit.name);
+    tables.set(key, table);
   }
-  return [...groups.values()];
+  return [...tables.values()];
 }
 
 export default function Landing() {
@@ -51,9 +76,8 @@ export default function Landing() {
       .catch(() => undefined);
     getActiveUnits()
       .then((rows) => {
-        // Simulated study units stay on /units but not on the landing page.
-        if (mounted)
-          setUnits(rows.filter((unit) => !/\(demo\)/i.test(unit.name)));
+        // Only the two GilMars rooms are featured here.
+        if (mounted) setUnits(rows.filter((unit) => unit.is_protected));
       })
       .catch(() => {
         if (mounted) setUnits([]);
@@ -135,9 +159,6 @@ export default function Landing() {
                   Overnight stays and day tours, with the price for your group.
                 </p>
               </div>
-              <Link to="/units" className={buttonClass("secondary")}>
-                Check available dates
-              </Link>
             </div>
             {units === null ? (
               <Skeleton
@@ -145,16 +166,13 @@ export default function Landing() {
                 label="Loading rooms"
               />
             ) : (
-              <ul className="mt-8 grid gap-8 md:grid-cols-12 md:items-start">
-                {units.map((unit, index) => (
+              <ul className="mt-8 grid gap-8 md:grid-cols-2">
+                {units.map((unit) => (
                   <UnitCard
                     key={unit.id}
                     unit={unit}
                     to={`/units/${unit.id}`}
                     compact
-                    className={
-                      index % 2 ? "md:col-span-5 md:mt-16" : "md:col-span-7"
-                    }
                   />
                 ))}
               </ul>
@@ -278,97 +296,99 @@ export default function Landing() {
                 Essential guest information
               </h2>
               <p className="mt-3 max-w-xs text-ink-muted">
-                Rates, fixed costs and times for overnight stays and day tours.
+                Rates, schedules and fees.
               </p>
+              <Link
+                to="/help"
+                className="mt-2 inline-flex min-h-11 items-center font-medium text-brand underline"
+              >
+                Read the FAQ
+              </Link>
             </div>
-            <div className="space-y-6 md:col-span-8">
-              <div className="grid gap-6 sm:grid-cols-2">
-                {[
-                  {
-                    title: "Overnight stay",
-                    hours: STAY_HOURS.overnight,
-                    groups: rateGroups(units ?? [], guestTierLines),
-                  },
-                  {
-                    title: "Day tour",
-                    hours: STAY_HOURS.day_tour,
-                    groups: rateGroups(units ?? [], dayTourTierLines),
-                  },
-                ].map((rate) => (
-                  <div
-                    key={rate.title}
-                    className="rounded-card border border-rule bg-surface-warm p-5 shadow-soft sm:p-6"
-                  >
-                    <h3 className="text-2xl text-brand-dark">{rate.title}</h3>
-                    <p className="mt-1 text-sm text-ink-muted">{rate.hours}</p>
-                    {rate.groups.map((group) => (
-                      <div key={group.names.join()} className="mt-4">
-                        {rate.groups.length > 1 && (
-                          <p className="text-sm font-medium text-brand-dark">
-                            {group.names.join(", ")}
-                          </p>
-                        )}
-                        <ul className="space-y-1 tabular-nums text-ink">
-                          {group.lines.map((line) => (
-                            <li key={line}>{line}</li>
-                          ))}
-                        </ul>
-                      </div>
+            <div className="space-y-10 md:col-span-8">
+              {rateTables(units ?? []).map((table) => (
+                <table
+                  key={table.names.join()}
+                  className="w-full table-fixed border-t-2 border-edge-warm text-left tabular-nums"
+                >
+                  <caption className="sr-only">
+                    Rates for {table.names.join(" and ")}
+                  </caption>
+                  <thead>
+                    <tr className="border-b border-edge-warm align-top">
+                      <th scope="col" className="w-2/5 py-3 pr-2">
+                        <span className="sr-only">Guests</span>
+                      </th>
+                      {[
+                        {
+                          name: "Overnight",
+                          hours: `${CHECK_IN_TIME} to ${CHECK_OUT_TIME}`,
+                        },
+                        { name: "Day tour", hours: STAY_HOURS.day_tour },
+                      ].map((column) => (
+                        <th key={column.name} scope="col" className="py-3 pr-2">
+                          <span className="block font-heading text-xl text-brand-dark">
+                            {column.name}
+                          </span>
+                          <span className="block text-sm font-normal text-ink-muted">
+                            {column.hours}
+                          </span>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {table.rows.map((row) => (
+                      <tr key={row.label} className="border-b border-edge-warm">
+                        <th
+                          scope="row"
+                          className="py-3 pr-2 font-normal text-ink-muted"
+                        >
+                          {row.label}
+                        </th>
+                        <td className="py-3 pr-2 text-lg text-ink">
+                          {row.overnight}
+                        </td>
+                        <td className="py-3 text-lg text-ink">{row.dayTour}</td>
+                      </tr>
                     ))}
-                  </div>
-                ))}
-              </div>
-              <dl className="grid divide-y divide-rule rounded-card border border-rule bg-surface-warm shadow-soft sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                {[
-                  {
-                    term: "Down payment",
-                    value: formatCurrency(depositAmount),
-                    note: "Non-refundable",
-                  },
-                  {
-                    term: "Check-in",
-                    value: CHECK_IN_TIME,
-                    note: "From this time",
-                  },
-                  {
-                    term: "Check-out",
-                    value: CHECK_OUT_TIME,
-                    note: "By this time",
-                  },
-                ].map((fact) => (
-                  <div key={fact.term} className="p-5 sm:p-6">
-                    <dt className="text-sm font-medium text-ink-muted">
-                      {fact.term}
-                    </dt>
-                    <dd className="mt-1 font-heading text-2xl tabular-nums text-brand-dark sm:text-3xl">
-                      {fact.value}
-                    </dd>
-                    <dd className="mt-1 text-sm text-ink-muted">{fact.note}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="divide-y divide-rule rounded-card border border-rule bg-surface-warm shadow-soft">
-                {[
-                  {
-                    q: "How does the down payment work?",
-                    a: `A fixed ${formatCurrency(depositAmount)} non-refundable down payment. Pay by GCash QR or bank transfer; your dates are held after we verify it and confirm.`,
-                  },
-                  {
-                    q: "Are there other charges?",
-                    a: `A ${formatCurrency(SECURITY_DEPOSIT)} security deposit is collected at check-in and refunded at check-out. A ${formatCurrency(CLEANING_FEE)} cleaning fee applies only if the room is left dirty.`,
-                  },
-                ].map((item) => (
-                  <details key={item.q} className="group p-5">
-                    <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-medium text-brand-dark">
-                      {item.q}
-                      <Plus
-                        className="size-4 shrink-0 transition-transform duration-ui ease-ui group-open:rotate-45 motion-reduce:transform-none"
-                        strokeWidth={1.5}
-                      />
-                    </summary>
-                    <p className="mt-2 text-ink-muted">{item.a}</p>
-                  </details>
-                ))}
+                  </tbody>
+                </table>
+              ))}
+              <div>
+                <h3 className="text-2xl text-brand-dark">Fees</h3>
+                <dl className="mt-3 border-t-2 border-edge-warm">
+                  {[
+                    {
+                      term: "Down payment",
+                      amount: depositAmount,
+                      note: "Non-refundable. Required to confirm a reservation.",
+                    },
+                    {
+                      term: "Security deposit",
+                      amount: SECURITY_DEPOSIT,
+                      note: "Collected at check-in and refunded at check-out.",
+                    },
+                    {
+                      term: "Cleaning fee",
+                      amount: CLEANING_FEE,
+                      note: "Charged only if the room is left dirty.",
+                    },
+                  ].map((fee) => (
+                    <div
+                      key={fee.term}
+                      className="grid grid-cols-[1fr_auto] gap-x-4 border-b border-edge-warm py-3"
+                    >
+                      <dt className="font-medium text-brand-dark">
+                        {fee.term}
+                      </dt>
+                      <dd className="row-span-2 text-lg tabular-nums text-ink">
+                        {formatCurrency(fee.amount)}
+                      </dd>
+                      <dd className="text-sm text-ink-muted">{fee.note}</dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
             </div>
           </section>

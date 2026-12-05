@@ -565,16 +565,7 @@ export default function ReservationRequest() {
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        Booking Agreement
-                      </Link>{" "}
-                      and{" "}
-                      <Link
-                        className="text-brand underline"
-                        to="/privacy"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Privacy Policy
+                        Terms of Service and Privacy Policy
                       </Link>
                       , and understand the{" "}
                       {formatCurrency(rules.deposit_amount)} down payment is

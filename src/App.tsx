@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { Route, Routes, Navigate } from "react-router-dom";
 import { GuestLayout } from "@/components/layout/GuestLayout";
 import { PublicLayout } from "@/components/layout/PublicLayout";
+import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { GuestOnly, ProtectedRoute } from "@/features/auth/ProtectedRoute";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { Head } from "@/components/ui/Head";
@@ -91,6 +92,7 @@ const appFallback = (
 export default function App() {
   return (
     <ErrorBoundary fallback={appFallback}>
+      <ScrollToTop />
       <Routes>
         <Route element={<PublicLayout />}>
           <Route
@@ -169,8 +171,7 @@ export default function App() {
           />
           {(
             [
-              ["/privacy", "privacy"],
-              ["/terms", "terms"],
+              ["/terms", "terms-privacy"],
               ["/cancellation-policy", "cancellation"],
               ["/house-rules", "house-rules"],
             ] as const
@@ -179,12 +180,16 @@ export default function App() {
               key={path}
               path={path}
               element={
-                <RoutePage label={doc}>
+                <RoutePage label={doc.replace("-", " ")}>
                   <Legal doc={doc} />
                 </RoutePage>
               }
             />
           ))}
+          <Route
+            path="/privacy"
+            element={<Navigate to="/terms#privacy" replace />}
+          />
           <Route
             path="*"
             element={
