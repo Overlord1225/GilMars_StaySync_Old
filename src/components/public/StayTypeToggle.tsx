@@ -5,7 +5,8 @@ export function StayTypeToggle({
   dayTour,
   onChange,
 }: {
-  dayTour: boolean;
+  /** Null when nothing is picked yet. */
+  dayTour: boolean | null;
   onChange: (dayTour: boolean) => void;
 }) {
   return (

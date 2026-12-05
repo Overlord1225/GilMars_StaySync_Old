@@ -22,8 +22,6 @@ import {
   VerifyConfirmDialog,
   type PaymentDetails,
 } from "@/components/admin/VerifyConfirmDialog";
-import { BrandMark } from "@/components/ui/BrandMark";
-import { StayImage } from "@/components/public/StayImage";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -39,7 +37,7 @@ import {
   getStaffReservations,
   recordReservationDeposit,
 } from "@/lib/db";
-import { todayManila } from "@/lib/dates";
+import { addDays, todayManila } from "@/lib/dates";
 import { categoryLabels } from "@/lib/inquiryLabels";
 import { formatCurrency, formatStayDate } from "@/lib/format";
 import { isDayTour } from "@/lib/pricing";
@@ -186,6 +184,16 @@ export default function AdminDashboard() {
       .sort((a, b) => a.check_in.localeCompare(b.check_in))[0];
   const activeUnits = units.filter((unit) => unit.is_active);
   const occupied = activeUnits.filter((unit) => currentStay(unit.id)).length;
+  const blocked = activeUnits.filter(
+    (unit) => currentStay(unit.id)?.source === "block",
+  ).length;
+  const weekAhead = addDays(today, 7);
+  // Only rooms that need attention are listed; the rest stay folded.
+  const busyUnits = activeUnits.filter((unit) => {
+    const next = nextStay(unit.id);
+    return currentStay(unit.id) || (next && next.check_in <= weekAhead);
+  });
+  const quietUnits = activeUnits.filter((unit) => !busyUnits.includes(unit));
   const guestNames = new Map(
     profiles.map((profile) => [profile.id, profile.full_name || profile.email]),
   );
@@ -194,6 +202,32 @@ export default function AdminDashboard() {
       ? (guestNames.get(row.guest_id) ?? "Guest")
       : (row.manual_guest_name ?? "Airbnb guest");
   const unitNames = new Map(units.map((unit) => [unit.id, unit.name]));
+  const unitRow = (unit: Unit) => {
+    const stay = currentStay(unit.id);
+    const next = nextStay(unit.id);
+    const isBlocked = stay?.source === "block";
+    const lines = [
+      stay &&
+        `${isBlocked ? "" : `${guestName(stay)}, `}until ${formatStayDate(stay.check_out)}`,
+      next &&
+        `Next: ${formatStayDate(next.check_in)}${next.source === "block" ? "" : ` · ${guestName(next)}`}`,
+    ].filter(Boolean);
+    return (
+      <li key={unit.id} className="py-2">
+        <div className="flex items-center justify-between gap-2">
+          <p className="min-w-0 font-medium text-brand-dark">{unit.name}</p>
+          <Badge variant={isBlocked ? "warning" : stay ? "info" : "success"}>
+            {isBlocked ? "Blocked" : stay ? "Occupied" : "Vacant"}
+          </Badge>
+        </div>
+        {lines.map((line) => (
+          <p key={String(line)} className="text-sm text-ink-muted">
+            {line}
+          </p>
+        ))}
+      </li>
+    );
+  };
   const month = monthBounds(today);
   const occupancy = monthMetrics(
     reservations,
@@ -407,72 +441,25 @@ export default function AdminDashboard() {
         <Card as="section" aria-labelledby="units-heading">
           <h2
             id="units-heading"
-            className="mb-4 font-heading text-xl text-brand-dark"
+            className="font-heading text-xl text-brand-dark"
           >
             Unit status
           </h2>
-          <ul className="divide-y divide-rule">
-            {activeUnits.map((unit) => {
-              const stay = currentStay(unit.id);
-              const next = nextStay(unit.id);
-              const blockedToday = stay?.source === "block";
-              return (
-                <li
-                  key={unit.id}
-                  className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <div className="w-16 shrink-0">
-                    {unit.image_urls[0] ? (
-                      <StayImage
-                        src={unit.image_urls[0]}
-                        alt=""
-                        ratio="thumb"
-                      />
-                    ) : (
-                      <div
-                        aria-hidden="true"
-                        className="flex aspect-thumb w-full items-center justify-center rounded-image bg-brand-light"
-                      >
-                        <BrandMark className="h-6 w-auto opacity-30" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-medium text-brand-dark">{unit.name}</p>
-                      <Badge
-                        variant={
-                          blockedToday ? "warning" : stay ? "info" : "success"
-                        }
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="size-1.5 shrink-0 rounded-full bg-current"
-                        />
-                        {blockedToday
-                          ? "Blocked"
-                          : stay
-                            ? "Occupied"
-                            : "Vacant"}
-                      </Badge>
-                    </div>
-                    {stay && (
-                      <p className="text-sm text-ink-muted">
-                        {!blockedToday && `${guestName(stay)}, `}until{" "}
-                        {formatStayDate(stay.check_out)}
-                      </p>
-                    )}
-                    {next && (
-                      <p className="text-sm text-ink-muted">
-                        Next: {formatStayDate(next.check_in)}
-                        {next.source !== "block" && ` · ${guestName(next)}`}
-                      </p>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <p className="mb-3 text-sm text-ink-muted">
+            {occupied - blocked} occupied · {blocked} blocked ·{" "}
+            {activeUnits.length - occupied} vacant
+          </p>
+          <ul className="divide-y divide-rule">{busyUnits.map(unitRow)}</ul>
+          {quietUnits.length > 0 && (
+            <details>
+              <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-brand">
+                {quietUnits.length} vacant with no arrival this week
+              </summary>
+              <ul className="divide-y divide-rule">
+                {quietUnits.map(unitRow)}
+              </ul>
+            </details>
+          )}
         </Card>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">

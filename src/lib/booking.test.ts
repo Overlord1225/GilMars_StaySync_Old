@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingCode, bookingStep, nextStay } from "./booking";
+import { bookingCode, bookingNote, nextStay } from "./booking";
 import type { Reservation } from "./types";
 
 const row = (extra: Partial<Reservation>) =>
@@ -18,14 +18,31 @@ describe("bookingCode", () => {
   });
 });
 
-describe("bookingStep", () => {
-  it("follows status and payment", () => {
-    expect(bookingStep(row({}))).toBe("requested");
-    expect(bookingStep(row({ paid_at: "2026-12-04T00:00:00Z" }))).toBe("paid");
-    expect(bookingStep(row({ status: "confirmed" }))).toBe("confirmed");
-    expect(bookingStep(row({ status: "completed" }))).toBe("completed");
-    expect(bookingStep(row({ status: "cancelled" }))).toBeNull();
-    expect(bookingStep(row({ status: "rejected" }))).toBeNull();
+describe("bookingNote", () => {
+  it("says one thing: what happens next", () => {
+    expect(bookingNote(row({}), "Dec 6, 6:00 PM")).toBe(
+      "Pay the down payment and send your reference number by Dec 6, 6:00 PM (Manila time), or the request expires.",
+    );
+    expect(bookingNote(row({}), null)).toBe(
+      "Pay the down payment to confirm your booking.",
+    );
+    expect(bookingNote(row({ payment_reference: "123" }), null)).toBe(
+      "GilMars is checking your payment (reference 123).",
+    );
+    expect(bookingNote(row({ paid_at: "x" }), null)).toBe(
+      "Payment verified. GilMars will confirm your booking.",
+    );
+    expect(bookingNote(row({ status: "confirmed" }), null)).toBe(
+      "Check-in instructions will be shared by our staff.",
+    );
+    expect(
+      bookingNote(
+        row({ status: "rejected", rejection_reason: "Unit repair" }),
+        null,
+      ),
+    ).toBe("Not approved: Unit repair");
+    expect(bookingNote(row({ status: "cancelled" }), null)).toBeNull();
+    expect(bookingNote(row({ status: "completed" }), null)).toBeNull();
   });
 });
 

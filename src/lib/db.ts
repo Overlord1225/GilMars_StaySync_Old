@@ -127,8 +127,9 @@ export async function cancelReservation(id: string): Promise<void> {
 /** The only way to send an inquiry; signed-out visitors need name and email. */
 export async function submitInquiry(input: {
   message: string;
-  subject: string | null;
-  unitId: string | null;
+  unitId: string;
+  stayType: "overnight" | "day_tour" | null;
+  guests: number | null;
   checkIn: string;
   checkOut: string;
   name: string | null;
@@ -136,8 +137,9 @@ export async function submitInquiry(input: {
 }): Promise<void> {
   const { error } = await supabase.rpc("submit_inquiry", {
     p_message: input.message,
-    p_subject: input.subject ?? undefined,
-    p_unit_id: input.unitId || undefined,
+    p_unit_id: input.unitId,
+    p_stay_type: input.stayType ?? undefined,
+    p_guests: input.guests ?? undefined,
     p_check_in: input.checkIn || undefined,
     p_check_out: input.checkOut || undefined,
     p_name: input.name ?? undefined,

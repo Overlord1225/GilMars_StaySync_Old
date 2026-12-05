@@ -19,10 +19,9 @@ import {
 import { ReviewForm } from "../components/public/ReviewForm";
 import { nightsBetween, todayManila } from "../lib/dates";
 import { formatCurrency, formatStayDate } from "../lib/format";
-import { dayTourRate, isDayTour, nightlyRate } from "../lib/pricing";
-import { BookingTimeline } from "../components/public/BookingTimeline";
+import { isDayTour, stayTotal } from "../lib/pricing";
 import { PaymentPanel } from "../components/public/PaymentPanel";
-import { bookingCode, bookingStep } from "../lib/booking";
+import { bookingCode, bookingNote } from "../lib/booking";
 import { STAY_HOURS } from "../lib/policies";
 import { StayImage } from "../components/public/StayImage";
 import { Card } from "../components/ui/Card";
@@ -39,25 +38,6 @@ import {
 } from "../hooks/useRealtime";
 import type { Reservation, Unit } from "../lib/types";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
-
-function nextStep(row: Reservation): string {
-  switch (row.status) {
-    case "pending":
-      return row.paid_at || row.payment_reference
-        ? "GilMars is checking your payment."
-        : "Pay the down payment to confirm your booking.";
-    case "confirmed":
-      return "Confirmed. Check-in instructions will be shared by our staff.";
-    case "rejected":
-      return row.rejection_reason
-        ? `Not approved: ${row.rejection_reason}`
-        : "Not approved. Please choose other dates or another room.";
-    case "cancelled":
-      return "Cancelled. Submit a new request to book again.";
-    case "completed":
-      return "Stay complete.";
-  }
-}
 
 export default function MyReservations() {
   const { user } = useAuth();
@@ -269,14 +249,7 @@ export default function MyReservations() {
 
   return (
     <div className="space-y-10">
-      <PageHeader
-        title="My reservations"
-        actions={
-          <Link className={buttonClass("outline")} to="/units">
-            Our rooms
-          </Link>
-        }
-      />
+      <PageHeader title="My reservations" />
       {renderSection("upcoming-heading", "Upcoming", upcoming)}
       {renderSection("past-heading", "Past and closed", past)}
       <ConfirmDialog
@@ -313,22 +286,6 @@ function paymentDeadline(
   }).format(deadline);
 }
 
-function paymentLine(row: Reservation, expiryHours?: number): string | null {
-  if (row.status === "confirmed")
-    return row.paid_at ? "Down payment received." : null;
-  if (row.paid_at)
-    return row.status === "completed"
-      ? null
-      : "Payment verified. GilMars will confirm your booking.";
-  if (row.status !== "pending") return null;
-  if (row.payment_reference)
-    return `Reference sent (${row.payment_reference}). GilMars will verify it.`;
-  const deadline = paymentDeadline(row, expiryHours);
-  return deadline
-    ? `Down payment not paid yet. Send your reference number by ${deadline} (Manila time) or the request expires.`
-    : "Down payment not paid yet.";
-}
-
 function ReservationItem({
   row,
   unitName,
@@ -351,8 +308,10 @@ function ReservationItem({
   onReviewed: () => void;
 }) {
   const nights = nightsBetween(row.check_in, row.check_out);
-  const payment = paymentLine(row, expiryHours);
-  const step = bookingStep(row);
+  // Staff-shared instructions replace the "will be shared" line.
+  const note = stayInfo
+    ? null
+    : bookingNote(row, paymentDeadline(row, expiryHours));
   const canPay = row.status === "pending" && !row.paid_at;
   const itemRef = useRef<HTMLLIElement>(null);
 
@@ -438,28 +397,16 @@ function ReservationItem({
           {bookingCode(row.id)} ·{" "}
           {STAY_HOURS[isDayTour(row.stay_type) ? "day_tour" : "overnight"]}
         </p>
-        {step && <BookingTimeline step={step} />}
         {unit && (
           <p className="text-sm tabular-nums text-ink">
-            {isDayTour(row.stay_type) ? (
-              <>
-                Day tour price{" "}
-                <span className="font-medium">
-                  {formatCurrency(dayTourRate(unit, row.num_guests))}
-                </span>
-              </>
-            ) : (
-              <>
-                {formatCurrency(nightlyRate(unit, row.num_guests))} / night ×{" "}
-                {nights} {nights === 1 ? "night" : "nights"} ={" "}
-                <span className="font-medium">
-                  {formatCurrency(nights * nightlyRate(unit, row.num_guests))}
-                </span>
-              </>
-            )}
+            Total{" "}
+            <span className="font-medium">
+              {formatCurrency(
+                stayTotal(unit, row.num_guests, row.stay_type, nights),
+              )}
+            </span>
           </p>
         )}
-        <p className="text-sm text-ink-muted">{nextStep(row)}</p>
         {stayInfo && (
           <div className="rounded-control border border-rule p-3 text-sm">
             <h4 className="font-medium text-brand-dark">
@@ -473,7 +420,7 @@ function ReservationItem({
             </p>
           </div>
         )}
-        {payment && <p className="text-sm text-ink">{payment}</p>}
+        {note && <p className="text-sm text-ink">{note}</p>}
         {canPay && (
           <details
             open={!row.payment_reference}

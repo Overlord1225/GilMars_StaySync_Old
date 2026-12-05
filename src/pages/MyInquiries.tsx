@@ -7,12 +7,10 @@ import { buttonClass } from "../components/ui/buttonStyles";
 import { useAuth } from "../features/auth/useAuth";
 import { getInquiriesByGuest, getInquiryReplies } from "../lib/db";
 import { formatStayDate } from "../lib/format";
-import { categoryLabels } from "../lib/inquiryLabels";
 import { GuestReply } from "../components/public/GuestReply";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
-import { StatusTimeline } from "../components/ui/StatusTimeline";
 import { Pagination } from "../components/ui/Pagination";
 import {
   useInquiriesRealtime,
@@ -130,7 +128,7 @@ export default function MyInquiries() {
         />
       ) : (
         <div className="space-y-4">
-          <div className="divide-y divide-rule-strong border-y border-rule-strong">
+          <div className="divide-y divide-rule">
             {pageInquiries.map((inquiry) => (
               <article key={inquiry.id} className="py-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -144,9 +142,6 @@ export default function MyInquiries() {
                     </h2>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge>
-                      {categoryLabels[inquiry.category ?? "general_question"]}
-                    </Badge>
                     {seenAt &&
                       replies.some(
                         (reply) =>
@@ -190,9 +185,6 @@ export default function MyInquiries() {
                   }
                   onSent={() => setRetry((value) => value + 1)}
                 />
-                <div className="mt-4 border-t border-rule pt-4">
-                  <StatusTimeline status={inquiry.status} />
-                </div>
               </article>
             ))}
           </div>
