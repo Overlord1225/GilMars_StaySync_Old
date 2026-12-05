@@ -20,6 +20,7 @@ export type BookingPrefill = {
   guestName: string;
   checkIn: string;
   checkOut: string;
+  guests: string;
   notes: string;
 };
 
@@ -60,7 +61,12 @@ export function ReservationCalendar({
   );
   const [form, setForm] = useState(() =>
     prefill
-      ? { ...emptyForm, guestName: prefill.guestName, notes: prefill.notes }
+      ? {
+          ...emptyForm,
+          guestName: prefill.guestName,
+          guests: prefill.guests,
+          notes: prefill.notes,
+        }
       : emptyForm,
   );
   const [busy, setBusy] = useState(false);

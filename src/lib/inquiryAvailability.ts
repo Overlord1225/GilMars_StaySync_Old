@@ -1,4 +1,12 @@
-import { addDays, isOverlapping, rangeUnavailable } from "./dates";
+import {
+  addDays,
+  earliestCheckIn,
+  isOverlapping,
+  nightsBetween,
+  rangeUnavailable,
+} from "./dates";
+import { formatCurrency, formatStayDate } from "./format";
+import { stayTotal } from "./pricing";
 
 export type Stay = { checkIn: string; checkOut: string };
 
@@ -64,33 +72,178 @@ export function unitAvailability(
   };
 }
 
+type Room = Parameters<typeof stayTotal>[0] & {
+  id: string;
+  name: string;
+  capacity: number;
+};
+
+type Rules = {
+  min_advance_days: number;
+  max_advance_days: number;
+  max_stay_nights: number;
+};
+
+export type RoomResult = {
+  id: string;
+  name: string;
+  available: boolean;
+  pending: number;
+  total: number;
+  /** Confirmed nights inside the asked range. */
+  taken: Stay[];
+};
+
+export type RequestCheck = Stay & {
+  guests: number;
+  nights: number;
+  /** The booking rule this request breaks, if any. */
+  problem: string | null;
+  /** The rooms the guest asked about. */
+  rooms: RoomResult[];
+  /** Other rooms free for the whole range. */
+  others: RoomResult[];
+};
+
+const plural = (count: number, word: string) =>
+  `${count} ${word}${count === 1 ? "" : "s"}`;
+
+function ruleProblem(
+  { checkIn, checkOut }: Stay,
+  guests: number,
+  capacity: number,
+  rules: Rules,
+  today: string,
+): string | null {
+  if (checkOut <= checkIn) return "check-out must be after check-in";
+  if (checkIn < earliestCheckIn(rules.min_advance_days, today))
+    return `bookings need at least ${plural(Math.max(1, rules.min_advance_days), "day")} notice`;
+  if (checkIn > addDays(today, rules.max_advance_days))
+    return `bookings open up to ${rules.max_advance_days} days ahead`;
+  if (nightsBetween(checkIn, checkOut) > rules.max_stay_nights)
+    return `the longest stay is ${rules.max_stay_nights} nights`;
+  if (guests > capacity) return `a room takes up to ${capacity} guests`;
+  return null;
+}
+
+export function checkRequest({
+  checkIn,
+  checkOut,
+  guests,
+  named,
+  rooms,
+  rows,
+  rules,
+  today,
+}: Stay & {
+  guests: number;
+  named: Room[];
+  rooms: Room[];
+  rows: BookingRow[];
+  rules: Rules;
+  today: string;
+}): RequestCheck {
+  const stay = { checkIn, checkOut };
+  const nights = Math.max(0, nightsBetween(checkIn, checkOut));
+  const result = (room: Room): RoomResult => ({
+    id: room.id,
+    name: room.name,
+    ...unitAvailability(room.id, stay, rows),
+    total: stayTotal(room, guests, "overnight", nights),
+    taken: rows
+      .filter(
+        (row) =>
+          row.unit_id === room.id &&
+          row.status === "confirmed" &&
+          isOverlapping(checkIn, checkOut, row.check_in, row.check_out),
+      )
+      .map((row) => ({
+        checkIn: row.check_in > checkIn ? row.check_in : checkIn,
+        checkOut: row.check_out < checkOut ? row.check_out : checkOut,
+      }))
+      .sort((a, b) => a.checkIn.localeCompare(b.checkIn)),
+  });
+  const capacity = Math.max(
+    0,
+    ...(named.length ? named : rooms).map((room) => room.capacity),
+  );
+  return {
+    ...stay,
+    guests,
+    nights,
+    problem: ruleProblem(stay, guests, capacity, rules, today),
+    rooms: named.map(result),
+    others: rooms
+      .filter(
+        (room) =>
+          room.capacity >= guests && !named.some((item) => item.id === room.id),
+      )
+      .map(result)
+      .filter((room) => room.available),
+  };
+}
+
+const range = ({ checkIn, checkOut }: Stay) =>
+  `${formatStayDate(checkIn)} to ${formatStayDate(checkOut)}`;
+
+const priced = (rooms: RoomResult[]) =>
+  rooms
+    .map((room) => `${room.name} (${formatCurrency(room.total)})`)
+    .join(", ");
+
+function availabilityLines(request: RequestCheck): string[] {
+  const dates = range(request);
+  const size = `${plural(request.nights, "night")}, ${plural(request.guests, "guest")}`;
+  if (request.problem)
+    return [`We cannot book ${dates} because ${request.problem}.`];
+  if (!request.rooms.length)
+    return request.others.length
+      ? [`Free for ${dates} (${size}): ${priced(request.others)}.`]
+      : [`Sorry, no room is free for ${dates}.`];
+  const lines = request.rooms.map((room) => {
+    if (room.available)
+      return `${room.name} is available for ${dates} (${size}: ${formatCurrency(room.total)}).`;
+    const booked = room.taken.length
+      ? ` Already booked: ${room.taken.map(range).join("; ")}.`
+      : "";
+    return `${room.name} is not available for ${dates}.${booked}`;
+  });
+  if (request.rooms.some((room) => !room.available))
+    lines.push(
+      request.others.length
+        ? `Free for your dates: ${priced(request.others)}.`
+        : "No other room is free for those dates.",
+    );
+  return lines;
+}
+
 export function availabilityReply({
   guestName,
-  dates,
-  units,
+  request,
   downPayment,
   securityDeposit,
 }: {
   guestName: string;
-  dates: string | null;
-  units: { name: string; available: boolean }[];
+  /** Null when no dates are known. */
+  request: RequestCheck | null;
   downPayment: string;
   securityDeposit: string;
 }): string {
-  const availability = !dates
-    ? "Please tell us your preferred dates and room so we can check availability."
-    : units.length
-      ? units
-          .map(
-            (unit) =>
-              `${unit.name} is ${unit.available ? "available" : "not available"} for ${dates}.`,
-          )
-          .join("\n")
-      : `Please tell us which room you would like for ${dates}.`;
+  const bookable =
+    !request ||
+    (!request.problem &&
+      (request.rooms.some((room) => room.available) ||
+        request.others.length > 0));
   return [
     `Hello ${guestName}, thank you for your inquiry.`,
-    availability,
-    `To book:\n- ${downPayment} non-refundable down payment, paid before we confirm\n- ${securityDeposit} refundable security deposit, collected at check-in`,
-    "Dates are held only once a booking is confirmed. Thank you!",
+    request
+      ? availabilityLines(request).join("\n")
+      : "Please tell us your preferred dates and room so we can check availability.",
+    ...(bookable
+      ? [
+          `To book:\n- ${downPayment} non-refundable down payment, paid before we confirm\n- ${securityDeposit} refundable security deposit, collected at check-in`,
+          "Dates are held only once a booking is confirmed. Thank you!",
+        ]
+      : ["Thank you!"]),
   ].join("\n\n");
 }

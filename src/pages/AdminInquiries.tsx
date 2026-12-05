@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { OverflowMenu } from "@/components/ui/OverflowMenu";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
@@ -31,6 +30,7 @@ import { todayManila } from "@/lib/dates";
 import { isOpen } from "@/lib/inquiryState";
 import { DEFAULT_DOWN_PAYMENT } from "@/lib/policies";
 import type {
+  BookingRule,
   Inquiry,
   InquiryCategory,
   InquiryReply,
@@ -64,7 +64,7 @@ export default function AdminInquiries() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>();
-  const [downPayment, setDownPayment] = useState(DEFAULT_DOWN_PAYMENT);
+  const [rules, setRules] = useState<BookingRule>();
   const [tab, setTab] = useState<Tab>("all");
   const [page, setPage] = useState(1);
   const [filterStatus, setFilterStatus] = useState<StatusFilter>("open");
@@ -86,14 +86,14 @@ export default function AdminInquiries() {
         getInquiryReplies(),
       ]);
       // Availability is secondary: the inbox still loads without it.
-      const [unitRows, bookingRows, rules] = await Promise.all([
+      const [unitRows, bookingRows, bookingRules] = await Promise.all([
         getAllUnits().catch(() => []),
         getStaffReservations().catch(() => undefined),
         getBookingRules().catch(() => undefined),
       ]);
       setUnits(unitRows);
       setReservations(bookingRows);
-      if (rules) setDownPayment(Number(rules.deposit_amount));
+      setRules(bookingRules);
       setReplies(replyRows);
       setError("");
       setRows(inquiries);
@@ -263,16 +263,13 @@ export default function AdminInquiries() {
             >
               Resolve shown ({unresolved.length})
             </Button>
-            <OverflowMenu
-              label="More inbox actions"
-              items={[
-                {
-                  label: `Delete all (${rows.length})`,
-                  disabled: rows.length === 0 || busyId === "bulk",
-                  onSelect: () => setDeleteAllOpen(true),
-                },
-              ]}
-            />
+            <Button
+              variant="danger"
+              disabled={rows.length === 0 || busyId === "bulk"}
+              onClick={() => setDeleteAllOpen(true)}
+            >
+              Delete all ({rows.length})
+            </Button>
           </>
         }
       />
@@ -347,7 +344,10 @@ export default function AdminInquiries() {
                 replies={replies.filter((reply) => reply.inquiry_id === row.id)}
                 units={units}
                 reservations={reservations}
-                downPayment={downPayment}
+                downPayment={Number(
+                  rules?.deposit_amount ?? DEFAULT_DOWN_PAYMENT,
+                )}
+                rules={rules}
                 today={todayManila()}
                 draft={drafts[row.id] ?? ""}
                 busy={busyId === row.id}
