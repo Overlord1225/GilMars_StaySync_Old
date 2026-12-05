@@ -1,42 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import {
-  getBlockedDateRanges,
-  getBookingRules,
-  getUnitById,
-  checkAvailability as queryAvailability,
-} from "../lib/db";
-import { addDays, dateParam, todayManila, nightsBetween } from "../lib/dates";
+import { getBookingRules, getUnitById } from "../lib/db";
 import { formatCurrency } from "../lib/format";
 import {
   dayTourRate,
   hasGuestTiers,
   nightlyRate,
   offersDayTour,
-  stayTotal,
 } from "../lib/pricing";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonStyles";
-import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { Modal } from "../components/ui/Modal";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Skeleton } from "../components/ui/Skeleton";
-import { DateRangePicker } from "../components/public/DateRangePicker";
-import { GuestStepper } from "../components/public/GuestStepper";
+import { BookingPanel } from "../components/public/BookingPanel";
+import { useBooking } from "../components/public/useBooking";
 import { StayImage } from "../components/public/StayImage";
-import { StayTypeToggle } from "../components/public/StayTypeToggle";
 import type { BookingRule, Unit } from "../lib/types";
 import { useAuth } from "@/features/auth/useAuth";
 import { useToast } from "@/components/ui/useToast";
-import {
-  CHECK_IN_TIME,
-  CHECK_OUT_TIME,
-  STAY_HOURS,
-  CLEANING_FEE,
-  SECURITY_DEPOSIT,
-} from "@/lib/policies";
-import { Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { CHECK_IN_TIME, CHECK_OUT_TIME } from "@/lib/policies";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { Head } from "@/components/ui/Head";
 import { unitJsonLd } from "@/lib/seo";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -50,38 +35,14 @@ export default function UnitDetails() {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const [unit, setUnit] = useState<Unit | null>(null);
-  const [blocked, setBlocked] = useState<
-    { check_in: string; check_out: string }[]
-  >([]);
   const [rules, setRules] = useState<BookingRule | null>(null);
   const [loadedRequest, setLoadedRequest] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-  const [wantsDayTour, setWantsDayTour] = useState(
-    searchParams.get("type") === "day_tour",
-  );
-  const [checkIn, setCheckIn] = useState(() =>
-    dateParam(searchParams.get("check_in")),
-  );
-  const [checkOut, setCheckOut] = useState(() => {
-    const start = dateParam(searchParams.get("check_in"));
-    return searchParams.get("type") === "day_tour" && start
-      ? addDays(start, 1)
-      : dateParam(searchParams.get("check_out"));
-  });
-  const [guests, setGuests] = useState(
-    Math.max(1, Number(searchParams.get("guests")) || 1),
-  );
-  const [checking, setChecking] = useState(false);
-  const [available, setAvailable] = useState<boolean | null>(null);
-  const [checkError, setCheckError] = useState<string | null>(null);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [showAllAmenities, setShowAllAmenities] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [blockedError, setBlockedError] = useState(false);
-  const [blockedLoading, setBlockedLoading] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
-  const checkRun = useRef(0);
   const requestKey = `${id ?? ""}:${retry}`;
   const loading = Boolean(id) && loadedRequest !== requestKey;
 
@@ -95,12 +56,6 @@ export default function UnitDetails() {
         setUnit(unitRow);
         setRules(bookingRules);
         setError(null);
-        // Dates from the landing search arrive in the URL: check them now.
-        if (unitRow) {
-          const startGuests = Math.min(guests, unitRow.capacity);
-          setGuests(startGuests);
-          void runCheck(checkIn, checkOut, startGuests, unitRow);
-        }
       })
       .catch(() => {
         if (!mounted) return;
@@ -113,7 +68,6 @@ export default function UnitDetails() {
     return () => {
       mounted = false;
     };
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- URL dates are checked once, when the unit loads
   }, [id, retry]);
 
   useEffect(() => {
@@ -122,47 +76,9 @@ export default function UnitDetails() {
     setLightboxOpen(false);
   }, [id]);
 
-  const [blockedRetry, setBlockedRetry] = useState(0);
-
-  useEffect(() => {
-    if (!id) return;
-    let mounted = true;
-    // oxlint-disable-next-line react/set-state-in-effect -- flag loading before the fetch
-    setBlockedError(false);
-    setBlockedLoading(true);
-    getBlockedDateRanges(id)
-      .then((blockedDates) => {
-        if (!mounted) return;
-        setBlocked(blockedDates);
-        setBlockedError(false);
-      })
-      .catch(() => {
-        if (mounted) {
-          setBlocked([]);
-          setBlockedError(true);
-        }
-      })
-      .finally(() => {
-        if (mounted) setBlockedLoading(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [id, blockedRetry]);
-
-  const minAdvance = Math.max(1, rules?.min_advance_days ?? 1);
-  const minDate = addDays(todayManila(), minAdvance);
+  const booking = useBooking(unit, searchParams);
+  const { available, priceEstimate, stayLength, requestHref } = booking;
   const images = useMemo(() => unit?.image_urls.filter(Boolean) ?? [], [unit]);
-  const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
-  const deposit = rules?.deposit_amount ?? 1000;
-  const isDayTour = wantsDayTour && Boolean(unit && offersDayTour(unit));
-  const stayType = isDayTour ? "day_tour" : "overnight";
-  const priceEstimate =
-    unit && nights > 0 ? stayTotal(unit, guests, stayType, nights) : 0;
-  const stayLength = isDayTour
-    ? "Day tour"
-    : `${nights} ${nights === 1 ? "night" : "nights"}`;
-
   const rateRows = unit
     ? hasGuestTiers(unit)
       ? [
@@ -181,8 +97,6 @@ export default function UnitDetails() {
       ? `+${formatCurrency(unit.extra_guest_fee)} per extra guest beyond 4.`
       : null;
 
-  const requestHref = `/reservations/request/${unit?.id ?? id}?check_in=${encodeURIComponent(checkIn)}&check_out=${encodeURIComponent(checkOut)}&guests=${guests}${isDayTour ? "&type=day_tour" : ""}`;
-
   const canShare =
     typeof navigator !== "undefined" &&
     Boolean(navigator.share || navigator.clipboard);
@@ -200,63 +114,6 @@ export default function UnitDetails() {
       if (!(err instanceof DOMException && err.name === "AbortError"))
         showToast("We were unable to share this link.", "error");
     }
-  }
-
-  // Runs as soon as both dates are chosen (or the guest count changes), so
-  // there is no separate "Check availability" step. Stale replies are dropped.
-  async function runCheck(
-    start: string,
-    end: string,
-    guestCount: number,
-    target: Unit | null = unit,
-    type: "overnight" | "day_tour" = stayType,
-  ) {
-    const run = ++checkRun.current;
-    setAvailable(null);
-    setCheckError(null);
-    if (!id || !target || !start || !end || nightsBetween(start, end) < 1) {
-      setChecking(false);
-      return;
-    }
-    if (guestCount > target.capacity) {
-      setChecking(false);
-      setCheckError(
-        `This stay fits up to ${target.capacity} ${target.capacity === 1 ? "guest" : "guests"}.`,
-      );
-      return;
-    }
-    setChecking(true);
-    try {
-      const result = await queryAvailability(id, start, end, type);
-      if (run === checkRun.current) setAvailable(result);
-    } catch {
-      if (run === checkRun.current)
-        setCheckError("We were unable to check those dates. Please try again.");
-    } finally {
-      if (run === checkRun.current) setChecking(false);
-    }
-  }
-
-  function updateDates(start: string, end: string) {
-    // A day tour is one date, stored as [D, D+1).
-    const last = isDayTour && start ? addDays(start, 1) : end;
-    setCheckIn(start);
-    setCheckOut(last);
-    void runCheck(start, last, guests);
-  }
-
-  function updateStayType(dayTour: boolean) {
-    setWantsDayTour(dayTour);
-    if (dayTour && checkIn) {
-      setCheckOut(addDays(checkIn, 1));
-      void runCheck(checkIn, addDays(checkIn, 1), guests, unit, "day_tour");
-    }
-  }
-
-  function updateGuests(next: number) {
-    const value = Math.min(unit?.capacity ?? next, Math.max(1, next));
-    setGuests(value);
-    void runCheck(checkIn, checkOut, value);
   }
 
   const scrollToPhoto = (index: number) => {
@@ -411,7 +268,7 @@ export default function UnitDetails() {
           <div className="space-y-10">
             <section className="reveal border-t border-rule-strong pt-6">
               <h2 className="font-heading text-3xl text-brand-dark sm:text-4xl">
-                About this stay
+                About this room
               </h2>
               {unit.description && (
                 <p className="mt-3 whitespace-pre-line leading-7 text-ink-muted">
@@ -472,7 +329,7 @@ export default function UnitDetails() {
             </section>
             <section className="reveal border-t border-rule-strong pt-6">
               <h2 className="font-heading text-3xl text-brand-dark sm:text-4xl">
-                What this stay offers
+                What this room offers
               </h2>
               {unit.amenities.length ? (
                 <>
@@ -500,7 +357,7 @@ export default function UnitDetails() {
                   <Modal
                     open={showAllAmenities}
                     onClose={() => setShowAllAmenities(false)}
-                    title="What this stay offers"
+                    title="What this room offers"
                   >
                     <ul className="grid gap-2.5 text-ink">
                       {unit.amenities.map((amenity) => (
@@ -523,7 +380,7 @@ export default function UnitDetails() {
             </section>
             <section className="reveal border-t border-rule-strong pt-6">
               <h2 className="font-heading text-3xl text-brand-dark sm:text-4xl">
-                House policy
+                House rules
               </h2>
               <dl className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
@@ -549,156 +406,13 @@ export default function UnitDetails() {
             </section>
           </div>
 
-          <Card
-            id="booking-panel"
-            className="space-y-5 p-5 shadow-raised lg:sticky lg:top-24 lg:p-6"
-          >
-            <p className="font-heading text-3xl tabular-nums text-brand-dark">
-              {hasGuestTiers(unit) ? "From " : ""}
-              {formatCurrency(unit.price_per_night)}
-              <span className="font-sans text-sm text-ink-muted"> / night</span>
-            </p>
-            <h2 className="font-heading text-2xl text-brand-dark">
-              Check your dates
-            </h2>
-            {offersDayTour(unit) && (
-              <StayTypeToggle
-                dayTour={wantsDayTour}
-                onChange={updateStayType}
-              />
-            )}
-            <p className="text-sm text-ink-muted">{STAY_HOURS[stayType]}.</p>
-            <GuestStepper
-              value={guests}
-              max={unit.capacity}
-              onChange={updateGuests}
-            />
-            <div aria-busy={blockedLoading}>
-              <DateRangePicker
-                checkIn={checkIn}
-                checkOut={checkOut}
-                minDate={minDate}
-                minAdvanceDays={minAdvance}
-                maxDate={addDays(todayManila(), rules?.max_advance_days ?? 365)}
-                maxNights={isDayTour ? 1 : (rules?.max_stay_nights ?? 30)}
-                stayType={stayType}
-                blockedRanges={blocked}
-                onChange={updateDates}
-              />
-            </div>
-            {blockedError && (
-              <p
-                role="alert"
-                className="rounded-control border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700"
-              >
-                We were unable to load blocked dates for this stay.{" "}
-                <button
-                  type="button"
-                  className="font-medium text-brand underline"
-                  onClick={() => setBlockedRetry((v) => v + 1)}
-                >
-                  Retry
-                </button>
-              </p>
-            )}
-            <div aria-live="polite" className="space-y-3">
-              {checking && (
-                <p className="flex items-center gap-2 text-sm text-ink-muted">
-                  <span
-                    aria-hidden="true"
-                    className="inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none"
-                  />
-                  Checking those dates…
-                </p>
-              )}
-              {checkError && (
-                <p
-                  role="alert"
-                  className="rounded-control border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700"
-                >
-                  {checkError}{" "}
-                  {checkOut && (
-                    <button
-                      type="button"
-                      className="font-medium text-brand underline"
-                      onClick={() => void runCheck(checkIn, checkOut, guests)}
-                    >
-                      Try again
-                    </button>
-                  )}
-                </p>
-              )}
-              {available !== null && (
-                <div
-                  className={`rounded-card border p-4 ${available ? "border-success-200 bg-success-50" : "border-warning-200 bg-warning-50"}`}
-                >
-                  <p
-                    className={`font-semibold ${available ? "text-success-700" : "text-warning-800"}`}
-                  >
-                    {available
-                      ? "These dates are available"
-                      : "These dates are not available"}
-                  </p>
-                  {available ? (
-                    <div className="mt-2 space-y-1 text-sm text-ink">
-                      <p>
-                        {isDayTour
-                          ? "Day tour: "
-                          : `${stayLength} × ${formatCurrency(nightlyRate(unit, guests))} = `}
-                        <strong>{formatCurrency(priceEstimate)}</strong>
-                      </p>
-                      <p>
-                        Non-refundable down payment:{" "}
-                        <strong>{formatCurrency(deposit)}</strong>
-                      </p>
-                      <p>
-                        Balance due on or before check-in:{" "}
-                        <strong>
-                          {formatCurrency(Math.max(0, priceEstimate - deposit))}
-                        </strong>
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="mt-2 text-sm leading-5 text-ink">
-                      Please choose another date range or explore another stay.
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-            {available && !isStaff && (
-              <Link
-                to={requestHref}
-                className={buttonClass("primary", "w-full")}
-              >
-                Book this room
-              </Link>
-            )}
-            <details className="group text-sm text-ink-muted">
-              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-medium text-brand-dark">
-                What you pay
-                <Plus
-                  className="size-4 shrink-0 transition-transform duration-ui ease-ui group-open:rotate-45 motion-reduce:transform-none"
-                  strokeWidth={1.5}
-                />
-              </summary>
-              <p className="pb-2">
-                The down payment, by GCash or bank transfer, confirms your stay.
-                At check-in you also pay a {formatCurrency(SECURITY_DEPOSIT)}{" "}
-                security deposit. A {formatCurrency(CLEANING_FEE)} cleaning fee
-                applies only if the room is left dirty. See the{" "}
-                <Link className="text-brand underline" to="/house-rules">
-                  house rules
-                </Link>
-                .
-              </p>
-            </details>
-            {!unit.is_active && (
-              <p className="text-sm text-warning-800">
-                This stay is not accepting requests right now.
-              </p>
-            )}
-          </Card>
+          <BookingPanel
+            unit={unit}
+            rules={rules}
+            booking={booking}
+            isStaff={isStaff}
+            className="lg:sticky lg:top-24"
+          />
         </div>
         <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-rule bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-raised lg:hidden">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">

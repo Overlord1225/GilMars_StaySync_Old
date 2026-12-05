@@ -129,7 +129,7 @@ export default function Receipt() {
           ))}
         </dl>
         <p className="mt-3 text-xs text-ink-muted">
-          Test mode payment record. Not an official tax receipt.
+          Payment record. This is not an official tax receipt.
         </p>
       </Card>
       <Button type="button" className="no-print" onClick={() => window.print()}>

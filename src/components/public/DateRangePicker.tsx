@@ -135,7 +135,7 @@ export function DateRangePicker({
     onChange?.(checkIn, day);
     setActiveDate(day);
     setAnnouncement(
-      `${nightsBetween(checkIn, day)} nights selected, from ${formatStayDate(checkIn)} to ${formatStayDate(day)}. Check-out is not an included night.`,
+      `${nightsBetween(checkIn, day)} ${nightsBetween(checkIn, day) === 1 ? "night" : "nights"} selected, from ${formatStayDate(checkIn)} to ${formatStayDate(day)}. Check-out is not an included night.`,
     );
   }
 

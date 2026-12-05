@@ -479,7 +479,7 @@ export default function ReservationRequest() {
                         value={formatStayDate(checkIn)}
                       />
                       <SummaryRow
-                        label="Day-tour price"
+                        label="Day tour price"
                         value={formatCurrency(dayTourRate(unit, guestCount))}
                       />
                     </>
@@ -666,7 +666,7 @@ export default function ReservationRequest() {
               <dl className="mt-3 divide-y divide-rule">
                 {isDayTour ? (
                   <SummaryRow
-                    label="Day-tour price"
+                    label="Day tour price"
                     value={formatCurrency(dayTourRate(unit, guestCount))}
                   />
                 ) : (
@@ -694,7 +694,7 @@ export default function ReservationRequest() {
               </dl>
               <p className="mt-3 text-xs leading-5 text-ink-muted">
                 {isDayTour
-                  ? `Day-tour rates: ${dayTourTierLines(unit).join(" · ")}.`
+                  ? `Day tour rates: ${dayTourTierLines(unit).join(" · ")}.`
                   : "The check-out day is not counted as a night."}
               </p>
             </div>

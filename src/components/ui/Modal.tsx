@@ -74,7 +74,7 @@ export function Modal({
       aria-describedby={describedBy}
       onCancel={handleCancel}
       onClick={handleClick}
-      className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-y-auto rounded-card border border-rule bg-surface p-5 text-ink shadow-raised backdrop:bg-overlay sm:w-full sm:p-6"
+      className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-card border border-rule bg-surface p-5 text-ink shadow-raised backdrop:bg-overlay sm:w-full sm:p-6"
     >
       {open && (
         <>

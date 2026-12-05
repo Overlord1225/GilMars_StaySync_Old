@@ -1,3 +1,4 @@
+import { splitAmenities } from "@/lib/amenities";
 import {
   Fragment,
   useCallback,
@@ -227,10 +228,7 @@ export default function AdminUnits() {
           form.dayPrice === "" || form.dayExtraFee === ""
             ? null
             : Number(form.dayExtraFee),
-        amenities: form.amenities
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean),
+        amenities: splitAmenities(form.amenities),
         image_urls: imageUrls,
         is_active: form.active,
       });
