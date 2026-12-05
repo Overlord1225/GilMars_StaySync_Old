@@ -105,15 +105,9 @@ export default function Help() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-10 px-4 py-8 sm:px-6 sm:py-10">
-      <PageHeader title="FAQ" />
+      <PageHeader title="Frequently asked questions" />
 
-      <section aria-labelledby="help-booking-title" className="space-y-2">
-        <h2
-          id="help-booking-title"
-          className="font-heading text-2xl text-brand-dark"
-        >
-          Frequently asked questions
-        </h2>
+      <section aria-label="Frequently asked questions" className="space-y-2">
         {questions(minDays, room).map((item) => (
           <details
             key={item.title}
@@ -145,8 +139,7 @@ export default function Help() {
         <Card className="space-y-3 p-5 sm:p-6">
           <p className="text-sm leading-6 text-ink-muted">
             You may contact the GilMars team through Inquire now. No account is
-            required. Sign in if you would like to follow your inquiry under My
-            inquiries.
+            required. Sign in if you would like to follow the reply in StaySync.
           </p>
           <p className="text-sm leading-6 text-ink-muted">
             Email{" "}
@@ -168,21 +161,16 @@ export default function Help() {
             and Instagram.
           </p>
           {!isStaff && (
-            <div className="flex flex-wrap gap-3 pt-1">
-              <Link to="/inquire" className={buttonClass("primary")}>
-                Inquire now
-              </Link>
-              <Link to="/my-inquiries" className={buttonClass("secondary")}>
-                My inquiries
-              </Link>
-            </div>
+            <Link to="/inquire" className={buttonClass("primary")}>
+              Inquire now
+            </Link>
           )}
         </Card>
       </section>
 
       <section
         aria-labelledby="help-dates-title"
-        className="flex flex-wrap items-center justify-between gap-3"
+        className="flex flex-wrap items-center gap-4"
       >
         <h2
           id="help-dates-title"

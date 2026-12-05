@@ -44,7 +44,6 @@ import { Checkbox } from "../components/ui/Checkbox";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Skeleton } from "../components/ui/Skeleton";
-import { Stepper } from "../components/ui/Stepper";
 import { useToast } from "../components/ui/useToast";
 import type { BookingRule, Unit } from "../lib/types";
 
@@ -357,11 +356,6 @@ export default function ReservationRequest() {
           { label: "Book" },
         ]}
       />
-      <Stepper
-        steps={[{ label: "Your stay" }, { label: "Review and confirm" }]}
-        currentStep={requestId ? 2 : step}
-      />
-
       {requestId ? (
         <Card className="space-y-5 p-5 sm:p-7">
           <div role="status">
@@ -483,7 +477,6 @@ export default function ReservationRequest() {
                   Review and confirm
                 </h2>
                 <dl className="divide-y divide-rule">
-                  <SummaryRow label="Stay" value={unit.name} />
                   <SummaryRow
                     label="Guests"
                     value={`${numGuests} ${Number(numGuests) === 1 ? "guest" : "guests"}`}
@@ -560,9 +553,7 @@ export default function ReservationRequest() {
                   </p>
                 </div>
                 <p className="text-sm leading-6 text-ink-muted">
-                  You can cancel while your request is pending. Once confirmed,
-                  a booking cannot be cancelled and the down payment is not
-                  refunded. See the{" "}
+                  You can cancel only while your request is pending. See the{" "}
                   <PolicyButton onClick={() => setPolicy("cancellation")}>
                     cancellation policy
                   </PolicyButton>
@@ -617,7 +608,7 @@ export default function ReservationRequest() {
                       setStep(0);
                     }}
                   >
-                    Back
+                    Change dates
                   </Button>
                 )}
               </div>
@@ -651,42 +642,48 @@ export default function ReservationRequest() {
               <h2 className="font-heading text-2xl text-brand-dark">
                 {unit.name}
               </h2>
-              <dl className="mt-3 divide-y divide-rule">
-                {isDayTour ? (
-                  <SummaryRow
-                    label="Day tour price"
-                    value={formatCurrency(dayTourRate(unit, guestCount))}
-                  />
-                ) : (
-                  <>
+              {step === 0 && (
+                <>
+                  <dl className="mt-3 divide-y divide-rule">
+                    {isDayTour ? (
+                      <SummaryRow
+                        label="Day tour price"
+                        value={formatCurrency(dayTourRate(unit, guestCount))}
+                      />
+                    ) : (
+                      <>
+                        <SummaryRow
+                          label="Nights"
+                          value={totalNights > 0 ? String(totalNights) : "—"}
+                        />
+                        <SummaryRow
+                          label="Per night"
+                          value={formatCurrency(nightlyRate(unit, guestCount))}
+                        />
+                      </>
+                    )}
                     <SummaryRow
-                      label="Nights"
-                      value={totalNights > 0 ? String(totalNights) : "—"}
+                      label={isDayTour ? "Estimated total" : "Estimated stay"}
+                      value={
+                        totalNights > 0 ? formatCurrency(totalAmount) : "—"
+                      }
+                      strong
                     />
                     <SummaryRow
-                      label="Per night"
-                      value={formatCurrency(nightlyRate(unit, guestCount))}
+                      label="Down payment due"
+                      value={formatCurrency(
+                        rules?.deposit_amount ?? DEFAULT_DOWN_PAYMENT,
+                      )}
+                      strong
                     />
-                  </>
-                )}
-                <SummaryRow
-                  label={isDayTour ? "Estimated total" : "Estimated stay"}
-                  value={totalNights > 0 ? formatCurrency(totalAmount) : "—"}
-                  strong
-                />
-                <SummaryRow
-                  label="Down payment due"
-                  value={formatCurrency(
-                    rules?.deposit_amount ?? DEFAULT_DOWN_PAYMENT,
-                  )}
-                  strong
-                />
-              </dl>
-              <p className="mt-3 text-xs leading-5 text-ink-muted">
-                {isDayTour
-                  ? `Day tour rates: ${dayTourTierLines(unit).join(" · ")}.`
-                  : "The check-out day is not counted as a night."}
-              </p>
+                  </dl>
+                  <p className="mt-3 text-xs leading-5 text-ink-muted">
+                    {isDayTour
+                      ? `Day tour rates: ${dayTourTierLines(unit).join(" · ")}.`
+                      : "The check-out day is not counted as a night."}
+                  </p>
+                </>
+              )}
             </div>
           </aside>
         </div>

@@ -5,18 +5,29 @@ export function bookingCode(id: string): string {
   return `GM-${id.slice(0, 8).toUpperCase()}`;
 }
 
-export const BOOKING_STEPS = [
-  "requested",
-  "paid",
-  "confirmed",
-  "completed",
-] as const;
-export type BookingStep = (typeof BOOKING_STEPS)[number];
-
-export function bookingStep(row: Reservation): BookingStep | null {
-  if (row.status === "rejected" || row.status === "cancelled") return null;
-  if (row.status !== "pending") return row.status;
-  return row.paid_at ? "paid" : "requested";
+/** The one line under a reservation: what happens next, if anything. */
+export function bookingNote(
+  row: Reservation,
+  deadline: string | null,
+): string | null {
+  switch (row.status) {
+    case "pending":
+      if (row.paid_at)
+        return "Payment verified. GilMars will confirm your booking.";
+      if (row.payment_reference)
+        return `GilMars is checking your payment (reference ${row.payment_reference}).`;
+      return deadline
+        ? `Pay the down payment and send your reference number by ${deadline} (Manila time), or the request expires.`
+        : "Pay the down payment to confirm your booking.";
+    case "confirmed":
+      return "Check-in instructions will be shared by our staff.";
+    case "rejected":
+      return row.rejection_reason
+        ? `Not approved: ${row.rejection_reason}`
+        : "Not approved. Please choose other dates or another room.";
+    default:
+      return null;
+  }
 }
 
 /** The guest's soonest open stay; a confirmed one wins over a request. */

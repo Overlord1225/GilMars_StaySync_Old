@@ -40,8 +40,7 @@ export function PaymentPanel({
       <p className="text-sm leading-6 text-ink">
         Send {formatCurrency(amount)} and put{" "}
         <strong>{bookingCode(reservationId)}</strong> in the message. Then enter
-        the reference number below. GilMars checks the payment and confirms your
-        booking.
+        the reference number below.
       </p>
       {!details && !failed && (
         <p role="status" className="text-sm text-ink-muted">
