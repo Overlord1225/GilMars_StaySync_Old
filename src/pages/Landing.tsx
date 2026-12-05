@@ -302,7 +302,7 @@ export default function Landing() {
               {rateTables(units ?? []).map((table) => (
                 <table
                   key={table.names.join()}
-                  className="w-full table-fixed border-t-2 border-edge-warm text-left tabular-nums"
+                  className="w-full table-fixed text-left tabular-nums"
                 >
                   <caption className="sr-only">
                     Rates for {table.names.join(" and ")}
