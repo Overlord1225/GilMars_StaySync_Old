@@ -321,9 +321,11 @@ export function DateRangePicker({
         }
       >
         <p className="text-sm font-semibold text-ink">
-          {staff
-            ? "Select a check-in and check-out date to block them or add a booking. Select a booked date to see its details."
-            : "Select your dates"}
+          {!staff
+            ? "Select your dates"
+            : stayType === "day_tour"
+              ? "Select a date to add a day tour or block it. Select a booked date to see its details."
+              : "Select a check-in and check-out date to block them or add a booking. Select a booked date to see its details."}
         </p>
         {staff ? (
           <div className="w-52">
@@ -420,11 +422,15 @@ export function DateRangePicker({
         aria-live="polite"
         className="min-h-5 text-sm font-medium text-brand-dark"
       >
-        {nightCount > 0
-          ? `${nightCount} ${nightCount === 1 ? "night" : "nights"}: ${formatStayDate(checkIn)} to ${formatStayDate(checkOut)} (check-out not included)`
-          : checkIn
-            ? `Check-in: ${formatStayDate(checkIn)}. Now choose check-out.`
-            : "Choose a check-in date, then a check-out date."}
+        {stayType === "day_tour"
+          ? checkIn
+            ? `Day tour: ${formatStayDate(checkIn)}`
+            : "Choose a date."
+          : nightCount > 0
+            ? `${nightCount} ${nightCount === 1 ? "night" : "nights"}: ${formatStayDate(checkIn)} to ${formatStayDate(checkOut)} (check-out not included)`
+            : checkIn
+              ? `Check-in: ${formatStayDate(checkIn)}. Now choose check-out.`
+              : "Choose a check-in date, then a check-out date."}
       </p>
       <p className="sr-only" aria-live="polite">
         {announcement}

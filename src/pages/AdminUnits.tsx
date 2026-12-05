@@ -414,30 +414,32 @@ export default function AdminUnits() {
                 }
               />
             </div>
-            <Textarea
-              id="unit-description"
-              label="Description"
-              className="sm:col-span-2"
-              value={form.description}
-              onChange={(event) =>
-                setForm({ ...form, description: event.target.value })
-              }
-            />
+            <div className="sm:col-span-2">
+              <Textarea
+                id="unit-description"
+                label="Description"
+                value={form.description}
+                onChange={(event) =>
+                  setForm({ ...form, description: event.target.value })
+                }
+              />
+            </div>
             <h2 className="mt-2 border-b border-rule pb-1 font-heading text-lg text-brand-dark sm:col-span-2">
               Check-in instructions
             </h2>
-            <Textarea
-              id="unit-stay-info"
-              label="Check-in instructions (private)"
-              hint="Directions, gate or door codes and Wi-Fi. Guests see this only after their booking is confirmed."
-              className="sm:col-span-2"
-              maxLength={3000}
-              disabled={form.stayInfo === null}
-              value={form.stayInfo ?? ""}
-              onChange={(event) =>
-                setForm({ ...form, stayInfo: event.target.value })
-              }
-            />
+            <div className="sm:col-span-2">
+              <Textarea
+                id="unit-stay-info"
+                label="Check-in instructions (private)"
+                hint="Directions, gate or door codes and Wi-Fi. Guests see this only after their booking is confirmed."
+                maxLength={3000}
+                disabled={form.stayInfo === null}
+                value={form.stayInfo ?? ""}
+                onChange={(event) =>
+                  setForm({ ...form, stayInfo: event.target.value })
+                }
+              />
+            </div>
             <h2 className="mt-2 border-b border-rule pb-1 font-heading text-lg text-brand-dark sm:col-span-2">
               Photos and availability
             </h2>
