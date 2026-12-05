@@ -31,6 +31,8 @@ const pairs: [string, string, number][] = [
   ["on-fill", "brand-dark", 4.5],
   ["on-fill", "danger-700", 4.5],
   ["on-band", "band", 4.5],
+  ["on-cal-pending", "cal-pending", 4.5],
+  ["on-cal-booked", "cal-booked", 4.5],
   ["on-mango", "mango", 4.5],
   ["on-action", "action", 4.5],
   ["on-action", "action-hover", 4.5],

@@ -94,6 +94,13 @@ export function DateRangePicker({
       onInspect?.(taken.id);
       return;
     }
+    // Picking the check-in date a second time clears the selection.
+    if (day === checkIn) {
+      onChange?.("", "");
+      setActiveDate(day);
+      setAnnouncement("Date selection cleared.");
+      return;
+    }
     if (day < minDate || tooFar(day) || (isBooked(day) && !selectingCheckout))
       return;
     if (stayType === "day_tour" && isRangeBlocked(day, addDays(day, 1))) {
@@ -102,7 +109,7 @@ export function DateRangePicker({
       );
       return;
     }
-    if (!checkIn || checkOut || day <= checkIn) {
+    if (!checkIn || checkOut || day < checkIn) {
       onChange?.(day, "");
       setActiveDate(day);
       setAnnouncement(
@@ -253,7 +260,7 @@ export function DateRangePicker({
                   onClick={() => chooseDate(day)}
                   onFocus={() => setActiveDate(day)}
                   onKeyDown={(event) => handleDayKeyDown(event, day)}
-                  className={`relative flex min-h-11 w-full flex-col items-center justify-center rounded-control border text-xs tabular-nums transition-colors duration-ui ease-ui focus-visible:z-sticky motion-reduce:transition-none ${startDay || endDay ? "border-brand bg-brand text-on-fill" : inRange ? "border-brand/15 bg-brand-light text-brand-dark" : pendingDay ? "border-dashed border-warning-700 text-ink hover:bg-mango-light" : booked || blockedByRange ? "border-warning-300 bg-warning-50 font-semibold text-warning-900 before:absolute before:inset-x-1 before:top-1/2 before:border-t before:border-dashed before:border-warning-700" : "border-transparent text-ink hover:border-mango hover:bg-mango-light"} disabled:cursor-not-allowed disabled:opacity-45`}
+                  className={`relative flex h-12 w-full flex-col items-center justify-center rounded-control border text-xs tabular-nums transition-colors duration-ui ease-ui focus-visible:z-sticky motion-reduce:transition-none disabled:cursor-not-allowed ${startDay || endDay ? "border-brand bg-brand text-on-fill" : inRange ? "border-brand/15 bg-brand-light text-brand-dark" : pendingDay ? "border-cal-pending bg-cal-pending font-semibold text-on-cal-pending" : booked ? "border-cal-booked bg-cal-booked font-semibold text-on-cal-booked" : "border-transparent text-ink hover:border-mango hover:bg-mango-light disabled:opacity-45"}`}
                 >
                   {new Date(`${day}T00:00:00Z`).getUTCDate()}
                   {info && !startDay && !endDay && (
@@ -315,7 +322,7 @@ export function DateRangePicker({
       >
         <p className="text-sm font-semibold text-ink">
           {staff
-            ? "Pick dates to block or add, or a booked date to open it"
+            ? "Select a check-in and check-out date to block them or add a booking. Select a booked date to see its details."
             : "Select your dates"}
         </p>
         {staff ? (
@@ -362,32 +369,44 @@ export function DateRangePicker({
         {renderMonth(visibleMonth)}
         {!staff && renderMonth(shiftMonth(visibleMonth, 1), true)}
       </div>
-      <div
-        className="flex flex-wrap gap-x-5 gap-y-2 border-t border-rule pt-3 text-xs text-ink-muted"
+      <ul
+        className="grid gap-2 border-t border-rule pt-3 text-xs text-ink-muted sm:grid-cols-2"
         aria-label="Calendar legend"
       >
-        <span className="inline-flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="size-4 rounded border border-brand bg-brand"
-          />
-          Selected date
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="relative size-4 rounded border border-warning-300 bg-warning-50 before:absolute before:left-0.5 before:right-0.5 before:top-1/2 before:border-t before:border-dashed before:border-warning-700"
-          />
-          {staff ? "Booked or blocked" : "Booked or blocked date"}
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className={`size-4 rounded border ${staff ? "border-dashed border-warning-700" : "border-rule-strong bg-paper"}`}
-          />
-          {staff ? "Pending request" : "Too soon to book"}
-        </span>
-      </div>
+        {[
+          {
+            swatch: "border-brand bg-brand",
+            name: "Selected",
+            detail: "your check-in and check-out dates",
+          },
+          {
+            swatch: "border-cal-booked bg-cal-booked",
+            name: "Booked or blocked",
+            detail: "not available",
+          },
+          staff
+            ? {
+                swatch: "border-cal-pending bg-cal-pending",
+                name: "Pending request",
+                detail: "awaiting down payment; dates are still open",
+              }
+            : {
+                swatch: "border-rule-strong bg-paper",
+                name: "Faded",
+                detail: "too soon or too far ahead to book",
+              },
+        ].map(({ swatch, name, detail }) => (
+          <li key={name} className="flex items-start gap-2">
+            <span
+              aria-hidden="true"
+              className={`mt-0.5 size-4 shrink-0 rounded border ${swatch}`}
+            />
+            <span>
+              <span className="font-semibold text-ink">{name}:</span> {detail}
+            </span>
+          </li>
+        ))}
+      </ul>
       <p hidden={staff} className="text-xs leading-5 text-ink-muted">
         Book at least {minAdvanceDays} {minAdvanceDays === 1 ? "day" : "days"}{" "}
         ahead
