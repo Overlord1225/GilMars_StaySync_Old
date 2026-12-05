@@ -1,72 +1,97 @@
-import { useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { buttonClass } from "../components/ui/buttonStyles";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { AuthLoading } from "../features/auth/ProtectedRoute";
+import { roleHome } from "../features/auth/roleRedirect";
 import { useAuth } from "../features/auth/useAuth";
-import { createInquiry } from "../lib/db";
-import { dateParam } from "../lib/dates";
-import { formatStayDate } from "../lib/format";
+import { getActiveUnits, submitInquiry } from "../lib/db";
+import { addDays, dateParam, todayManila } from "../lib/dates";
 import { categoryLabels } from "../lib/inquiryLabels";
 import { Button } from "../components/ui/Button";
+import { buttonClass } from "../components/ui/buttonStyles";
 import { Card } from "../components/ui/Card";
+import { Head } from "../components/ui/Head";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Input } from "../components/ui/Input";
 import { Select } from "../components/ui/Select";
 import { Textarea } from "../components/ui/Textarea";
 import { useToast } from "../components/ui/useToast";
 import { useUnsavedChangesGuard } from "../hooks/useUnsavedChangesGuard";
-import type { Inquiry, InquiryCategory } from "../lib/types";
+import type { InquiryCategory, Unit } from "../lib/types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function InquiryForm() {
-  const { user } = useAuth();
+  const { user, profile, loading } = useAuth();
   const { showToast } = useToast();
   // A booking page links here with the stay and dates the guest was looking at.
   const [searchParams] = useSearchParams();
   const unitParam = searchParams.get("unit") ?? "";
-  const unitId = UUID.test(unitParam) ? unitParam : null;
-  const checkIn = dateParam(searchParams.get("check_in"));
-  const checkOut = dateParam(searchParams.get("check_out"));
-  const stub =
-    checkIn && checkOut
-      ? `About ${formatStayDate(checkIn)} to ${formatStayDate(checkOut)}: `
-      : "";
+  const [units, setUnits] = useState<Unit[]>([]);
+  const [unitId, setUnitId] = useState(UUID.test(unitParam) ? unitParam : "");
+  const [checkIn, setCheckIn] = useState(() =>
+    dateParam(searchParams.get("check_in")),
+  );
+  const [checkOut, setCheckOut] = useState(() =>
+    dateParam(searchParams.get("check_out")),
+  );
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [category, setCategory] = useState<InquiryCategory | "">("");
   const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState(stub);
+  const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [sentInquiry, setSentInquiry] = useState<Inquiry | null>(null);
+  const [sent, setSent] = useState(false);
   const { dialog: unsavedDialog } = useUnsavedChangesGuard(
-    Boolean((subject.trim() || message !== stub) && !sentInquiry),
+    Boolean((subject.trim() || message.trim()) && !sent),
     "You have an unsent message. Leave this page and discard it?",
   );
 
+  useEffect(() => {
+    let mounted = true;
+    getActiveUnits()
+      .then((rows) => {
+        if (mounted) setUnits(rows);
+      })
+      // The room is optional, so the form still works without the list.
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  if (loading) return <AuthLoading />;
+  if (user?.role && user.role !== "guest")
+    return <Navigate to={roleHome(user.role)} replace />;
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!user || !category || !message.trim() || saving) return;
+    if (!category || !message.trim() || saving) return;
+    if (checkOut && (!checkIn || checkOut <= checkIn)) {
+      setError("Please choose a check-out date after the check-in date.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
-      const inquiry = await createInquiry({
-        guest_id: user.id,
+      await submitInquiry({
         message: message.trim(),
+        category,
         subject: subject.trim() || null,
-        unit_id: unitId,
-        guest_category: category,
-        category: null,
-        category_source: "auto",
-        corrected_at: null,
-        corrected_by: null,
-        original_category: null,
-        matched_keywords: [],
-        status: "new",
+        unitId: units.some((unit) => unit.id === unitId) ? unitId : null,
+        checkIn,
+        checkOut,
+        name: user ? null : name.trim(),
+        email: user ? null : email.trim(),
       });
-      setSentInquiry(inquiry);
+      setSent(true);
       showToast("Your message was sent to GilMars.", "success");
-    } catch {
+    } catch (cause) {
+      const limited = (cause as { code?: string }).code === "54000";
       setError(
-        "We couldn’t send your message right now. Please try again; your message is still here.",
+        limited
+          ? "We have received several inquiries in the past hour. Please try again later."
+          : "We couldn’t send your message right now. Please check your details and try again; your message is still here.",
       );
       showToast("Your message wasn’t sent. Please try again.", "error");
     } finally {
@@ -74,47 +99,89 @@ export default function InquiryForm() {
     }
   }
 
-  if (sentInquiry)
+  const breadcrumbs = [{ label: "Home", href: "/" }, { label: "Inquire now" }];
+
+  if (sent)
     return (
-      <div className="mx-auto max-w-2xl space-y-6">
-        <PageHeader
-          title="Message sent"
-          breadcrumbs={[
-            { label: "Home", href: "/" },
-            { label: "My inquiries", href: "/my-inquiries" },
-            { label: "Sent" },
-          ]}
-        />
+      <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6">
+        <PageHeader title="Message sent" breadcrumbs={breadcrumbs} />
         <Card className="space-y-4 p-5 sm:p-7">
-          <p className="font-semibold text-brand-dark">
-            {sentInquiry.subject || "Your message"}
-          </p>
           <p className="whitespace-pre-wrap text-sm leading-6 text-ink">
-            {sentInquiry.message}
+            {message}
           </p>
           <p className="text-sm text-ink-muted">
-            GilMars staff will reply in My inquiries. Check back there for the
-            answer.
+            {user
+              ? "GilMars staff will reply in My inquiries. Please check back there for the answer."
+              : `Thank you. GilMars staff will contact you at ${email.trim()}.`}
           </p>
-          <Link to="/my-inquiries" className={buttonClass("primary")}>
-            View my inquiries
+          <Link
+            to={user ? "/my-inquiries" : "/units"}
+            className={buttonClass("primary")}
+          >
+            {user ? "View my inquiries" : "Our rooms"}
           </Link>
         </Card>
       </div>
     );
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader
-        title="Ask GilMars a question"
-        breadcrumbs={[
-          { label: "Home", href: "/" },
-          { label: "My inquiries", href: "/my-inquiries" },
-          { label: "Ask a question" },
-        ]}
-      />
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6">
+      <Head title="Inquire now" />
+      <PageHeader title="Inquire now" breadcrumbs={breadcrumbs} />
       <Card className="p-5 sm:p-7">
         <form onSubmit={(event) => void submit(event)} className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              id="inquiry-name"
+              label="Name"
+              required
+              maxLength={100}
+              autoComplete="name"
+              readOnly={Boolean(user)}
+              value={user ? (profile?.full_name ?? "") : name}
+              onChange={(event) => setName(event.target.value)}
+            />
+            <Input
+              id="inquiry-email"
+              label="Email"
+              type="email"
+              required
+              maxLength={254}
+              autoComplete="email"
+              readOnly={Boolean(user)}
+              value={user ? (user.email ?? "") : email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+            <Input
+              id="inquiry-check-in"
+              label="Preferred check-in (optional)"
+              type="date"
+              min={todayManila()}
+              value={checkIn}
+              onChange={(event) => setCheckIn(event.target.value)}
+            />
+            <Input
+              id="inquiry-check-out"
+              label="Preferred check-out (optional)"
+              type="date"
+              min={addDays(checkIn || todayManila(), 1)}
+              value={checkOut}
+              onChange={(event) => setCheckOut(event.target.value)}
+            />
+          </div>
+          <Select
+            id="inquiry-unit"
+            label="Room (optional)"
+            value={unitId}
+            onChange={(event) => setUnitId(event.target.value)}
+          >
+            <option value="">Any room</option>
+            {units.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.name}
+              </option>
+            ))}
+          </Select>
           <Select
             id="inquiry-category"
             label="What is this about?"
@@ -146,7 +213,7 @@ export default function InquiryForm() {
               maxLength={1000}
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              hint="Include your dates, the stay and group size if relevant. Please don’t include bank or card details."
+              hint="Please include your group size if relevant, and leave out bank or card details."
             />
             <p className="mt-1 text-right text-xs text-ink-muted">
               {message.length}/1,000 characters
@@ -160,23 +227,30 @@ export default function InquiryForm() {
               {error}
             </p>
           )}
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-            <Link
-              to="/my-inquiries"
-              className={buttonClass("ghost", "sm:-ml-5")}
-            >
-              Back to my inquiries
-            </Link>
+          <div className="flex justify-end">
             <Button
               type="submit"
               loading={saving}
               disabled={saving || !category || !message.trim()}
             >
-              Send question
+              Send inquiry
             </Button>
           </div>
         </form>
       </Card>
+      {!user && (
+        <p className="text-center text-sm text-ink-muted">
+          Have an account?{" "}
+          <Link
+            to="/login"
+            state={{ from: { pathname: "/inquire" } }}
+            className="font-medium text-brand underline"
+          >
+            Sign in to track your inquiry
+          </Link>
+          .
+        </p>
+      )}
       {unsavedDialog}
     </div>
   );

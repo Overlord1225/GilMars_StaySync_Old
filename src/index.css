@@ -30,6 +30,11 @@
   --color-success-50: #f0fdf4;
   --color-success-200: #bbf7d0;
   --color-success-300: #86efac;
+  /* Calendar day states: solid red pending, solid yellow booked or blocked. */
+  --color-cal-pending: #b91c1c;
+  --color-on-cal-pending: #ffffff;
+  --color-cal-booked: #facc15;
+  --color-on-cal-booked: #1b2b28;
   --color-warning-50: #fffbeb;
   --color-warning-200: #fde68a;
   --color-warning-300: #fcd34d;
@@ -158,6 +163,10 @@
   --color-success-50: #12261a;
   --color-success-200: #1f4d30;
   --color-success-300: #2a6a41;
+  --color-cal-pending: #c62828;
+  --color-on-cal-pending: #ffffff;
+  --color-cal-booked: #e5b800;
+  --color-on-cal-booked: #1b1500;
   --color-warning-50: #2a2210;
   --color-warning-200: #5a4a14;
   --color-warning-300: #7a6318;

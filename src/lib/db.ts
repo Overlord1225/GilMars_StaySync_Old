@@ -5,6 +5,7 @@ import type {
   AuditLogEntry,
   BookingRule,
   Inquiry,
+  InquiryCategory,
   InquiryReply,
   Profile,
   DeletionRequest,
@@ -124,16 +125,28 @@ export async function cancelReservation(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function createInquiry(
-  inquiry: Omit<Inquiry, "id" | "created_at" | "updated_at" | "deleted_at">,
-): Promise<Inquiry> {
-  const { data, error } = await supabase
-    .from("inquiries")
-    .insert(inquiry as any)
-    .select()
-    .single();
+/** The only way to send an inquiry; signed-out visitors need name and email. */
+export async function submitInquiry(input: {
+  message: string;
+  category: InquiryCategory;
+  subject: string | null;
+  unitId: string | null;
+  checkIn: string;
+  checkOut: string;
+  name: string | null;
+  email: string | null;
+}): Promise<void> {
+  const { error } = await supabase.rpc("submit_inquiry", {
+    p_message: input.message,
+    p_category: input.category,
+    p_subject: input.subject ?? undefined,
+    p_unit_id: input.unitId ?? undefined,
+    p_check_in: input.checkIn || undefined,
+    p_check_out: input.checkOut || undefined,
+    p_name: input.name ?? undefined,
+    p_email: input.email ?? undefined,
+  });
   if (error) throw error;
-  return data;
 }
 
 export async function getInquiriesByGuest(guestId: string): Promise<Inquiry[]> {
@@ -287,6 +300,7 @@ export async function addAirbnbReservation(input: {
   checkOut: string;
   guests: number;
   notes: string | null;
+  stayType: "overnight" | "day_tour";
 }): Promise<string> {
   const { data, error } = await supabase.rpc("add_airbnb_booking", {
     p_unit_id: input.unitId,
@@ -295,6 +309,7 @@ export async function addAirbnbReservation(input: {
     p_check_out: input.checkOut,
     p_num_guests: input.guests,
     p_notes: input.notes ?? undefined,
+    p_stay_type: input.stayType,
   });
   if (error) throw error;
   return data.id;
@@ -407,12 +422,25 @@ export async function deleteStorageObjects(
 }
 
 export async function saveUnit(
-  unit: Omit<Unit, "id" | "created_at" | "updated_at"> & { id?: string },
-): Promise<void> {
-  const { error } = unit.id
-    ? await supabase.from("units").update(unit).eq("id", unit.id)
-    : await supabase.from("units").insert(unit as any);
+  unit: Omit<Unit, "id" | "created_at" | "updated_at" | "is_protected"> & {
+    id?: string;
+  },
+): Promise<string> {
+  if (unit.id) {
+    const { error } = await supabase
+      .from("units")
+      .update(unit)
+      .eq("id", unit.id);
+    if (error) throw error;
+    return unit.id;
+  }
+  const { data, error } = await supabase
+    .from("units")
+    .insert(unit as any)
+    .select("id")
+    .single();
   if (error) throw error;
+  return data.id;
 }
 
 export async function saveBookingRules(
@@ -477,14 +505,6 @@ export async function getAuditLog(
 }
 
 /** Up to 2000 matching rows for CSV export. */
-export async function getAuditLogForExport(
-  filters: AuditFilters,
-): Promise<AuditLogEntry[]> {
-  const { data, error } = await filteredAudit(filters).range(0, 1999);
-  if (error) throw error;
-  return data ?? [];
-}
-
 export async function auditLog(input: {
   action: string;
   targetTable?: string;

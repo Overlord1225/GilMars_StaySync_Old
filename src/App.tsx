@@ -152,6 +152,14 @@ export default function App() {
             }
           />
           <Route
+            path="/inquire"
+            element={
+              <RoutePage label="inquire now">
+                <InquiryForm />
+              </RoutePage>
+            }
+          />
+          <Route
             path="/help"
             element={
               <RoutePage label="help">
@@ -218,14 +226,6 @@ export default function App() {
               element={
                 <RoutePage label="my inquiries">
                   <MyInquiries />
-                </RoutePage>
-              }
-            />
-            <Route
-              path="/inquire"
-              element={
-                <RoutePage label="ask a question">
-                  <InquiryForm />
                 </RoutePage>
               }
             />

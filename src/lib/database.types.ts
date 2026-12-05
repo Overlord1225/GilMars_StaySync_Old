@@ -251,6 +251,10 @@ export type Database = {
       };
       inquiries: {
         Row: {
+          contact_email: string | null;
+          contact_name: string | null;
+          preferred_check_in: string | null;
+          preferred_check_out: string | null;
           category: Database["public"]["Enums"]["inquiry_category"] | null;
           category_source: Database["public"]["Enums"]["category_source"];
           corrected_at: string | null;
@@ -259,7 +263,7 @@ export type Database = {
           deleted_at: string | null;
           guest_category:
             Database["public"]["Enums"]["inquiry_category"] | null;
-          guest_id: string;
+          guest_id: string | null;
           id: string;
           matched_keywords: string[];
           message: string;
@@ -271,6 +275,10 @@ export type Database = {
           updated_at: string | null;
         };
         Insert: {
+          contact_email?: string | null;
+          contact_name?: string | null;
+          preferred_check_in?: string | null;
+          preferred_check_out?: string | null;
           category?: Database["public"]["Enums"]["inquiry_category"] | null;
           category_source: Database["public"]["Enums"]["category_source"];
           corrected_at?: string | null;
@@ -279,7 +287,7 @@ export type Database = {
           deleted_at?: string | null;
           guest_category?:
             Database["public"]["Enums"]["inquiry_category"] | null;
-          guest_id: string;
+          guest_id: string | null;
           id: string;
           matched_keywords: string[];
           message: string;
@@ -291,6 +299,10 @@ export type Database = {
           updated_at?: string | null;
         };
         Update: {
+          contact_email?: string | null;
+          contact_name?: string | null;
+          preferred_check_in?: string | null;
+          preferred_check_out?: string | null;
           category?: Database["public"]["Enums"]["inquiry_category"] | null;
           category_source?: Database["public"]["Enums"]["category_source"];
           corrected_at?: string | null;
@@ -299,7 +311,7 @@ export type Database = {
           deleted_at?: string | null;
           guest_category?:
             Database["public"]["Enums"]["inquiry_category"] | null;
-          guest_id?: string;
+          guest_id?: string | null;
           id?: string;
           matched_keywords?: string[];
           message?: string;
@@ -523,6 +535,7 @@ export type Database = {
       };
       units: {
         Row: {
+          is_protected: boolean;
           amenities: string[];
           capacity: number;
           created_at: string | null;
@@ -542,6 +555,7 @@ export type Database = {
           updated_at: string | null;
         };
         Insert: {
+          is_protected?: boolean;
           amenities: string[];
           capacity: number;
           created_at?: string | null;
@@ -561,6 +575,7 @@ export type Database = {
           updated_at?: string | null;
         };
         Update: {
+          is_protected?: boolean;
           amenities?: string[];
           capacity?: number;
           created_at?: string | null;
@@ -593,6 +608,19 @@ export type Database = {
       };
     };
     Functions: {
+      submit_inquiry: {
+        Args: {
+          p_category: Database["public"]["Enums"]["inquiry_category"];
+          p_check_in?: string;
+          p_check_out?: string;
+          p_email?: string;
+          p_message: string;
+          p_name?: string;
+          p_subject?: string;
+          p_unit_id?: string;
+        };
+        Returns: undefined;
+      };
       log_staff_action: {
         Args: {
           p_action: string;
@@ -610,6 +638,7 @@ export type Database = {
           p_guest_name: string;
           p_notes?: string;
           p_num_guests?: number;
+          p_stay_type?: string;
           p_unit_id: string;
         };
         Returns: {

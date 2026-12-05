@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { buildStayIcs } from "../lib/ics";
-import { CLEANING_DEPOSIT, SECURITY_DEPOSIT } from "../lib/policies";
+import { CLEANING_FEE, SECURITY_DEPOSIT } from "../lib/policies";
 import { Link } from "react-router-dom";
 import { useAuth } from "../features/auth/useAuth";
 import {
@@ -41,7 +41,7 @@ function nextStep(row: Reservation): string {
         ? "GilMars is checking your payment."
         : "Pay the down payment to confirm your booking.";
     case "confirmed":
-      return "Confirmed. Staff will share arrival details.";
+      return "Confirmed. Staff will share check-in instructions.";
     case "rejected":
       return "Not approved. Try other dates or another stay.";
     case "cancelled":
@@ -180,7 +180,7 @@ export default function MyReservations() {
           description="Your stay requests will appear here after you send one."
           action={
             <Link className={buttonClass("primary")} to="/units">
-              Choose a room
+              Our rooms
             </Link>
           }
         />
@@ -247,7 +247,7 @@ export default function MyReservations() {
         title="My reservations"
         actions={
           <Link className={buttonClass("outline")} to="/units">
-            Choose a room
+            Our rooms
           </Link>
         }
       />
@@ -428,12 +428,14 @@ function ReservationItem({
         <p className="text-sm text-ink-muted">{nextStep(row)}</p>
         {stayInfo && (
           <div className="rounded-control border border-rule p-3 text-sm">
-            <h4 className="font-medium text-brand-dark">Arrival details</h4>
+            <h4 className="font-medium text-brand-dark">
+              Check-in instructions
+            </h4>
             <p className="mt-1 whitespace-pre-line text-ink">{stayInfo}</p>
             <p className="mt-2 text-ink-muted">
               At check-in you also pay a {formatCurrency(SECURITY_DEPOSIT)}{" "}
-              security deposit and a {formatCurrency(CLEANING_DEPOSIT)} cleaning
-              deposit.
+              security deposit. A {formatCurrency(CLEANING_FEE)} cleaning fee
+              applies only if the room is left dirty.
             </p>
           </div>
         )}

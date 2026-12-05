@@ -110,6 +110,7 @@ All tokens are in `src/index.css`. Tailwind v4 generates utilities from them (`b
 | Warning     | `warning-50/200/700/800`                                                |                      | Unsaved changes, pending attention                                                                     |
 | Danger      | `danger-50/200/700/800`                                                 |                      | Errors, destructive actions                                                                            |
 | Status      | `status-pending`, `-confirmed`, `-rejected`, `-cancelled`, `-completed` |                      | Reservation and inquiry status. Use `StatusBadge`, not raw colors                                      |
+| Calendar    | `cal-pending`, `cal-booked` (+ `on-` text)                              | solid red / yellow   | Calendar day fills only: pending request, booked or blocked. Always shown with a worded legend         |
 | On fill     | `on-fill`                                                               | white / `#0e1f1d`    | Text on `brand`, `brand-dark` and `danger-700` fills. Never `text-white`                               |
 | Overlay     | `overlay`                                                               | brand-dark at 55%    | Modal backdrop                                                                                         |
 

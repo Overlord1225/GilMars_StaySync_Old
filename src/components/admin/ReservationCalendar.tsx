@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DateRangePicker } from "@/components/public/DateRangePicker";
+import { StayTypeToggle } from "@/components/public/StayTypeToggle";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -7,7 +8,8 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/useToast";
 import { staffDayInfo } from "@/lib/calendar";
-import { todayManila } from "@/lib/dates";
+import { addDays, todayManila } from "@/lib/dates";
+import { offersDayTour } from "@/lib/pricing";
 import { STAY_HOURS } from "@/lib/policies";
 import { addAirbnbReservation, addDateBlock } from "@/lib/db";
 import { friendlyReservationError } from "@/lib/reservationErrors";
@@ -46,6 +48,9 @@ export function ReservationCalendar({
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
   const unit = units.find((item) => item.id === unitId);
+  const [wantsDayTour, setWantsDayTour] = useState(false);
+  const dayTour = wantsDayTour && Boolean(unit && offersDayTour(unit));
+  const stayType = dayTour ? "day_tour" : "overnight";
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,12 +72,17 @@ export function ReservationCalendar({
               checkOut,
               guests: Number(form.guests),
               notes: form.notes.trim() || null,
+              stayType,
             });
       setForm(emptyForm);
       setPick({ checkIn: "", checkOut: "" });
       onCreated(
         id,
-        mode === "block" ? "Dates blocked." : "Airbnb booking added.",
+        mode === "block"
+          ? "Dates blocked."
+          : dayTour
+            ? "Day tour added."
+            : "Booking added.",
       );
     } catch (cause) {
       showToast(friendlyReservationError(cause), "error");
@@ -101,17 +111,38 @@ export function ReservationCalendar({
         <p className="text-sm text-ink-muted">
           Overnight: {STAY_HOURS.overnight}. Day tour: {STAY_HOURS.day_tour}.
         </p>
+        {unit && offersDayTour(unit) && (
+          <StayTypeToggle
+            dayTour={dayTour}
+            onChange={(next) => {
+              setWantsDayTour(next);
+              // A day tour is one date, stored as [D, D+1).
+              setPick((pick) =>
+                next && pick.checkIn
+                  ? { ...pick, checkOut: addDays(pick.checkIn, 1) }
+                  : pick,
+              );
+            }}
+          />
+        )}
         <DateRangePicker
           checkIn={checkIn}
           checkOut={checkOut}
           minDate={todayManila()}
           minAdvanceDays={0}
+          maxNights={dayTour ? 1 : undefined}
+          stayType={stayType}
           blockedRanges={rows.filter(
             (row) => row.unit_id === unitId && row.status === "confirmed",
           )}
           dayInfo={staffDayInfo(rows, unitId, nameOf)}
           onInspect={onInspect}
-          onChange={(start, end) => setPick({ checkIn: start, checkOut: end })}
+          onChange={(start, end) =>
+            setPick({
+              checkIn: start,
+              checkOut: dayTour && start ? addDays(start, 1) : end,
+            })
+          }
         />
         {checkIn && checkOut && (
           <form
@@ -126,7 +157,7 @@ export function ReservationCalendar({
               {(
                 [
                   ["block", "Block dates"],
-                  ["airbnb", "Add Airbnb booking"],
+                  ["airbnb", "Add booking"],
                 ] as const
               ).map(([value, label]) => (
                 <Button
@@ -185,7 +216,7 @@ export function ReservationCalendar({
             )}
             <div className="sm:col-span-2">
               <Button type="submit" loading={busy}>
-                {mode === "block" ? "Save block" : "Save Airbnb booking"}
+                {mode === "block" ? "Save block" : "Save booking"}
               </Button>
             </div>
           </form>

@@ -12,13 +12,13 @@ import {
   YAxis,
 } from "recharts";
 import { ChartCard } from "@/components/admin/ChartCard";
+import { StatStrip } from "@/components/admin/StatStrip";
 import {
   axisProps,
   monthTickFor,
   tooltipStyle,
 } from "@/components/admin/chartTheme";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -35,6 +35,7 @@ import {
   STATUSES,
 } from "@/lib/dashboardStats";
 import { todayManila } from "@/lib/dates";
+import { formatStayDate } from "@/lib/format";
 import type { Inquiry, Reservation, Unit } from "@/lib/types";
 
 const statusColor: Record<Reservation["status"], string> = {
@@ -44,6 +45,8 @@ const statusColor: Record<Reservation["status"], string> = {
   cancelled: "var(--color-chart-cancelled)",
   rejected: "var(--color-chart-rejected)",
 };
+const statusName = (status: string) =>
+  status.charAt(0).toUpperCase() + status.slice(1);
 const categoryLabel: Record<string, string> = {
   booking_request: "Booking request",
   availability_inquiry: "Availability",
@@ -122,24 +125,36 @@ export default function SuperDashboard() {
       )
       .map((row) => row.unit_id),
   ).size;
-  const stats: [string, string][] = [
-    [
-      "Pending requests",
-      String(reservations.filter((row) => row.status === "pending").length),
-    ],
-    ["Occupied today", `${occupiedUnits} / ${units.length}`],
-    [
-      "Confirmed this month",
-      String(
+  const stats = [
+    {
+      label: "Pending requests",
+      value: String(
+        reservations.filter((row) => row.status === "pending").length,
+      ),
+      note: "awaiting review",
+    },
+    {
+      label: "Occupancy today",
+      value: `${occupiedUnits} / ${units.length}`,
+      note: "units occupied",
+    },
+    {
+      label: "Confirmed this month",
+      value: String(
         reservations.filter(
-          (row) => row.status === "confirmed" && row.check_in.startsWith(month),
+          (row) =>
+            row.status === "confirmed" &&
+            row.source !== "block" &&
+            row.check_in.startsWith(month),
         ).length,
       ),
-    ],
-    [
-      "New inquiries",
-      String(inquiries.filter((row) => row.status === "new").length),
-    ],
+      note: "reservations by check-in date",
+    },
+    {
+      label: "New inquiries",
+      value: String(inquiries.filter((row) => row.status === "new").length),
+      note: "not yet handled",
+    },
   ];
   const monthly = reservationsByMonth(reservations, todayManila());
   const monthTick = monthTickFor(monthly.map((m) => m.month));
@@ -152,20 +167,14 @@ export default function SuperDashboard() {
 
   return (
     <section className="space-y-6">
-      <PageHeader title="Dashboard" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map(([label, value]) => (
-          <Card key={label}>
-            <p className="font-sans text-sm text-ink-muted">{label}</p>
-            <p className="mt-2 font-heading text-3xl font-semibold tabular-nums text-brand">
-              {value}
-            </p>
-          </Card>
-        ))}
-      </div>
+      <PageHeader
+        title="Owner dashboard"
+        description={`Business overview as of ${formatStayDate(today)}.`}
+      />
+      <StatStrip stats={stats} />
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCard
-          title="Reservations per month"
+          title="Reservations per month, last 6 months"
           empty={reservations.length === 0}
           summary={monthly
             .map(
@@ -180,20 +189,28 @@ export default function SuperDashboard() {
             <Tooltip contentStyle={tooltipStyle} />
             <Legend formatter={legendFormatter} />
             {STATUSES.map((st) => (
-              <Bar key={st} dataKey={st} stackId="s" fill={statusColor[st]} />
+              <Bar
+                key={st}
+                dataKey={st}
+                name={statusName(st)}
+                stackId="s"
+                fill={statusColor[st]}
+              />
             ))}
           </BarChart>
         </ChartCard>
         <ChartCard
-          title="Reservation status split"
+          title="Reservations by status, all time"
           empty={split.length === 0}
-          summary={split.map((r) => `${r.status}: ${r.count}`).join(", ")}
+          summary={split
+            .map((r) => `${statusName(r.status)}: ${r.count}`)
+            .join(", ")}
         >
           <PieChart>
             <Pie
-              data={split}
+              data={split.map((r) => ({ ...r, name: statusName(r.status) }))}
               dataKey="count"
-              nameKey="status"
+              nameKey="name"
               innerRadius="55%"
               outerRadius="80%"
             >
@@ -206,7 +223,7 @@ export default function SuperDashboard() {
           </PieChart>
         </ChartCard>
         <ChartCard
-          title="Inquiries by category"
+          title="Inquiries by category, all time"
           empty={inquiries.length === 0}
           summary={byCategory.map((r) => `${r.label}: ${r.count}`).join(", ")}
         >
@@ -223,7 +240,7 @@ export default function SuperDashboard() {
           </BarChart>
         </ChartCard>
         <ChartCard
-          title="Bookings per unit"
+          title="Confirmed stays per unit, all time"
           empty={byUnit.every((row) => row.count === 0)}
           summary={byUnit.map((r) => `${r.unit}: ${r.count}`).join(", ")}
         >

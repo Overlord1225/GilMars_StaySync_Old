@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Badge } from "@/components/ui/Badge";
 import { Pagination } from "@/components/ui/Pagination";
 import { sourceLabel } from "@/lib/calendar";
 import { friendlyReservationError } from "@/lib/reservationErrors";
@@ -87,6 +88,10 @@ export default function AdminReservations() {
       ? value
       : "all";
   });
+  const [typeFilter, setTypeFilter] = useState(() => {
+    const value = searchParams.get("type");
+    return value === "overnight" || value === "day_tour" ? value : "all";
+  });
   const [dateFrom, setDateFrom] = useState(() => urlDate(searchParams, "from"));
   const [dateTo, setDateTo] = useState(() => urlDate(searchParams, "to"));
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -112,6 +117,7 @@ export default function AdminReservations() {
           status,
           unit: unitFilter,
           source: sourceFilter,
+          type: typeFilter,
           from: dateFrom,
           to: dateTo,
           page: page > 1 ? String(page) : "",
@@ -128,6 +134,7 @@ export default function AdminReservations() {
     status,
     unitFilter,
     sourceFilter,
+    typeFilter,
     dateFrom,
     dateTo,
     page,
@@ -199,6 +206,9 @@ export default function AdminReservations() {
       (status === "all" || row.status === status) &&
       (unitFilter === "all" || row.unit_id === unitFilter) &&
       (sourceFilter === "all" || row.source === sourceFilter) &&
+      (typeFilter === "all" ||
+        (row.source !== "block" &&
+          isDayTour(row.stay_type) === (typeFilter === "day_tour"))) &&
       (!dateFrom || row.check_out > dateFrom) &&
       (!dateTo || row.check_in < dateTo),
   );
@@ -261,6 +271,7 @@ export default function AdminReservations() {
   function showReservation(id: string) {
     setStatus("all");
     setSourceFilter("all");
+    setTypeFilter("all");
     setDateFrom("");
     setDateTo("");
     setPage(1);
@@ -431,7 +442,7 @@ export default function AdminReservations() {
         }}
       />
       <div ref={listRef} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <Select
           id="filter-status"
           label="Status"
@@ -472,6 +483,16 @@ export default function AdminReservations() {
           <option value="airbnb">Airbnb</option>
           <option value="block">Blocked</option>
         </Select>
+        <Select
+          id="filter-type"
+          label="Stay type"
+          value={typeFilter}
+          onChange={(event) => setTypeFilter(event.target.value)}
+        >
+          <option value="all">Overnight and day tour</option>
+          <option value="overnight">Overnight</option>
+          <option value="day_tour">Day tour</option>
+        </Select>
         <Input
           id="filter-from"
           label="Stays from"
@@ -494,6 +515,7 @@ export default function AdminReservations() {
             status === "all" &&
             unitFilter === "all" &&
             sourceFilter === "all" &&
+            typeFilter === "all" &&
             !dateFrom &&
             !dateTo
           }
@@ -501,6 +523,7 @@ export default function AdminReservations() {
             setStatus("all");
             setUnitFilter("all");
             setSourceFilter("all");
+            setTypeFilter("all");
             setDateFrom("");
             setDateTo("");
             setPage(1);
@@ -622,9 +645,11 @@ export default function AdminReservations() {
                           ? formatStayDate(row.check_in)
                           : `${formatStayDate(row.check_in)} to ${formatStayDate(row.check_out)}`}
                         <span className="block text-ink-muted">
-                          {isDayTour(row.stay_type)
-                            ? "Day tour"
-                            : `${nights} ${nights === 1 ? "night" : "nights"}`}{" "}
+                          {isDayTour(row.stay_type) ? (
+                            <Badge variant="info">Day tour</Badge>
+                          ) : (
+                            `${nights} ${nights === 1 ? "night" : "nights"}`
+                          )}{" "}
                           · {row.num_guests}{" "}
                           {row.num_guests === 1 ? "guest" : "guests"}
                         </span>

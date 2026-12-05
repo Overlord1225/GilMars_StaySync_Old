@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useState,
+  type FormEvent,
+} from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -83,6 +89,30 @@ export default function AdminUnits() {
   useEffect(() => {
     if (formOpenCount > 0) document.getElementById("unit-name")?.focus();
   }, [formOpenCount]);
+
+  function add() {
+    setFormOpenCount((count) => count + 1);
+    setPhotos([]);
+    setRemovedPhotos([]);
+    setError("");
+    setForm({
+      name: "",
+      description: "",
+      capacity: "",
+      price: "",
+      price3: "",
+      price4: "",
+      extraFee: "",
+      dayPrice: "",
+      dayPrice3: "",
+      dayPrice4: "",
+      dayExtraFee: "",
+      amenities: "",
+      active: true,
+      imageUrls: [],
+      stayInfo: "",
+    });
+  }
 
   function edit(unit: Unit) {
     setFormOpenCount((count) => count + 1);
@@ -175,7 +205,7 @@ export default function AdminUnits() {
           .getPublicUrl(objectPath);
         imageUrls.push(data.publicUrl);
       }
-      await saveUnit({
+      const unitId = await saveUnit({
         ...(form.id ? { id: form.id } : {}),
         name: form.name.trim(),
         description: form.description.trim() || null,
@@ -204,8 +234,12 @@ export default function AdminUnits() {
         image_urls: imageUrls,
         is_active: form.active,
       });
-      if (form.id && form.stayInfo !== null) {
-        await saveUnitStayInfo(form.id, form.stayInfo);
+      // Remember the new row, so a retry updates it instead of adding another.
+      setForm({ ...form, id: unitId, imageUrls });
+      setPhotos([]);
+      uploadedPaths.length = 0;
+      if (form.stayInfo !== null) {
+        await saveUnitStayInfo(unitId, form.stayInfo);
       }
       // The saved stay no longer points at these files, so they can go now.
       await deleteStorageObjects(
@@ -253,7 +287,10 @@ export default function AdminUnits() {
 
   return (
     <section className="space-y-6">
-      <PageHeader title="Manage stays" />
+      <PageHeader
+        title="Manage stays"
+        actions={<Button onClick={add}>Add unit</Button>}
+      />
       {error && (
         <p
           role="alert"
@@ -268,6 +305,9 @@ export default function AdminUnits() {
             onSubmit={(event) => void submit(event)}
             className="grid gap-4 sm:grid-cols-2"
           >
+            <h2 className="mt-2 border-b border-rule pb-1 font-heading text-lg text-brand-dark sm:col-span-2">
+              Basics
+            </h2>
             <Input
               id="unit-name"
               label="Name"
@@ -288,6 +328,9 @@ export default function AdminUnits() {
                 setForm({ ...form, capacity: event.target.value })
               }
             />
+            <h2 className="mt-2 border-b border-rule pb-1 font-heading text-lg text-brand-dark sm:col-span-2">
+              Overnight rates
+            </h2>
             <Input
               id="unit-price"
               label="Price per night, 1-2 guests (PHP)"
@@ -339,42 +382,56 @@ export default function AdminUnits() {
                 ],
               ] as const
             ).map(([id, label, key]) => (
+              <Fragment key={id}>
+                {key === "dayPrice" && (
+                  <h2 className="mt-2 border-b border-rule pb-1 font-heading text-lg text-brand-dark sm:col-span-2">
+                    Day tour rates
+                  </h2>
+                )}
+                <Input
+                  id={id}
+                  label={label}
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={form[key]}
+                  onChange={(event) =>
+                    setForm({ ...form, [key]: event.target.value })
+                  }
+                />
+              </Fragment>
+            ))}
+            <h2 className="mt-2 border-b border-rule pb-1 font-heading text-lg text-brand-dark sm:col-span-2">
+              Details
+            </h2>
+            <div className="sm:col-span-2">
               <Input
-                key={id}
-                id={id}
-                label={label}
-                type="number"
-                min="0"
-                step="0.01"
-                value={form[key]}
+                id="unit-amenities"
+                label="Amenities (comma separated)"
+                value={form.amenities}
                 onChange={(event) =>
-                  setForm({ ...form, [key]: event.target.value })
+                  setForm({ ...form, amenities: event.target.value })
                 }
               />
-            ))}
-            <Input
-              id="unit-amenities"
-              label="Amenities (comma separated)"
-              value={form.amenities}
-              onChange={(event) =>
-                setForm({ ...form, amenities: event.target.value })
-              }
-            />
-            <Textarea
-              id="unit-description"
-              label="Description"
-              className="sm:col-span-2"
-              value={form.description}
-              onChange={(event) =>
-                setForm({ ...form, description: event.target.value })
-              }
-            />
-            {form.id && (
+            </div>
+            <div className="sm:col-span-2">
+              <Textarea
+                id="unit-description"
+                label="Description"
+                value={form.description}
+                onChange={(event) =>
+                  setForm({ ...form, description: event.target.value })
+                }
+              />
+            </div>
+            <h2 className="mt-2 border-b border-rule pb-1 font-heading text-lg text-brand-dark sm:col-span-2">
+              Check-in instructions
+            </h2>
+            <div className="sm:col-span-2">
               <Textarea
                 id="unit-stay-info"
-                label="Arrival details (private)"
-                hint="Address, check-in and check-out times, house rules. Only guests with a confirmed stay see this."
-                className="sm:col-span-2"
+                label="Check-in instructions (private)"
+                hint="Directions, gate or door codes and Wi-Fi. Guests see this only after their booking is confirmed."
                 maxLength={3000}
                 disabled={form.stayInfo === null}
                 value={form.stayInfo ?? ""}
@@ -382,7 +439,10 @@ export default function AdminUnits() {
                   setForm({ ...form, stayInfo: event.target.value })
                 }
               />
-            )}
+            </div>
+            <h2 className="mt-2 border-b border-rule pb-1 font-heading text-lg text-brand-dark sm:col-span-2">
+              Photos and availability
+            </h2>
             <Input
               id="unit-photos"
               label="Add photos"
@@ -444,7 +504,7 @@ export default function AdminUnits() {
       {units.length === 0 ? (
         <EmptyState
           title="No stays yet"
-          description="Stays are set up in the database."
+          description="Use Add unit to create the first one."
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
@@ -487,13 +547,19 @@ export default function AdminUnits() {
                   <Button variant="outline" onClick={() => edit(unit)}>
                     Edit stay
                   </Button>
-                  <Button
-                    variant="ghost"
-                    className="text-danger-700 enabled:hover:bg-danger-50"
-                    onClick={() => setDeleteTarget(unit)}
-                  >
-                    Delete unit
-                  </Button>
+                  {unit.is_protected ? (
+                    <p className="self-center text-sm text-ink-muted">
+                      Core unit: cannot be deleted.
+                    </p>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      className="text-danger-700 enabled:hover:bg-danger-50"
+                      onClick={() => setDeleteTarget(unit)}
+                    >
+                      Delete unit
+                    </Button>
+                  )}
                 </div>
               </div>
             </Card>
