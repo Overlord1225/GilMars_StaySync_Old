@@ -1,3 +1,4 @@
+import { UnitReviews } from "@/components/public/UnitReviews";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { getBookingRules, getUnitById } from "../lib/db";
@@ -378,6 +379,7 @@ export default function UnitDetails() {
                 </p>
               )}
             </section>
+            <UnitReviews unitId={unit.id} />
             <section className="reveal border-t border-rule-strong pt-6">
               <h2 className="font-heading text-3xl text-brand-dark sm:text-4xl">
                 House rules

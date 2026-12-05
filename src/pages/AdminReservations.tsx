@@ -28,6 +28,10 @@ import {
   rejectReservation,
   rescheduleReservation,
   updateReservationStatus,
+  getReviews,
+  getEmailedReservationIds,
+  sendConfirmationEmail,
+  hideReview,
 } from "@/lib/db";
 import { useReservationsRealtime } from "@/hooks/useRealtime";
 import { formatCurrency, formatStayDate, formatTimestamp } from "@/lib/format";
@@ -37,6 +41,7 @@ import type {
   Profile,
   Reservation,
   ReservationStaffNote,
+  Review,
   Unit,
 } from "@/lib/types";
 
@@ -141,6 +146,10 @@ export default function AdminReservations() {
     setSearchParams,
   ]);
   const [staffNotes, setStaffNotes] = useState<ReservationStaffNote[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  // Undefined while unknown, so "Email not sent" never shows by mistake.
+  const [emailed, setEmailed] = useState<Set<string>>();
+  const [hideTarget, setHideTarget] = useState<Review | null>(null);
   const [noteDraft, setNoteDraft] = useState<Record<string, string>>({});
   const [payment, setPayment] = useState<
     Record<string, { method: "GCash" | "Bank transfer"; reference: string }>
@@ -162,6 +171,12 @@ export default function AdminReservations() {
           getReservationStaffNotes().catch(() => []),
         ],
       );
+      const [reviewRows, emailedIds] = await Promise.all([
+        getReviews().catch(() => []),
+        getEmailedReservationIds().catch(() => undefined),
+      ]);
+      setReviews(reviewRows);
+      setEmailed(emailedIds);
       setError("");
       setRows(reservations);
       setStaffNotes(noteRows);
@@ -319,6 +334,32 @@ export default function AdminReservations() {
       return false;
     } finally {
       setBusyId(null);
+    }
+  }
+
+  // A failed email never undoes the booking.
+  async function confirmAndEmail(row: Reservation) {
+    const confirmed = await runAction(
+      row.id,
+      () => confirmReservation(row.id),
+      "Reservation confirmed.",
+    );
+    if (confirmed && row.source === "staysync") await sendEmail(row.id);
+  }
+
+  async function sendEmail(id: string) {
+    setBusyId(`email-${id}`);
+    try {
+      await sendConfirmationEmail(id);
+      showToast("Confirmation email sent.", "success");
+    } catch {
+      showToast(
+        "The booking is saved, but the confirmation email was not sent.",
+        "error",
+      );
+    } finally {
+      setBusyId(null);
+      setRefresh((value) => value + 1);
     }
   }
 
@@ -694,13 +735,7 @@ export default function AdminReservations() {
                                 data-confirm={row.id}
                                 disabled={busyId === row.id || needsPayment}
                                 loading={busyId === row.id}
-                                onClick={() =>
-                                  void runAction(
-                                    row.id,
-                                    () => confirmReservation(row.id),
-                                    "Reservation confirmed.",
-                                  )
-                                }
+                                onClick={() => void confirmAndEmail(row)}
                               >
                                 Confirm
                               </Button>
@@ -765,6 +800,50 @@ export default function AdminReservations() {
                             {row.notes}
                           </p>
                         )}
+                        {row.status === "confirmed" &&
+                          row.source === "staysync" &&
+                          emailed &&
+                          (emailed.has(row.id) ? (
+                            <p className="text-sm text-ink-muted">
+                              Confirmation email sent
+                            </p>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-3">
+                              <p className="text-sm text-ink">Email not sent</p>
+                              <Button
+                                variant="outline"
+                                loading={busyId === `email-${row.id}`}
+                                onClick={() => void sendEmail(row.id)}
+                              >
+                                Send confirmation email
+                              </Button>
+                            </div>
+                          ))}
+                        {reviews
+                          .filter((review) => review.reservation_id === row.id)
+                          .map((review) => (
+                            <div
+                              key={review.id}
+                              className="flex flex-wrap items-center gap-3 text-sm"
+                            >
+                              <p>
+                                <span className="text-ink-muted">
+                                  Review, {review.rating} out of 5{" "}
+                                </span>
+                                {review.comment}
+                              </p>
+                              {review.hidden_at ? (
+                                <Badge>Hidden</Badge>
+                              ) : (
+                                <Button
+                                  variant="outline"
+                                  onClick={() => setHideTarget(review)}
+                                >
+                                  Hide review
+                                </Button>
+                              )}
+                            </div>
+                          ))}
                         <details>
                           <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">
                             Staff notes ({rowNotes.length})
@@ -956,6 +1035,24 @@ export default function AdminReservations() {
           label="reservations"
         />
       )}
+      <ConfirmDialog
+        open={Boolean(hideTarget)}
+        onClose={() => setHideTarget(null)}
+        onConfirm={() => {
+          const target = hideTarget;
+          if (!target) return;
+          setHideTarget(null);
+          void runAction(
+            target.reservation_id,
+            () => hideReview(target.id),
+            "Review hidden.",
+          );
+        }}
+        title="Hide this review?"
+        consequence="It will no longer appear on the room page. This cannot be undone here."
+        confirmLabel="Hide review"
+        cancelLabel="Keep review"
+      />
       <ConfirmDialog
         open={Boolean(rejectTarget)}
         onClose={() => setRejectTarget(null)}

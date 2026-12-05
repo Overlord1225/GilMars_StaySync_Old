@@ -562,3 +562,53 @@ export async function addInquiryReply(
     .insert({ inquiry_id: inquiryId, staff_id: staffId, message });
   if (error) throw error;
 }
+
+/** The signed-in guest's own reviews; staff get every review (RLS). */
+export async function getReviews() {
+  const { data, error } = await supabase.from("reviews").select("*");
+  if (error) throw error;
+  return data;
+}
+
+export async function getUnitReviews(unitId: string) {
+  const { data, error } = await supabase.rpc("get_unit_reviews", {
+    p_unit_id: unitId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function submitReview(input: {
+  reservationId: string;
+  rating: number;
+  comment: string;
+}): Promise<void> {
+  const { error } = await supabase.rpc("submit_review", {
+    p_reservation_id: input.reservationId,
+    p_rating: input.rating,
+    p_comment: input.comment,
+  });
+  if (error) throw error;
+}
+
+export async function hideReview(id: string): Promise<void> {
+  const { error } = await supabase.rpc("hide_review", { p_review_id: id });
+  if (error) throw error;
+}
+
+/** Ids of reservations whose confirmation email went out (staff only). */
+export async function getEmailedReservationIds(): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from("reservation_emails")
+    .select("reservation_id")
+    .not("sent_at", "is", null);
+  if (error) throw error;
+  return new Set(data.map((row) => row.reservation_id));
+}
+
+export async function sendConfirmationEmail(id: string): Promise<void> {
+  const { error } = await supabase.functions.invoke("send-confirmation", {
+    body: { reservationId: id },
+  });
+  if (error) throw error;
+}
