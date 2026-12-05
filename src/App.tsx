@@ -171,7 +171,8 @@ export default function App() {
           />
           {(
             [
-              ["/terms", "terms-privacy"],
+              ["/privacy", "privacy"],
+              ["/terms", "terms"],
               ["/cancellation-policy", "cancellation"],
               ["/house-rules", "house-rules"],
             ] as const
@@ -186,10 +187,6 @@ export default function App() {
               }
             />
           ))}
-          <Route
-            path="/privacy"
-            element={<Navigate to="/terms#privacy" replace />}
-          />
           <Route
             path="*"
             element={

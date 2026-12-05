@@ -54,6 +54,7 @@ const INDEXABLE_EXACT = new Set([
   "/",
   "/units",
   "/help",
+  "/privacy",
   "/terms",
   "/cancellation-policy",
   "/house-rules",

@@ -1,16 +1,20 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/Card";
 import { Head } from "@/components/ui/Head";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useAuth } from "@/features/auth/useAuth";
 import { getBookingRules } from "@/lib/db";
 import { formatCurrency } from "@/lib/format";
-import { CONTACT_EMAIL, POLICY_VERSION } from "@/lib/policies";
+import {
+  CLEANING_FEE,
+  CONTACT_EMAIL,
+  POLICY_VERSION,
+  SECURITY_DEPOSIT,
+} from "@/lib/policies";
 
 type Section = { title: string; body: ReactNode };
-type Part = { id: string; title: string; sections: Section[] };
-type Doc = "terms-privacy" | "cancellation" | "house-rules";
+type Doc = "terms" | "privacy" | "cancellation" | "house-rules";
 
 function useDeposit() {
   const [amount, setAmount] = useState(1000);
@@ -32,159 +36,252 @@ function list(items: string[]) {
   );
 }
 
-function clauses(items: string[]) {
-  return (
-    <div className="space-y-2">
-      {items.map((item) => (
-        <p key={item}>{item}</p>
-      ))}
-    </div>
-  );
-}
+const mail = (
+  <a className="text-brand underline" href={`mailto:${CONTACT_EMAIL}`}>
+    {CONTACT_EMAIL}
+  </a>
+);
 
 function content(
   doc: Doc,
   deposit: string,
   isStaff: boolean,
-): { title: string; sections?: Section[]; parts?: Part[] } {
+): { title: string; sections: Section[] } {
   switch (doc) {
-    case "terms-privacy":
+    case "terms":
       return {
-        title: "Terms of Service and Privacy Policy",
-        parts: [
+        title: "Terms of Service",
+        sections: [
           {
-            id: "terms",
-            title: "Terms of Service",
-            sections: [
-              {
-                title: "Acceptance and definitions",
-                body: clauses([
-                  "These Terms of Service govern the use of StaySync, the reservation and inquiry system of GilMars.",
-                  "“GilMars” means the owner and operator of the listed stays. “Guest” means a person who inquires about or reserves a stay. “Reservation” means a request for an overnight stay or day tour. “Down Payment” means the fixed amount required to confirm a direct Reservation.",
-                  "By submitting a Reservation request, the Guest agrees to these Terms and to the Privacy Policy below.",
-                ]),
-              },
-              {
-                title: "Accounts",
-                body: clauses([
-                  "The Guest shall provide accurate information and keep sign-in details confidential.",
-                  "GilMars may deactivate an account that misuses the service.",
-                ]),
-              },
-              {
-                title: "Reservations and payment",
-                body: clauses([
-                  "A Pending request does not hold any date. GilMars confirms a Reservation after verifying the Down Payment.",
-                  `A non-refundable Down Payment of ${deposit} must be paid and verified before a direct Reservation is confirmed.`,
-                  "A payment received after the dates are taken or after the request has closed is returned to the Guest.",
-                  "StaySync does not process payments. The Guest pays by GCash or bank transfer to the accounts shown and submits the reference number.",
-                  "The balance is due on or before check-in. The Guest meets GilMars staff at the clubhouse to sign the contract and complete payment.",
-                  "The Guest shall present valid identification at check-in. Unregistered guests are not permitted.",
-                  "Only Confirmed Reservations block dates. The check-out day is not counted as a night, so consecutive stays are permitted.",
-                  "Same-day Reservations are not accepted. The check-in date must meet the advance notice period shown in the calendar.",
-                ]),
-              },
-              {
-                title: "Cancellation and house rules",
-                body: (
-                  <p>
-                    The{" "}
-                    <Link
-                      className="text-brand underline"
-                      to="/cancellation-policy"
-                    >
-                      Cancellation Policy
-                    </Link>{" "}
-                    and{" "}
-                    <Link className="text-brand underline" to="/house-rules">
-                      House Rules
-                    </Link>{" "}
-                    form part of these Terms.
-                  </p>
-                ),
-              },
-              {
-                title: "Liability",
-                body: clauses([
-                  "GilMars takes reasonable care to keep availability accurate but does not guarantee that StaySync is free of error or always available.",
-                  "GilMars is not liable for loss caused by events beyond its reasonable control.",
-                ]),
-              },
-            ],
+            title: "Acceptance of these Terms",
+            body: list([
+              "These Terms govern the use of StaySync, the online reservation and inquiry system of GilMars.",
+              "By submitting a Reservation request, the Guest accepts these Terms, the Cancellation Policy, the House Rules and the Privacy Policy.",
+              "Electronic acceptance is recorded with the date, time and version, and is recognised under the Electronic Commerce Act of 2000 (Republic Act No. 8792).",
+            ]),
           },
           {
-            id: "privacy",
-            title: "Privacy Policy",
-            sections: [
-              {
-                title: "Personal information controller",
-                body: "GilMars determines the purpose and manner of processing personal data collected through StaySync, in accordance with the Data Privacy Act of 2012 (Republic Act No. 10173).",
-              },
-              {
-                title: "Information collected",
-                body: list([
-                  "Account data: name and email address, or the Google account name and email address when signing in with Google.",
-                  "Reservation data: requested dates, unit, number of guests, notes, and payment records entered by staff.",
-                  "Inquiry data: messages, preferred dates and the assigned category. For inquiries sent without an account, also the name and email address provided.",
-                  "Activity records: staff actions on Reservations are logged for accountability.",
-                ]),
-              },
-              {
-                title: "Purpose of processing",
-                body: "The data is used to create accounts, process Reservation requests, confirm bookings, respond to inquiries and maintain an accurate booking calendar. GilMars does not use the data for advertising and does not sell it.",
-              },
-              {
-                title: "Disclosure",
-                body: "Account, Reservation and inquiry data are available to GilMars staff and the owner. Supabase hosts the database and authentication as a service provider. Data is disclosed to other parties only when required by law.",
-              },
-              {
-                title: "Retention",
-                body: "Personal details are kept until 30 days after the check-out date. Afterwards, only a record of the stay (dates, unit and booking source) and the email address used to register or sign in are kept. A name and email address sent with an inquiry without an account are kept until their removal is requested.",
-              },
-              {
-                title: "Rights of the data subject",
-                body: list([
-                  "To be informed of how personal data is processed.",
-                  "To obtain access to a copy of the data.",
-                  "To correct inaccurate or outdated data.",
-                  "To object to processing, or to request erasure or blocking.",
-                  "To receive the data in a usable format.",
-                  "To file a complaint with the National Privacy Commission (privacy.gov.ph).",
-                ]),
-              },
-              {
-                title: "Contact and amendments",
-                body: (
-                  <div className="space-y-2">
-                    <p>
-                      To exercise these rights,{" "}
-                      {isStaff ? (
-                        "send an email to"
-                      ) : (
-                        <>
-                          send a message through{" "}
-                          <Link className="text-brand underline" to="/inquire">
-                            Inquire now
-                          </Link>
-                          , or send an email to
-                        </>
-                      )}{" "}
-                      <a
-                        className="text-brand underline"
-                        href={`mailto:${CONTACT_EMAIL}`}
-                      >
-                        {CONTACT_EMAIL}
-                      </a>
-                      .
-                    </p>
-                    <p>
-                      GilMars may amend these Terms and this Policy. The current
-                      version is {POLICY_VERSION}.
-                    </p>
-                  </div>
-                ),
-              },
-            ],
+            title: "Definitions",
+            body: list([
+              "“GilMars” means the owner and operator of the listed rooms.",
+              "“Guest” means a person who inquires about or reserves a room.",
+              "“Reservation” means a request or booking for an overnight stay or day tour.",
+              "“Down Payment” means the fixed amount required to confirm a direct Reservation.",
+            ]),
+          },
+          {
+            title: "Eligibility and accounts",
+            body: list([
+              "The person making a Reservation must be at least 18 years old and is responsible for every member of the party.",
+              "The Guest shall provide accurate information and keep sign-in details confidential.",
+              "GilMars may deactivate an account that is used for fraud, abuse or breach of these Terms. The reason is shown at sign-in.",
+            ]),
+          },
+          {
+            title: "Rates and prices",
+            body: list([
+              "All rates are in Philippine pesos (₱) and are shown on each room page before booking.",
+              "The total depends on the stay type, number of guests and number of nights, and is shown on the review step before the request is submitted.",
+              `A security deposit of ${formatCurrency(SECURITY_DEPOSIT)} is collected at check-in and refunded at check-out. A cleaning fee of ${formatCurrency(CLEANING_FEE)} applies only if the room is left dirty.`,
+              "Charges for loss, damage and extra items are listed in the House Rules.",
+            ]),
+          },
+          {
+            title: "Booking and confirmation",
+            body: list([
+              "A Pending request does not hold any date. Only a Confirmed Reservation blocks dates.",
+              "Same-day Reservations are not accepted. The advance notice period is shown in the calendar.",
+              "The check-out day is not counted as a night, so consecutive stays are permitted.",
+              "A request with no payment reference expires after the period shown on the booking page.",
+              "GilMars may decline a request. Any payment received for a declined request is returned.",
+            ]),
+          },
+          {
+            title: "Payment",
+            body: list([
+              `A Down Payment of ${deposit} must be paid and verified before a direct Reservation is confirmed. It is non-refundable if the Guest cancels or does not arrive.`,
+              "StaySync does not process payments. The Guest pays by GCash or bank transfer to the accounts shown and submits the reference number.",
+              "A payment received after the dates are taken or after the request has closed is returned to the Guest.",
+              "The balance is due on or before check-in, when the Guest signs the contract with GilMars staff at the clubhouse.",
+              "Pay only to the accounts shown in StaySync. Do not send passwords, one-time PINs or card details to anyone.",
+            ]),
+          },
+          {
+            title: "Cancellation, rescheduling and refunds",
+            body: (
+              <ul className="list-disc space-y-1 pl-5">
+                <li>
+                  The Guest’s rights to cancel or reschedule are set out in the{" "}
+                  <Link
+                    className="text-brand underline"
+                    to="/cancellation-policy"
+                  >
+                    Cancellation Policy
+                  </Link>
+                  .
+                </li>
+                <li>
+                  If GilMars cancels a Confirmed Reservation, the Guest may
+                  choose a full refund of all amounts paid, including the Down
+                  Payment, or move to new available dates.
+                </li>
+              </ul>
+            ),
+          },
+          {
+            title: "Guest responsibilities",
+            body: (
+              <ul className="list-disc space-y-1 pl-5">
+                <li>Present a valid ID at check-in.</li>
+                <li>Allow only registered guests in the room.</li>
+                <li>
+                  Follow the{" "}
+                  <Link className="text-brand underline" to="/house-rules">
+                    House Rules
+                  </Link>{" "}
+                  and the rules of the building and pool.
+                </li>
+                <li>Pay for loss or damage caused by the party.</li>
+              </ul>
+            ),
+          },
+          {
+            title: "Liability and events beyond control",
+            body: list([
+              "GilMars takes reasonable care to keep rates and availability accurate but does not guarantee that StaySync is free of error or always available.",
+              "GilMars is not liable for delay or failure caused by events beyond its reasonable control, such as typhoons, floods, earthquakes, power or water interruptions or government orders. If such an event prevents a Confirmed Reservation, GilMars will offer new dates or a refund.",
+              "Nothing in these Terms limits rights or liabilities that cannot be limited under Philippine law, including the Consumer Act of the Philippines (Republic Act No. 7394) and the Internet Transactions Act of 2023 (Republic Act No. 11967).",
+            ]),
+          },
+          {
+            title: "Complaints and disputes",
+            body: (
+              <ul className="list-disc space-y-1 pl-5">
+                <li>
+                  Send a complaint through Inquire now with the topic Concern,
+                  or by email to {mail}.
+                </li>
+                <li>
+                  GilMars aims to resolve complaints within 7 calendar days.
+                </li>
+                <li>
+                  If a complaint remains unresolved after 7 calendar days, the
+                  Guest may bring it to the Department of Trade and Industry,
+                  another competent agency or the courts.
+                </li>
+                <li>
+                  These Terms are governed by the laws of the Philippines.
+                </li>
+              </ul>
+            ),
+          },
+          {
+            title: "Changes",
+            body: list([
+              "GilMars may amend these Terms. A change applies only to Reservations submitted after it takes effect.",
+              "If a provision is found invalid, the remaining provisions stay in effect.",
+            ]),
+          },
+        ],
+      };
+    case "privacy":
+      return {
+        title: "Privacy Policy",
+        sections: [
+          {
+            title: "Who is responsible",
+            body: (
+              <p>
+                GilMars is the personal information controller for data
+                collected through StaySync under the Data Privacy Act of 2012
+                (Republic Act No. 10173). Privacy requests are received at{" "}
+                {mail}.
+              </p>
+            ),
+          },
+          {
+            title: "Information collected",
+            body: list([
+              "Account data: name and email address, or the Google account name and email address when signing in with Google.",
+              "Reservation data: dates, room, number of guests, notes, accepted terms version, payment method, amount and reference number.",
+              "Inquiry data: messages, preferred dates and the assigned category. For inquiries sent without an account, also the name and email address provided.",
+              "Activity records: staff actions on accounts and Reservations.",
+              "Device storage: your browser keeps your sign-in session and display settings. StaySync does not use advertising cookies.",
+            ]),
+          },
+          {
+            title: "Purposes and lawful basis",
+            body: list([
+              "To create accounts, process Reservations and answer inquiries, as needed to perform a contract or a request made by you.",
+              "To verify payments and keep the records that the law requires.",
+              "To prevent double booking, fraud and misuse, and to keep the system secure, as a legitimate interest of GilMars.",
+              "GilMars does not use your data for advertising and does not sell it.",
+            ]),
+          },
+          {
+            title: "Sharing and transfer",
+            body: list([
+              "GilMars staff and the owner see account, Reservation and inquiry data.",
+              "Supabase (database and sign-in), Vercel (website hosting), and Google (sign-in with Google and web fonts) process data as service providers. Their servers may be outside the Philippines.",
+              "Data is disclosed to other parties only with your consent or when the law requires it.",
+            ]),
+          },
+          {
+            title: "Retention",
+            body: list([
+              "Personal details of a Guest are cleared 30 days after the last check-out. A record of the stay (dates, room and booking source) and the sign-in email address are kept.",
+              "A name and email address sent with an inquiry without an account are kept until you ask for their removal.",
+            ]),
+          },
+          {
+            title: "Security",
+            body: list([
+              "Data is sent over an encrypted connection.",
+              "Access is limited by account role, and staff actions are logged.",
+              "If a personal data breach that is likely to cause serious harm occurs, GilMars will notify the National Privacy Commission and the affected persons within 72 hours of knowing of it, as the rules require.",
+            ]),
+          },
+          {
+            title: "Your rights",
+            body: list([
+              "To be informed of how your data is processed.",
+              "To access your data and obtain a copy in a usable format.",
+              "To correct inaccurate or outdated data.",
+              "To object to processing or withdraw consent.",
+              "To request erasure or blocking of your data.",
+              "To claim damages for unlawful or inaccurate processing.",
+              "To file a complaint with the National Privacy Commission (privacy.gov.ph).",
+              "Your lawful heirs or authorised representative may exercise these rights where the law allows.",
+            ]),
+          },
+          {
+            title: "Using your rights",
+            body: (
+              <ul className="list-disc space-y-1 pl-5">
+                <li>Edit your name under Account.</li>
+                <li>Request account deletion under Account.</li>
+                <li>
+                  For any other request, send an email to {mail}
+                  {!isStaff && (
+                    <>
+                      {" "}
+                      or a message through{" "}
+                      <Link className="text-brand underline" to="/inquire">
+                        Inquire now
+                      </Link>
+                    </>
+                  )}
+                  .
+                </li>
+              </ul>
+            ),
+          },
+          {
+            title: "Children and changes",
+            body: list([
+              "Accounts and Reservations are for persons 18 years old or older.",
+              "GilMars may amend this Policy. The version date at the top of this page shows the current text.",
+            ]),
           },
         ],
       };
@@ -246,68 +343,46 @@ function content(
   }
 }
 
+const TABS = [
+  { doc: "terms", label: "Terms of Service", to: "/terms" },
+  { doc: "privacy", label: "Privacy Policy", to: "/privacy" },
+] as const;
+
 export default function Legal({ doc }: { doc: Doc }) {
   const deposit = useDeposit();
   const { user } = useAuth();
-  const { hash } = useLocation();
   const isStaff = user?.role === "admin" || user?.role === "super_admin";
-  const { title, sections, parts } = content(doc, deposit, isStaff);
-
-  // The page loads lazily, so the #hash target appears after navigation.
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash]);
-
-  // Section numbers run on across both parts.
-  const offsets = parts?.map((_, index) =>
-    parts.slice(0, index).reduce((sum, part) => sum + part.sections.length, 0),
-  );
-
-  const numbered = (items: Section[], offset: number, level: "h2" | "h3") => {
-    const Heading = level;
-    return items.map((section, index) => (
-      <section key={section.title} className="border-t border-rule py-5">
-        <Heading className="font-heading text-xl text-brand-dark">
-          {offset + index + 1}. {section.title}
-        </Heading>
-        <div className="mt-2 text-sm leading-6 text-ink-muted">
-          {section.body}
-        </div>
-      </section>
-    ));
-  };
+  const { title, sections } = content(doc, deposit, isStaff);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       <Head title={title} />
       <PageHeader title={title} description={`Version ${POLICY_VERSION}`} />
-      <Card className="p-5 sm:p-8">
-        {parts ? (
-          <>
-            <nav aria-label="On this page" className="flex flex-wrap gap-x-6">
-              {parts.map((part, index) => (
-                <Link
-                  key={part.id}
-                  to={`#${part.id}`}
-                  className="inline-flex min-h-11 items-center font-medium text-brand underline"
-                >
-                  Part {index + 1}: {part.title}
-                </Link>
-              ))}
-            </nav>
-            {parts.map((part, index) => (
-              <div key={part.id} id={part.id} className="scroll-mt-24 pt-6">
-                <h2 className="mb-3 font-heading text-2xl text-brand-dark">
-                  Part {index + 1}: {part.title}
-                </h2>
-                {numbered(part.sections, offsets?.[index] ?? 0, "h3")}
-              </div>
-            ))}
-          </>
-        ) : (
-          numbered(sections ?? [], 0, "h2")
-        )}
-      </Card>
+      {TABS.some((tab) => tab.doc === doc) && (
+        <nav
+          aria-label="Terms and privacy"
+          className="flex gap-2 border-b border-rule"
+        >
+          {TABS.map((tab) => (
+            <Link
+              key={tab.doc}
+              to={tab.to}
+              aria-current={tab.doc === doc ? "page" : undefined}
+              className={`-mb-px inline-flex min-h-11 items-center border-b-2 px-3 font-medium transition-colors duration-ui ease-ui ${tab.doc === doc ? "border-brand text-brand-dark" : "border-transparent text-ink-muted hover:text-brand"}`}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {sections.map((section, index) => (
+        <Card key={section.title} className="space-y-2 p-5 sm:p-6">
+          <h2 className="font-heading text-xl text-brand-dark">
+            {index + 1}. {section.title}
+          </h2>
+          <div className="text-sm leading-6 text-ink-muted">{section.body}</div>
+        </Card>
+      ))}
     </div>
   );
 }
