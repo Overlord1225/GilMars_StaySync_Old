@@ -5,11 +5,7 @@ import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
-import {
-  AUDIT_PAGE_SIZE,
-  getAuditLog,
-  type AuditFilters,
-} from "@/lib/db";
+import { AUDIT_PAGE_SIZE, getAuditLog, type AuditFilters } from "@/lib/db";
 import type { AuditLogEntry } from "@/lib/types";
 
 const whenFormat = new Intl.DateTimeFormat("en-PH", {

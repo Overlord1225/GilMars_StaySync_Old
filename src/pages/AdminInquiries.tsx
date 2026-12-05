@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/buttonStyles";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -316,8 +317,17 @@ export default function AdminInquiries() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="text-sm text-ink-muted">
-                      {names.get(row.guest_id) ?? "Guest"} ·{" "}
-                      {formatStayDate((row.created_at ?? "").slice(0, 10))}
+                      {row.guest_id
+                        ? (names.get(row.guest_id) ?? "Guest")
+                        : `${row.contact_name} · Guest (no account)`}{" "}
+                      · {formatStayDate((row.created_at ?? "").slice(0, 10))}
+                    </p>
+                    <p className="text-sm text-ink-muted">
+                      {row.contact_email ??
+                        profiles.find((item) => item.id === row.guest_id)
+                          ?.email}
+                      {row.preferred_check_in &&
+                        ` · Preferred dates: ${formatStayDate(row.preferred_check_in)}${row.preferred_check_out ? ` to ${formatStayDate(row.preferred_check_out)}` : ""}`}
                     </p>
                     <h2 className="mt-1 font-heading text-xl text-brand-dark">
                       {row.subject || "Guest message"}
@@ -390,31 +400,40 @@ export default function AdminInquiries() {
                       </p>
                     </div>
                   ))}
-                <form
-                  className="space-y-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void sendReply(row);
-                  }}
-                >
-                  <Textarea
-                    id={`reply-${row.id}`}
-                    label="Reply to guest"
-                    maxLength={2000}
-                    value={drafts[row.id] ?? ""}
-                    onChange={(event) =>
-                      setDrafts({ ...drafts, [row.id]: event.target.value })
-                    }
-                  />
-                  <Button
-                    type="submit"
-                    disabled={
-                      busyId === row.id || !(drafts[row.id] ?? "").trim()
-                    }
+                {row.guest_id ? (
+                  <form
+                    className="space-y-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void sendReply(row);
+                    }}
                   >
-                    Send reply
-                  </Button>
-                </form>
+                    <Textarea
+                      id={`reply-${row.id}`}
+                      label="Reply to guest"
+                      maxLength={2000}
+                      value={drafts[row.id] ?? ""}
+                      onChange={(event) =>
+                        setDrafts({ ...drafts, [row.id]: event.target.value })
+                      }
+                    />
+                    <Button
+                      type="submit"
+                      disabled={
+                        busyId === row.id || !(drafts[row.id] ?? "").trim()
+                      }
+                    >
+                      Send reply
+                    </Button>
+                  </form>
+                ) : (
+                  <a
+                    className={buttonClass("outline")}
+                    href={`mailto:${row.contact_email}`}
+                  >
+                    Reply by email
+                  </a>
+                )}
                 {(row.guest_category && row.guest_category !== row.category) ||
                 row.category_source === "admin" ? (
                   <p className="text-xs text-ink-muted">
