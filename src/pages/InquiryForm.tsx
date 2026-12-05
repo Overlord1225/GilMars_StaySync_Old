@@ -51,9 +51,10 @@ export default function InquiryForm() {
     let mounted = true;
     getActiveUnits()
       .then((rows) => {
-        if (mounted) setUnits(rows);
+        // Inquiries are about the two GilMars rooms only.
+        if (mounted) setUnits(rows.filter((unit) => unit.is_protected));
       })
-      // The room is optional, so the form still works without the list.
+      // A failed load leaves the list empty; submitting then asks for a room.
       .catch(() => undefined);
     return () => {
       mounted = false;
@@ -78,7 +79,7 @@ export default function InquiryForm() {
         message: message.trim(),
         category,
         subject: subject.trim() || null,
-        unitId: units.some((unit) => unit.id === unitId) ? unitId : null,
+        unitId,
         checkIn,
         checkOut,
         name: user ? null : name.trim(),
@@ -171,11 +172,12 @@ export default function InquiryForm() {
           </div>
           <Select
             id="inquiry-unit"
-            label="Room (optional)"
+            label="Room"
+            required
             value={unitId}
             onChange={(event) => setUnitId(event.target.value)}
           >
-            <option value="">Any room</option>
+            <option value="">Select a room</option>
             {units.map((unit) => (
               <option key={unit.id} value={unit.id}>
                 {unit.name}
