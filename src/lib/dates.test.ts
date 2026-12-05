@@ -8,6 +8,7 @@ import {
   isValidRange,
   nightsBetween,
   rangeUnavailable,
+  selectionMark,
 } from "./dates";
 
 describe("reservation date ranges", () => {
@@ -115,5 +116,23 @@ describe("rangeUnavailable", () => {
   it("ignores blocks for the turnover rule but not for overlap", () => {
     expect(taken("2026-12-26", "2026-12-27", "day_tour")).toBe(false);
     expect(taken("2026-12-25", "2026-12-26", "day_tour")).toBe(true);
+  });
+});
+
+describe("selectionMark", () => {
+  it("marks an overnight range with start, nights and end", () => {
+    const mark = (day: string) =>
+      selectionMark(day, "2026-12-10", "2026-12-13", "overnight");
+    expect(mark("2026-12-10")).toBe("start");
+    expect(mark("2026-12-12")).toBe("inside");
+    expect(mark("2026-12-13")).toBe("end");
+    expect(mark("2026-12-14")).toBeNull();
+  });
+
+  it("marks only the day tour date", () => {
+    const mark = (day: string) =>
+      selectionMark(day, "2026-12-10", "2026-12-11", "day_tour");
+    expect(mark("2026-12-10")).toBe("start");
+    expect(mark("2026-12-11")).toBeNull();
   });
 });
