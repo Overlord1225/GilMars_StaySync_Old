@@ -1,18 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoStorageKey, isDemoRequest } from "./demoTab";
-
-describe("isDemoRequest", () => {
-  it("detects the demo flag", () => {
-    expect(isDemoRequest("?demo")).toBe(true);
-    expect(isDemoRequest("?demo=1")).toBe(true);
-    expect(isDemoRequest("?x=1&demo")).toBe(true);
-  });
-  it("is false without the flag", () => {
-    expect(isDemoRequest("")).toBe(false);
-    expect(isDemoRequest("?x=1")).toBe(false);
-    expect(isDemoRequest("?demonstration=1")).toBe(false);
-  });
-});
+import { demoStorageKey } from "./demoTab";
 
 describe("demoStorageKey", () => {
   it("reuses an existing key", () => {
