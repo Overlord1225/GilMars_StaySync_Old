@@ -1,10 +1,6 @@
-/** Per-tab login for side-by-side role demos. Opt in with `?demo` in the URL. */
+/** Per-tab login for side-by-side role demos. Every tab gets its own storage key. */
 
 export const DEMO_STORAGE_KEY = "staysync-demo-storage-key";
-
-export function isDemoRequest(search: string): boolean {
-  return new URLSearchParams(search).has("demo");
-}
 
 export function demoStorageKey(
   existing: string | null,
