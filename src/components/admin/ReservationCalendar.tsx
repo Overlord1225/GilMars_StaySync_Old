@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DateRangePicker } from "@/components/public/DateRangePicker";
 import { StayTypeToggle } from "@/components/public/StayTypeToggle";
 import { Button } from "@/components/ui/Button";
@@ -9,10 +9,10 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/useToast";
 import { staffDayInfo } from "@/lib/calendar";
-import { addDays, todayManila } from "@/lib/dates";
+import { addDays, earliestCheckIn } from "@/lib/dates";
 import { offersDayTour } from "@/lib/pricing";
 import { STAY_HOURS } from "@/lib/policies";
-import { addAirbnbReservation, addDateBlock } from "@/lib/db";
+import { addAirbnbReservation, addDateBlock, getBookingRules } from "@/lib/db";
 import { friendlyReservationError } from "@/lib/reservationErrors";
 import type { Reservation, Unit } from "@/lib/types";
 
@@ -71,6 +71,15 @@ export function ReservationCalendar({
       : emptyForm,
   );
   const [busy, setBusy] = useState(false);
+  // Staff follow the same advance rule as guests: no same-day dates.
+  const [minAdvanceDays, setMinAdvanceDays] = useState(1);
+  useEffect(() => {
+    void getBookingRules()
+      .then((rules) => {
+        if (rules) setMinAdvanceDays(rules.min_advance_days);
+      })
+      .catch(() => undefined);
+  }, []);
   const unit = units.find((item) => item.id === unitId);
   const [wantsDayTour, setWantsDayTour] = useState(
     prefill?.stayType === "day_tour",
@@ -153,7 +162,7 @@ export function ReservationCalendar({
         <DateRangePicker
           checkIn={checkIn}
           checkOut={checkOut}
-          minDate={todayManila()}
+          minDate={earliestCheckIn(minAdvanceDays)}
           maxNights={dayTour ? 1 : undefined}
           stayType={stayType}
           blockedRanges={rows.filter(
