@@ -117,7 +117,7 @@ export function PaymentDetailsCard() {
                 <img
                   src={details.gcash_qr}
                   alt="Current GCash QR code"
-                  className="w-32"
+                  className="size-24 rounded-control border border-rule bg-surface object-contain p-1"
                 />
                 <Button
                   type="button"
