@@ -54,7 +54,7 @@ export function PaymentReferenceForm({
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="space-y-4">
+    <form onSubmit={(event) => void submit(event)} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <Select
           id={`payment-method-${reservationId}`}

@@ -36,7 +36,7 @@ export function PaymentPanel({
   const bank = Boolean(details?.bank_account_number);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <p className="text-sm leading-6 text-ink">
         Send {formatCurrency(amount)} and put{" "}
         <strong>{bookingCode(reservationId)}</strong> in the message. Then enter
@@ -53,24 +53,28 @@ export function PaymentPanel({
           before sending money.
         </p>
       )}
-      <div className="grid items-start gap-4 sm:grid-cols-2">
+      <div className="grid items-start gap-3 sm:grid-cols-2">
         {details && gcash && (
           <section className="rounded-control border border-rule p-3 text-sm">
-            <h4 className="font-medium text-brand-dark">GCash</h4>
-            {details.gcash_qr && (
-              <img
-                src={details.gcash_qr}
-                alt="GilMars GCash QR code"
-                className="mx-auto mt-2 w-full max-w-56"
-              />
-            )}
-            <p className="mt-2 text-ink">{details.gcash_name}</p>
-            <p className="tabular-nums text-ink">{details.gcash_number}</p>
+            <h3 className="font-medium text-brand-dark">GCash</h3>
+            <div className="mt-2 flex items-center gap-3">
+              {details.gcash_qr && (
+                <img
+                  src={details.gcash_qr}
+                  alt="GilMars GCash QR code"
+                  className="size-28 shrink-0 rounded-control border border-rule bg-surface object-contain p-1"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="text-ink">{details.gcash_name}</p>
+                <p className="tabular-nums text-ink">{details.gcash_number}</p>
+              </div>
+            </div>
           </section>
         )}
         {details && bank && (
           <section className="rounded-control border border-rule p-3 text-sm">
-            <h4 className="font-medium text-brand-dark">Bank transfer</h4>
+            <h3 className="font-medium text-brand-dark">Bank transfer</h3>
             <p className="mt-2 text-ink">{details.bank_name}</p>
             <p className="text-ink">{details.bank_account_name}</p>
             <p className="tabular-nums text-ink">
