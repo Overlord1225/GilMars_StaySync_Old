@@ -1,13 +1,13 @@
 -- Who may read and change the receiving accounts. Runs inside BEGIN ... ROLLBACK.
 -- Success returns one row, 'payment details passed'.
--- Needs an active guest and an active admin or super admin.
+-- Needs an active guest and an active super admin.
 
 BEGIN;
 
 CREATE TEMP TABLE fixture ON COMMIT DROP AS
 SELECT
   (SELECT id FROM public.profiles WHERE role = 'guest' AND is_active LIMIT 1) AS guest,
-  (SELECT id FROM public.profiles WHERE role IN ('admin', 'super_admin') AND is_active LIMIT 1) AS admin;
+  (SELECT id FROM public.profiles WHERE role = 'super_admin' AND is_active LIMIT 1) AS super_admin;
 GRANT SELECT ON fixture TO authenticated;
 
 SELECT set_config('request.jwt.claims', json_build_object('sub', guest, 'role', 'authenticated')::text, true) FROM fixture;
@@ -28,13 +28,13 @@ END;
 $run$;
 RESET ROLE;
 
-SELECT set_config('request.jwt.claims', json_build_object('sub', admin, 'role', 'authenticated')::text, true) FROM fixture;
+SELECT set_config('request.jwt.claims', json_build_object('sub', super_admin, 'role', 'authenticated')::text, true) FROM fixture;
 SET LOCAL ROLE authenticated;
 DO $run$
 BEGIN
   UPDATE public.payment_details SET gcash_number = '09000000000';
   IF (SELECT gcash_number FROM public.payment_details) <> '09000000000' THEN
-    RAISE EXCEPTION 'FAILED: admin could not change the accounts';
+    RAISE EXCEPTION 'FAILED: super admin could not change the accounts';
   END IF;
   BEGIN
     UPDATE public.payment_details SET gcash_qr = 'https://example.com/x.png';

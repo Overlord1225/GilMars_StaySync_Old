@@ -1,5 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
+import { Link } from "react-router-dom";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/buttonStyles";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -7,15 +16,16 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { GuestList } from "@/components/admin/GuestList";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Input } from "@/components/ui/Input";
+import { PasswordToggle } from "@/components/ui/PasswordToggle";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { Tabs } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/useToast";
 import { useAuth } from "@/features/auth/useAuth";
 import { PASSWORD_MIN_LENGTH } from "@/features/auth/authSchemas";
-import { auditLog } from "@/lib/db";
+import { auditLog, getDeletionRequests } from "@/lib/db";
 import { supabase } from "@/lib/supabase";
-import type { Profile, UserRole } from "@/lib/types";
+import type { DeletionRequest, Profile, UserRole } from "@/lib/types";
 
 type ProfileEdit = {
   role?: UserRole;
@@ -45,42 +55,55 @@ export default function StaffManagement() {
   });
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [showTemporaryPassword, setShowTemporaryPassword] = useState(false);
+  const [activeTab, setActiveTab] = useState("admins");
+  const [deletionRequests, setDeletionRequests] = useState<DeletionRequest[]>(
+    [],
+  );
   const [pendingChange, setPendingChange] =
     useState<PendingProfileChange | null>(null);
   const [reason, setReason] = useState("");
-  // Bumped by Refresh so the guest list reloads too.
-  const [refreshKey, setRefreshKey] = useState(0);
 
-  const fetchStaff = useCallback(async () => {
-    return await supabase
-      .from("profiles")
-      .select("*")
-      .order("created_at", { ascending: true });
+  const fetchAccounts = useCallback(async () => {
+    const [profilesResult, requests] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: true }),
+      getDeletionRequests().catch(() => []),
+    ]);
+    return { ...profilesResult, requests };
   }, []);
 
   const loadStaff = useCallback(async () => {
     setLoading(true);
     setError("");
-    const { data, error: queryError } = await fetchStaff();
+    const { data, error: queryError, requests } = await fetchAccounts();
     if (queryError)
       setError("We were unable to load accounts. Please try again.");
-    else setStaff(data ?? []);
+    else {
+      setStaff(data ?? []);
+      setDeletionRequests(requests);
+    }
     setLoading(false);
-  }, [fetchStaff]);
+  }, [fetchAccounts]);
 
   useEffect(() => {
     let active = true;
-    void fetchStaff().then(({ data, error: queryError }) => {
+    void fetchAccounts().then(({ data, error: queryError, requests }) => {
       if (!active) return;
       if (queryError)
         setError("We were unable to load accounts. Please try again.");
-      else setStaff(data ?? []);
+      else {
+        setStaff(data ?? []);
+        setDeletionRequests(requests);
+      }
       setLoading(false);
     });
     return () => {
       active = false;
     };
-  }, [fetchStaff]);
+  }, [fetchAccounts]);
 
   async function updateStaff(
     profile: Profile,
@@ -153,9 +176,11 @@ export default function StaffManagement() {
       const createdEmail = newStaff.email;
       const createdName = newStaff.fullName;
       setNewStaff({ fullName: "", email: "", temporaryPassword: "" });
+      setShowTemporaryPassword(false);
       await loadStaff();
       showToast("Admin account created.", "success");
       setAdding(false);
+      setActiveTab("admins");
       void auditLog({
         action: "staff.create",
         targetTable: "profiles",
@@ -182,8 +207,18 @@ export default function StaffManagement() {
     }
   }
 
-  const admins = staff.filter((p) => p.role !== "guest");
-  const guestCount = staff.filter((p) => p.role === "guest").length;
+  const admins = useMemo(
+    () => staff.filter((p) => p.role !== "guest"),
+    [staff],
+  );
+  const guests = useMemo(
+    () =>
+      staff
+        .filter((p) => p.role === "guest")
+        .sort((a, b) => (a.full_name ?? "").localeCompare(b.full_name ?? "")),
+    [staff],
+  );
+  const guestCount = guests.length;
   const accountList = (rows: Profile[], empty: string, label: string) =>
     loading ? (
       <Skeleton label="Loading accounts" className="h-40 w-full rounded-card" />
@@ -208,15 +243,15 @@ export default function StaffManagement() {
                 className="flex flex-wrap items-start justify-between gap-4 p-4 sm:p-5"
               >
                 <div className="min-w-0 flex-1">
-                  <h2 className="font-heading text-lg text-brand-dark">
-                    {profile.full_name || "Unnamed account"}
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-heading text-lg text-brand-dark">
+                      {profile.full_name || "Unnamed account"}
+                    </h2>
+                    {profile.id === user?.id && (
+                      <Badge variant="info">Current account</Badge>
+                    )}
+                  </div>
                   <p className="text-sm text-ink-muted">{profile.email}</p>
-                  {profile.id === user?.id && (
-                    <p className="mt-1 text-xs text-ink-muted">
-                      Your current account
-                    </p>
-                  )}
                   {!profile.is_active && (
                     <p className="mt-1 text-sm text-danger-700">
                       Deactivated
@@ -254,9 +289,12 @@ export default function StaffManagement() {
                     </Select>
                   </div>
                   {profile.id === user?.id ? (
-                    <p className="flex min-h-11 w-32 items-center text-sm text-ink-muted">
-                      You cannot deactivate your own account here.
-                    </p>
+                    <Link
+                      to="/super/account"
+                      className={buttonClass("outline", "h-11")}
+                    >
+                      My account
+                    </Link>
                   ) : (
                     <>
                       {profile.is_active && (
@@ -308,15 +346,20 @@ export default function StaffManagement() {
         title="Accounts"
         actions={
           <>
-            <Button aria-expanded={adding} onClick={() => setAdding(!adding)}>
+            <Button
+              aria-expanded={adding}
+              onClick={() => {
+                setAdding((open) => {
+                  if (open) setShowTemporaryPassword(false);
+                  return !open;
+                });
+              }}
+            >
               {adding ? "Close form" : "Add admin"}
             </Button>
             <Button
               variant="outline"
-              onClick={() => {
-                setRefreshKey((value) => value + 1);
-                void loadStaff();
-              }}
+              onClick={() => void loadStaff()}
               loading={loading}
             >
               Refresh
@@ -332,96 +375,121 @@ export default function StaffManagement() {
           {error}
         </p>
       )}
+      {adding && (
+        <Card>
+          <form
+            onSubmit={(event) => void createStaff(event)}
+            className="grid gap-4 sm:grid-cols-2"
+          >
+            <div className="sm:col-span-2">
+              <h2 className="font-heading text-lg text-brand-dark">
+                Create admin account
+              </h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                A temporary password is required. Share it with the new staff
+                member privately.
+              </p>
+            </div>
+            <Input
+              id="staff-name"
+              label="Full name"
+              autoComplete="name"
+              required
+              minLength={2}
+              value={newStaff.fullName}
+              onChange={(event) =>
+                setNewStaff({
+                  ...newStaff,
+                  fullName: event.target.value,
+                })
+              }
+            />
+            <Input
+              id="staff-email"
+              label="Email"
+              type="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              required
+              value={newStaff.email}
+              onChange={(event) =>
+                setNewStaff({
+                  ...newStaff,
+                  email: event.target.value,
+                })
+              }
+            />
+            <Input
+              id="staff-temporary-password"
+              label="Temporary password"
+              type={showTemporaryPassword ? "text" : "password"}
+              autoComplete="new-password"
+              required
+              minLength={PASSWORD_MIN_LENGTH}
+              hint={`Use at least ${PASSWORD_MIN_LENGTH} characters.`}
+              trailing={
+                <PasswordToggle
+                  label="temporary password"
+                  visible={showTemporaryPassword}
+                  onToggle={() => setShowTemporaryPassword((value) => !value)}
+                />
+              }
+              value={newStaff.temporaryPassword}
+              onChange={(event) =>
+                setNewStaff({
+                  ...newStaff,
+                  temporaryPassword: event.target.value,
+                })
+              }
+            />
+            <div className="sm:col-span-2">
+              <Button type="submit" loading={creating}>
+                Create admin
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
       <Tabs
         label="Staff accounts"
+        value={activeTab}
+        onChange={setActiveTab}
         items={[
           {
             id: "admins",
             label: `Admins (${admins.length})`,
-            content: (
-              <div className="space-y-6">
-                {adding && (
-                  <Card>
-                    <form
-                      onSubmit={(event) => void createStaff(event)}
-                      className="grid gap-4 sm:grid-cols-2"
-                    >
-                      <div className="sm:col-span-2">
-                        <h2 className="font-heading text-lg text-brand-dark">
-                          Create admin account
-                        </h2>
-                        <p className="mt-1 text-sm text-ink-muted">
-                          A temporary password is required. Share it with the
-                          new staff member privately.
-                        </p>
-                      </div>
-                      <Input
-                        id="staff-name"
-                        label="Full name"
-                        autoComplete="name"
-                        required
-                        minLength={2}
-                        value={newStaff.fullName}
-                        onChange={(event) =>
-                          setNewStaff({
-                            ...newStaff,
-                            fullName: event.target.value,
-                          })
-                        }
-                      />
-                      <Input
-                        id="staff-email"
-                        label="Email"
-                        type="email"
-                        autoComplete="email"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        required
-                        value={newStaff.email}
-                        onChange={(event) =>
-                          setNewStaff({
-                            ...newStaff,
-                            email: event.target.value,
-                          })
-                        }
-                      />
-                      <Input
-                        id="staff-temporary-password"
-                        label="Temporary password"
-                        type="password"
-                        autoComplete="new-password"
-                        required
-                        minLength={PASSWORD_MIN_LENGTH}
-                        hint={`Use at least ${PASSWORD_MIN_LENGTH} characters.`}
-                        value={newStaff.temporaryPassword}
-                        onChange={(event) =>
-                          setNewStaff({
-                            ...newStaff,
-                            temporaryPassword: event.target.value,
-                          })
-                        }
-                      />
-                      <div className="sm:col-span-2">
-                        <Button type="submit" loading={creating}>
-                          Create admin
-                        </Button>
-                      </div>
-                    </form>
-                  </Card>
-                )}
-                {accountList(
-                  admins,
-                  "No admin accounts yet.",
-                  "Admin accounts",
-                )}
-              </div>
+            content: accountList(
+              admins,
+              "No admin accounts yet.",
+              "Admin accounts",
             ),
           },
           {
             id: "guests",
             label: `Guests (${guestCount})`,
-            content: <GuestList key={refreshKey} />,
+            content: (
+              <GuestList
+                guests={guests}
+                loading={loading}
+                error={error && !staff.length ? error : ""}
+                onRetry={() => void loadStaff()}
+                onGuestChange={(guestId, updates) =>
+                  setStaff((current) =>
+                    current.map((row) =>
+                      row.id === guestId ? { ...row, ...updates } : row,
+                    ),
+                  )
+                }
+                deletionRequests={deletionRequests}
+                onDeletionHandled={(guestId) =>
+                  setDeletionRequests((current) =>
+                    current.filter((item) => item.guest_id !== guestId),
+                  )
+                }
+              />
+            ),
           },
         ]}
       />

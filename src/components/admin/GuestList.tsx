@@ -17,13 +17,37 @@ import {
 import { supabase } from "@/lib/supabase";
 import type { DeletionRequest, Profile } from "@/lib/types";
 
+type GuestListProps = {
+  /** Preloaded guest profiles from a parent that already fetched `profiles`. */
+  guests?: Profile[];
+  loading?: boolean;
+  error?: string;
+  onRetry?: () => void;
+  onGuestChange?: (
+    guestId: string,
+    updates: { is_active: boolean; deactivation_reason: string | null },
+  ) => void;
+  deletionRequests?: DeletionRequest[];
+  onDeletionHandled?: (guestId: string) => void;
+};
+
 /** Guest records: used by the admin Guests page and the owner's Accounts tab. */
-export function GuestList() {
+export function GuestList({
+  guests: controlledGuests,
+  loading: controlledLoading,
+  error: controlledError,
+  onRetry,
+  onGuestChange,
+  deletionRequests: controlledRequests,
+  onDeletionHandled,
+}: GuestListProps = {}) {
   const { showToast } = useToast();
-  const [rows, setRows] = useState<Profile[]>([]);
-  const [requests, setRequests] = useState<DeletionRequest[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const hasControlledGuests = controlledGuests !== undefined;
+  const hasControlledRequests = controlledRequests !== undefined;
+  const [fetchedRows, setFetchedRows] = useState<Profile[]>([]);
+  const [fetchedRequests, setFetchedRequests] = useState<DeletionRequest[]>([]);
+  const [fetchedLoading, setFetchedLoading] = useState(!hasControlledGuests);
+  const [fetchedError, setFetchedError] = useState("");
   const [target, setTarget] = useState<Profile | null>(null);
   const [saving, setSaving] = useState(false);
   const [handlingId, setHandlingId] = useState<string | null>(null);
@@ -33,24 +57,38 @@ export function GuestList() {
   const [reload, setReload] = useState(0);
 
   const load = useCallback(async () => {
+    if (hasControlledGuests) {
+      if (!hasControlledRequests) {
+        const deletionRequests = await getDeletionRequests().catch(() => []);
+        setFetchedRequests(deletionRequests);
+      }
+      setFetchedLoading(false);
+      return;
+    }
     try {
       const [profiles, deletionRequests] = await Promise.all([
         getAllProfiles(),
         // Optional: the guest list still works without request data.
         getDeletionRequests().catch(() => []),
       ]);
-      setRows(profiles.filter((profile) => profile.role === "guest"));
-      setRequests(deletionRequests);
-      setError("");
+      setFetchedRows(profiles.filter((profile) => profile.role === "guest"));
+      setFetchedRequests(deletionRequests);
+      setFetchedError("");
     } catch {
-      setError("We were unable to load guests. Please try again.");
+      setFetchedError("We were unable to load guests. Please try again.");
     } finally {
-      setLoading(false);
+      setFetchedLoading(false);
     }
-  }, []);
+  }, [hasControlledGuests, hasControlledRequests]);
   useEffect(() => {
+    if (hasControlledGuests && hasControlledRequests) return;
     void Promise.resolve().then(load);
-  }, [load, reload]);
+  }, [hasControlledGuests, hasControlledRequests, load, reload]);
+
+  const rows = controlledGuests ?? fetchedRows;
+  const requests = controlledRequests ?? fetchedRequests;
+  const loading = controlledLoading ?? fetchedLoading;
+  const error = controlledError ?? fetchedError;
 
   const filtered = useMemo(
     () =>
@@ -70,9 +108,11 @@ export function GuestList() {
     setHandlingId(guestId);
     try {
       await clearDeletionRequest(guestId);
-      setRequests((current) =>
-        current.filter((item) => item.guest_id !== guestId),
-      );
+      if (onDeletionHandled) onDeletionHandled(guestId);
+      else
+        setFetchedRequests((current) =>
+          current.filter((item) => item.guest_id !== guestId),
+        );
       showToast("Deletion request marked as handled.", "success");
     } catch {
       showToast(
@@ -115,17 +155,17 @@ export function GuestList() {
           : "Guest account reactivated.",
         "success",
       );
-      setRows((current) =>
-        current.map((row) =>
-          row.id === target.id
-            ? {
-                ...row,
-                is_active: !target.is_active,
-                deactivation_reason: target.is_active ? trimmedReason : null,
-              }
-            : row,
-        ),
-      );
+      const updates = {
+        is_active: !target.is_active,
+        deactivation_reason: target.is_active ? trimmedReason : null,
+      };
+      if (onGuestChange) onGuestChange(target.id, updates);
+      else
+        setFetchedRows((current) =>
+          current.map((row) =>
+            row.id === target.id ? { ...row, ...updates } : row,
+          ),
+        );
       closeDialog();
     }
     setSaving(false);
@@ -143,7 +183,10 @@ export function GuestList() {
         action={
           <Button
             variant="outline"
-            onClick={() => setReload((value) => value + 1)}
+            onClick={() => {
+              if (onRetry) onRetry();
+              else setReload((value) => value + 1);
+            }}
           >
             Try again
           </Button>

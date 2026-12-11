@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PasswordToggle } from "@/components/ui/PasswordToggle";
 import { useToast } from "@/components/ui/useToast";
 import { useAuth } from "@/features/auth/useAuth";
 import {
@@ -39,6 +40,8 @@ export default function Account() {
     useAuth();
   const { showToast } = useToast();
   const [resetBusy, setResetBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   async function emailResetLink() {
     if (!profile?.email) return;
@@ -217,17 +220,31 @@ export default function Account() {
           <Input
             id="new_password"
             label="New password"
-            type="password"
+            type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             error={passwordErrors.password?.message}
+            trailing={
+              <PasswordToggle
+                label="new password"
+                visible={showPassword}
+                onToggle={() => setShowPassword((value) => !value)}
+              />
+            }
             {...registerPassword("password")}
           />
           <Input
             id="confirm_password"
             label="Confirm new password"
-            type="password"
+            type={showConfirmPassword ? "text" : "password"}
             autoComplete="new-password"
             error={passwordErrors.confirmPassword?.message}
+            trailing={
+              <PasswordToggle
+                label="confirm new password"
+                visible={showConfirmPassword}
+                onToggle={() => setShowConfirmPassword((value) => !value)}
+              />
+            }
             {...registerPassword("confirmPassword")}
           />
           {passwordErrors.root?.message && (
