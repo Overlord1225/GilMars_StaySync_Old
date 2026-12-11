@@ -51,17 +51,21 @@
   --color-status-pending: #a16207;
   --color-status-confirmed: #15803d;
   --color-status-rejected: #b91c1c;
-  --color-status-cancelled: #475569;
-  --color-status-cancelled-bg: #f1f5f9;
-  --color-status-cancelled-border: #cbd5e1;
+  /* Warm gray, so Cancelled never reads like the green-tinted Completed. */
+  --color-status-cancelled: #5b5650;
+  --color-status-cancelled-bg: #efe9df;
+  --color-status-cancelled-border: #d3cabb;
   --color-status-completed: #1f4e4b;
-  /* Chart fills: more saturated than the status text colors so they pop on paper. */
-  --color-chart-pending: #f59e0b;
-  --color-chart-confirmed: #16a34a;
-  --color-chart-completed: #2563eb;
-  --color-chart-cancelled: #94a3b8;
-  --color-chart-rejected: #dc2626;
-  --color-chart-brand: #0f8a7e;
+  /* Chart fills, from the brand palette: green for counts, tan for money,
+     and status hues only on status series. */
+  --color-chart-pending: #a67c52;
+  --color-chart-confirmed: #3f7f5f;
+  --color-chart-completed: #1f4e4b;
+  --color-chart-cancelled: #8a8478;
+  --color-chart-rejected: #b91c1c;
+  --color-chart-brand: #1f4e4b;
+  /* Darker than mango so the bars keep 3:1 against the card. */
+  --color-chart-money: #a67c52;
 
   /* Typography */
   --font-heading: "Fraunces", ui-serif, Georgia, serif;
@@ -188,12 +192,13 @@
   --color-status-cancelled-bg: #1e2528;
   --color-status-cancelled-border: #3a4448;
   --color-status-completed: #72b9af;
-  --color-chart-pending: #e3b04a;
-  --color-chart-confirmed: #6cc58a;
-  --color-chart-completed: #7aa6dc;
-  --color-chart-cancelled: #a3b1c6;
+  --color-chart-pending: #c9a27a;
+  --color-chart-confirmed: #8fd9a8;
+  --color-chart-completed: #72b9af;
+  --color-chart-cancelled: #7d8c87;
   --color-chart-rejected: #e08585;
-  --color-chart-brand: #52bfb0;
+  --color-chart-brand: #72b9af;
+  --color-chart-money: #c9a27a;
   --color-overlay: rgb(0 0 0 / 65%);
   --color-hero-scrim: #0c1f17;
   /* Black shadows vanish on dark surfaces, so each one adds a faint light rim. */

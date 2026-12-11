@@ -492,7 +492,7 @@ export default function AdminDashboard() {
             <Bar
               dataKey="total"
               name="Down payments"
-              fill="var(--color-chart-confirmed)"
+              fill="var(--color-chart-money)"
             />
           </BarChart>
         </ChartCard>
@@ -511,7 +511,7 @@ export default function AdminDashboard() {
             <Bar
               dataKey="count"
               name="Inquiries"
-              fill="var(--color-chart-completed)"
+              fill="var(--color-chart-brand)"
             />
           </BarChart>
         </ChartCard>
