@@ -1,5 +1,5 @@
 // Bump when privacy/terms text changes materially so consent can be re-collected.
-export const POLICY_VERSION = "2026-12-08";
+export const POLICY_VERSION = "2026-12-11";
 
 export const CHECK_IN_TIME = "2:00 PM";
 export const CHECK_OUT_TIME = "12:00 noon";
@@ -17,6 +17,11 @@ export const FACEBOOK_URL =
   "https://www.facebook.com/profile.php?id=61561190078493";
 export const BUSINESS_NAME = "GilMars Airbnb";
 export const BUSINESS_ADDRESS =
-  "SMDC Cheers Residences, Marilao, Philippines 3019";
+  "SMDC Cheer Residences, beside SM City Marilao, Marilao, Bulacan 3019";
+/** Short form for the landing page. */
+export const BUSINESS_LOCATION =
+  "SMDC Cheer Residences, beside SM City Marilao, Bulacan";
+export const MAPS_URL =
+  "https://www.google.com/maps/search/?api=1&query=SMDC+Cheer+Residences+Marilao+Bulacan";
 /** Shown only until booking_rules loads. */
 export const DEFAULT_DOWN_PAYMENT = 899;

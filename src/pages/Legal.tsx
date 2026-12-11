@@ -14,6 +14,9 @@ import {
   DEFAULT_DOWN_PAYMENT,
   BUSINESS_NAME,
   BUSINESS_ADDRESS,
+  FACEBOOK_URL,
+  POLICY_VERSION,
+  SOCIAL_NAME,
 } from "@/lib/policies";
 
 type Section = { title: string; body: ReactNode };
@@ -38,6 +41,23 @@ function list(items: string[]) {
     </ul>
   );
 }
+
+const facebook = (
+  <a
+    className="text-brand underline"
+    href={FACEBOOK_URL}
+    target="_blank"
+    rel="noreferrer"
+  >
+    {SOCIAL_NAME} on Facebook
+  </a>
+);
+
+// POLICY_VERSION is a plain YYYY-MM-DD date.
+const effectiveDate = new Intl.DateTimeFormat("en-PH", {
+  dateStyle: "long",
+  timeZone: "UTC",
+}).format(new Date(`${POLICY_VERSION}T00:00:00Z`));
 
 const mail = (
   <a className="text-brand underline" href={`mailto:${CONTACT_EMAIL}`}>
@@ -76,6 +96,7 @@ function content(
             title: "Eligibility and accounts",
             body: list([
               "The person making a Reservation must be at least 18 years old and is responsible for every member of the party.",
+              "Guests under 18 may stay only with the consent of a parent or legal guardian. GilMars staff may ask for proof of consent at check-in.",
               "The Guest shall provide accurate information and keep sign-in details confidential.",
               "GilMars may deactivate an account that is used for fraud, abuse or breach of these Terms. The reason is shown at sign-in.",
             ]),
@@ -162,7 +183,7 @@ function content(
               <ul className="list-disc space-y-1 pl-5">
                 <li>
                   Send a complaint through Inquire now with the topic Concern,
-                  or by email to {mail}.
+                  by email to {mail}, or through {facebook}.
                 </li>
                 <li>
                   GilMars aims to resolve complaints within 7 calendar days.
@@ -197,8 +218,9 @@ function content(
               <p>
                 {BUSINESS_NAME} (“GilMars”), {BUSINESS_ADDRESS}, is the personal
                 information controller for data collected through StaySync under
-                the Data Privacy Act of 2012 (Republic Act No. 10173). Privacy
-                requests are received at {mail}.
+                the Data Privacy Act of 2012 (Republic Act No. 10173). The owner
+                of GilMars serves as Data Protection Officer and receives
+                privacy requests at {mail}.
               </p>
             ),
           },
@@ -209,6 +231,7 @@ function content(
               "Reservation data: dates, unit, number of guests, notes, accepted terms version, payment method, amount and reference number.",
               "Review data: rating, comment and first name. Reviews are public on the unit page.",
               "Inquiry data: messages, preferred dates and the assigned category. For inquiries sent without an account, also the name and email address provided.",
+              "Staff notes: notes that GilMars staff write on a Reservation. Guests do not see these notes.",
               "Activity records: staff actions on accounts and Reservations.",
               "Device storage: your browser keeps your sign-in session and display settings. StaySync does not use advertising cookies.",
             ]),
@@ -285,6 +308,7 @@ function content(
             title: "Children and changes",
             body: list([
               "Accounts and Reservations are for persons 18 years old or older.",
+              "Guests under 18 may join a stay only with the consent of a parent or legal guardian.",
               "GilMars may amend this Policy. The current text is always shown on this page.",
             ]),
           },
@@ -395,7 +419,10 @@ export default function Legal({ doc }: { doc: Doc }) {
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       <Head title={title} />
-      <PageHeader title={heading} />
+      <PageHeader
+        title={heading}
+        description={tabbed ? `Effective ${effectiveDate}` : undefined}
+      />
       {tabbed && (
         <nav
           aria-label="Terms and privacy"

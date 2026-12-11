@@ -18,7 +18,10 @@ import {
   SECURITY_DEPOSIT,
   STAY_HOURS,
   DEFAULT_DOWN_PAYMENT,
+  BUSINESS_LOCATION,
+  MAPS_URL,
 } from "@/lib/policies";
+import { MapPin } from "lucide-react";
 import { siteJsonLd } from "@/lib/seo";
 import { SITE_URL } from "@/lib/siteUrl";
 
@@ -137,6 +140,25 @@ export default function Landing() {
             </div>
             <p className="mt-2 text-sm text-ink-muted">
               No account is needed to send a question.
+            </p>
+            <p className="mt-6 flex items-start gap-2 text-sm text-ink-muted">
+              <MapPin
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-brand"
+                strokeWidth={1.5}
+              />
+              <span>
+                {BUSINESS_LOCATION}.{" "}
+                <a
+                  href={MAPS_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-brand underline"
+                >
+                  Open in Google Maps
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </span>
             </p>
           </div>
           <div className="relative lg:col-span-6">
