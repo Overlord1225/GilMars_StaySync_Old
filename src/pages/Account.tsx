@@ -259,17 +259,20 @@ export default function Account() {
             Change password
           </Button>
         </form>
-        <p className="mt-3 text-sm text-ink-muted">
-          Forgot your password?{" "}
-          <button
-            type="button"
-            className="text-brand underline disabled:opacity-60"
-            disabled={resetBusy}
-            onClick={() => void emailResetLink()}
-          >
-            Send a reset link
-          </button>
-        </p>
+        {/* The owner changes their password above; no emailed link. */}
+        {profile?.role !== "super_admin" && (
+          <p className="mt-3 text-sm text-ink-muted">
+            Forgot your password?{" "}
+            <button
+              type="button"
+              className="text-brand underline disabled:opacity-60"
+              disabled={resetBusy}
+              onClick={() => void emailResetLink()}
+            >
+              Send a reset link
+            </button>
+          </p>
+        )}
       </Card>
       {isGuest && deletionRequested !== null && (
         <Card

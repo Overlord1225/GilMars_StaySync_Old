@@ -18,6 +18,7 @@ const whenFormat = new Intl.DateTimeFormat("en-PH", {
 const ACTION_LABELS: Record<string, string> = {
   "staff.create": "Created admin account",
   "staff.reset_password": "Sent password reset",
+  "staff.update_password": "Updated admin password",
   "staff.role": "Changed role",
   "staff.is_active": "Changed active status",
   "reservation.added": "Added a booking or block",

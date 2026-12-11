@@ -42,7 +42,7 @@ type PendingProfileChange = {
 };
 
 export default function StaffManagement() {
-  const { user, sendPasswordReset } = useAuth();
+  const { user } = useAuth();
   const { showToast } = useToast();
   const [staff, setStaff] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,6 +63,10 @@ export default function StaffManagement() {
   const [pendingChange, setPendingChange] =
     useState<PendingProfileChange | null>(null);
   const [reason, setReason] = useState("");
+  const [passwordTarget, setPasswordTarget] = useState<Profile | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [updatingPassword, setUpdatingPassword] = useState(false);
 
   const fetchAccounts = useCallback(async () => {
     const [profilesResult, requests] = await Promise.all([
@@ -190,21 +194,42 @@ export default function StaffManagement() {
     setCreating(false);
   }
 
-  async function sendReset(profile: Profile) {
-    setSavingId(profile.id);
-    try {
-      await sendPasswordReset(profile.email);
-      showToast(`Password reset link sent to ${profile.email}.`, "success");
+  function closePasswordDialog() {
+    setPasswordTarget(null);
+    setNewPassword("");
+    setShowNewPassword(false);
+  }
+
+  async function updatePassword() {
+    const profile = passwordTarget;
+    if (!profile || updatingPassword) return;
+    if (newPassword.length < PASSWORD_MIN_LENGTH) return;
+    setUpdatingPassword(true);
+    const { error: updateError } = await supabase.functions.invoke(
+      "update-staff-password",
+      { body: { userId: profile.id, password: newPassword } },
+    );
+    if (updateError) {
+      // The function explains the refusal in its response body.
+      const response = (updateError as { context?: Response }).context;
+      const detail = await response
+        ?.json()
+        .then((body: { error?: string }) => body.error)
+        .catch(() => undefined);
+      showToast(
+        detail ?? "The password could not be updated. Please try again.",
+        "error",
+      );
+    } else {
+      showToast(`Password updated for ${profile.email}.`, "success");
+      closePasswordDialog();
       void auditLog({
-        action: "staff.reset_password",
+        action: "staff.update_password",
         targetTable: "profiles",
         targetId: profile.id,
       }).catch(() => undefined);
-    } catch {
-      showToast("The reset link could not be sent. Try again later.", "error");
-    } finally {
-      setSavingId(null);
     }
+    setUpdatingPassword(false);
   }
 
   const admins = useMemo(
@@ -302,9 +327,9 @@ export default function StaffManagement() {
                           className="h-11"
                           variant="outline"
                           disabled={savingId === profile.id}
-                          onClick={() => void sendReset(profile)}
+                          onClick={() => setPasswordTarget(profile)}
                         >
-                          Send reset link
+                          Update password
                         </Button>
                       )}
                       <Button
@@ -517,6 +542,38 @@ export default function StaffManagement() {
             onChange={(event) => setReason(event.target.value)}
           />
         )}
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={Boolean(passwordTarget)}
+        onClose={() => {
+          if (!updatingPassword) closePasswordDialog();
+        }}
+        onConfirm={() => void updatePassword()}
+        loading={updatingPassword}
+        confirmDisabled={newPassword.length < PASSWORD_MIN_LENGTH}
+        title={`Update ${passwordTarget?.full_name || "this staff member"}’s password?`}
+        consequence="They will sign in with this new password. Share it with them privately."
+        confirmLabel="Update password"
+      >
+        <Input
+          id="staff-new-password"
+          label="New password"
+          type={showNewPassword ? "text" : "password"}
+          autoComplete="new-password"
+          required
+          minLength={PASSWORD_MIN_LENGTH}
+          maxLength={128}
+          hint={`Use at least ${PASSWORD_MIN_LENGTH} characters.`}
+          trailing={
+            <PasswordToggle
+              label="new password"
+              visible={showNewPassword}
+              onToggle={() => setShowNewPassword((value) => !value)}
+            />
+          }
+          value={newPassword}
+          onChange={(event) => setNewPassword(event.target.value)}
+        />
       </ConfirmDialog>
     </section>
   );
