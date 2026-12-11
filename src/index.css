@@ -30,11 +30,13 @@
   --color-success-50: #f0fdf4;
   --color-success-200: #bbf7d0;
   --color-success-300: #86efac;
-  /* Calendar day states: solid red pending, solid yellow booked or blocked. */
-  --color-cal-pending: #b91c1c;
-  --color-on-cal-pending: #ffffff;
-  --color-cal-booked: #facc15;
-  --color-on-cal-booked: #1b2b28;
+  /* Calendar day states: tan pending (staff only), hatched warm gray booked or blocked. */
+  /* Quiet zone behind payment QR codes: white in both themes so phones scan it. */
+  --color-qr-ground: #ffffff;
+  --color-cal-pending: #c9a27a;
+  --color-on-cal-pending: #143432;
+  --color-cal-booked: #e3ddd1;
+  --color-on-cal-booked: #46524e;
   --color-warning-50: #fffbeb;
   --color-warning-200: #fde68a;
   --color-warning-300: #fcd34d;
@@ -163,10 +165,11 @@
   --color-success-50: #12261a;
   --color-success-200: #1f4d30;
   --color-success-300: #2a6a41;
-  --color-cal-pending: #c62828;
-  --color-on-cal-pending: #ffffff;
-  --color-cal-booked: #e5b800;
-  --color-on-cal-booked: #1b1500;
+  --color-qr-ground: #ffffff;
+  --color-cal-pending: #c9a27a;
+  --color-on-cal-pending: #143432;
+  --color-cal-booked: #2e3a37;
+  --color-on-cal-booked: #b4bbae;
   --color-warning-50: #2a2210;
   --color-warning-200: #5a4a14;
   --color-warning-300: #7a6318;
@@ -326,6 +329,16 @@ body {
     border: 1px solid var(--color-rule);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-raised);
+  }
+
+  /* The lucide chevron-down in place of the browser's text triangle. */
+  .select-below::picker-icon {
+    content: "";
+    inline-size: 1rem;
+    block-size: 1rem;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      center / contain no-repeat;
   }
 
   .select-below option {
@@ -512,6 +525,16 @@ label {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Booked or blocked calendar days: fine diagonal hatching on the cal-booked
+   fill, the common "not available" mark on booking calendars. */
+.cal-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--color-on-cal-booked) 22%, transparent) 5px 6px
+  );
 }
 
 /* Print only the reservation marked .print-target (set by the Print button). */
