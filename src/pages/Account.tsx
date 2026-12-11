@@ -107,10 +107,16 @@ export default function Account() {
     handleSubmit: handlePassword,
     reset: resetPasswordForm,
     setError: setPasswordError,
-    formState: { errors: passwordErrors, isSubmitting: passwordSubmitting },
+    formState: {
+      errors: passwordErrors,
+      isSubmitting: passwordSubmitting,
+      isDirty: passwordDirty,
+    },
   } = useForm<PasswordValues>({
     resolver: zodResolver(passwordSchema),
     mode: "onBlur",
+    // Defaults let isDirty tell an empty form from a filled one.
+    defaultValues: { password: "", confirmPassword: "" },
   });
   async function onPasswordSubmit({ password }: PasswordValues) {
     try {
@@ -156,10 +162,28 @@ export default function Account() {
   return (
     <div className="mx-auto max-w-2xl space-y-8">
       <PageHeader title="Account profile" />
-      <Card className="p-5 sm:p-7">
+      <Card
+        as="section"
+        aria-labelledby="profile-heading"
+        className="p-5 sm:p-7"
+      >
+        <h2
+          id="profile-heading"
+          className="font-heading text-xl text-brand-dark"
+        >
+          Your details
+        </h2>
+        {profile?.email && (
+          <dl className="mt-3 text-sm">
+            <dt className="text-ink-muted">Email</dt>
+            <dd className="mt-0.5 break-all font-medium text-ink">
+              {profile.email}
+            </dd>
+          </dl>
+        )}
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="space-y-5"
+          className="mt-5 space-y-5"
           noValidate
         >
           <Input
@@ -255,7 +279,11 @@ export default function Account() {
               {passwordErrors.root.message}
             </p>
           )}
-          <Button type="submit" loading={passwordSubmitting}>
+          <Button
+            type="submit"
+            loading={passwordSubmitting}
+            disabled={passwordSubmitting || !passwordDirty}
+          >
             Change password
           </Button>
         </form>
@@ -292,8 +320,9 @@ export default function Account() {
               : "Ask GilMars staff to delete your account. Staff review each request, and some booking records may need to be kept."}
           </p>
           <Button
-            className="mt-4"
-            variant={deletionRequested ? "outline" : "danger"}
+            // Outlined, not filled: this should not be the loudest control here.
+            className={`mt-4 ${deletionRequested ? "" : "text-danger-700!"}`}
+            variant="outline"
             onClick={() =>
               deletionRequested
                 ? void toggleDeletionRequest()

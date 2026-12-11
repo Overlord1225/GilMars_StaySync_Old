@@ -15,6 +15,23 @@ import {
 import { loginSchema, type LoginValues } from "@/features/auth/authSchemas";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { GoogleIcon } from "@/components/auth/GoogleIcon";
+import { dateParam } from "@/lib/dates";
+import { formatStayDate } from "@/lib/format";
+
+/** Reminds a guest who came from the booking box what they were doing. */
+function stayRequestNote(path?: string, search?: string) {
+  if (!path?.startsWith("/reservations/request/")) return undefined;
+  const query = new URLSearchParams(search);
+  const checkIn = dateParam(query.get("check_in"));
+  const checkOut = dateParam(query.get("check_out"));
+  const dates =
+    query.get("type") === "day_tour" && checkIn
+      ? ` for a day tour on ${formatStayDate(checkIn)}`
+      : checkIn && checkOut
+        ? ` for ${formatStayDate(checkIn)} to ${formatStayDate(checkOut)}`
+        : "";
+  return `Sign in to send your stay request${dates}. Your chosen dates are kept.`;
+}
 
 // Keep the query (e.g. chosen dates) only when the role may open the page as-is.
 function destinationFor(
@@ -95,7 +112,10 @@ export default function Login() {
   }
 
   return (
-    <AuthShell title="Welcome back">
+    <AuthShell
+      title="Welcome back"
+      description={stayRequestNote(requestedPath, requestedSearch)}
+    >
       {message && (
         <p
           role="status"
