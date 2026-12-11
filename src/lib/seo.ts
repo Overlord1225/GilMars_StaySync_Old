@@ -16,6 +16,15 @@ export function canonicalUrl(siteUrl: string, pathname: string): string {
   return `${siteUrl}${path}`;
 }
 
+const ADDRESS = {
+  "@type": "PostalAddress",
+  streetAddress: "SMDC Cheer Residences",
+  addressLocality: "Marilao",
+  addressRegion: "Bulacan",
+  postalCode: "3019",
+  addressCountry: "PH",
+};
+
 export function siteJsonLd(siteUrl: string) {
   return {
     "@context": "https://schema.org",
@@ -23,7 +32,7 @@ export function siteJsonLd(siteUrl: string) {
     name: SITE_NAME,
     url: `${siteUrl}/`,
     image: `${siteUrl}/og-image.png`,
-    address: { "@type": "PostalAddress", addressCountry: "PH" },
+    address: ADDRESS,
   };
 }
 
@@ -36,7 +45,7 @@ export function unitJsonLd(siteUrl: string, unit: Unit) {
     description: unit.description ?? undefined,
     url: `${siteUrl}/units/${unit.id}`,
     image: images.length ? images : undefined,
-    address: { "@type": "PostalAddress", addressCountry: "PH" },
+    address: ADDRESS,
     occupancy: {
       "@type": "QuantitativeValue",
       maxValue: unit.capacity,
