@@ -1,6 +1,7 @@
 import { PageState } from "@/components/ui/PageState";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import {
@@ -132,6 +133,13 @@ export default function AdminReservations() {
   const [showFilters, setShowFilters] = useState(false);
   const [prefill, setPrefill] = useState(
     () => (location.state as { prefill?: BookingPrefill } | null)?.prefill,
+  );
+  // The list comes first; the calendar opens on demand or from a link.
+  const [calendarOpen, setCalendarOpen] = useState(
+    () =>
+      searchParams.get("calendar") === "1" ||
+      Boolean(prefill) ||
+      Boolean(urlDate(searchParams, "start")),
   );
 
   useEffect(() => {
@@ -501,34 +509,56 @@ export default function AdminReservations() {
         title="Reservations"
         description="Confirm requests, record down payments and manage dates."
       />
-      <ReservationCalendar
-        key={calendarUnitId}
-        units={activeUnits}
-        rows={rows}
-        unitId={calendarUnitId}
-        initialCheckIn={startDate}
-        prefill={prefill}
-        onUnitChange={(id) => {
-          setUnitFilter(id);
-          setStartDate("");
-          setPage(1);
-          setSearchParams(
-            (current) => {
-              const next = new URLSearchParams(current);
-              next.delete("id");
-              return next;
-            },
-            { replace: true },
-          );
-        }}
-        nameOf={guestName}
-        onInspect={showReservation}
-        onCreated={(id, message) => {
-          setPrefill(undefined);
-          showToast(message, "success", undoCreate(id));
-          setRefresh((value) => value + 1);
-        }}
-      />
+      <details
+        open={calendarOpen}
+        onToggle={(event) => setCalendarOpen(event.currentTarget.open)}
+        className="group rounded-card border border-rule bg-surface"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-medium text-brand-dark [&::-webkit-details-marker]:hidden">
+          <span>
+            Calendar
+            <span className="ml-2 text-sm font-normal text-ink-muted">
+              Add an Airbnb booking or block dates
+            </span>
+          </span>
+          <ChevronDown
+            className="size-4 shrink-0 transition-transform duration-ui ease-ui group-open:rotate-180 motion-reduce:transform-none"
+            strokeWidth={1.5}
+          />
+        </summary>
+        {calendarOpen && (
+          <div className="border-t border-rule p-4">
+            <ReservationCalendar
+              key={calendarUnitId}
+              units={activeUnits}
+              rows={rows}
+              unitId={calendarUnitId}
+              initialCheckIn={startDate}
+              prefill={prefill}
+              onUnitChange={(id) => {
+                setUnitFilter(id);
+                setStartDate("");
+                setPage(1);
+                setSearchParams(
+                  (current) => {
+                    const next = new URLSearchParams(current);
+                    next.delete("id");
+                    return next;
+                  },
+                  { replace: true },
+                );
+              }}
+              nameOf={guestName}
+              onInspect={showReservation}
+              onCreated={(id, message) => {
+                setPrefill(undefined);
+                showToast(message, "success", undoCreate(id));
+                setRefresh((value) => value + 1);
+              }}
+            />
+          </div>
+        )}
+      </details>
       <div ref={listRef} />
       <div className="flex flex-wrap items-end gap-2">
         <div className="w-full max-w-60">
@@ -745,36 +775,40 @@ export default function AdminReservations() {
                         data-label="Guest and source"
                         className={`${cellClass} font-normal`}
                       >
-                        <span className="block font-medium text-brand-dark">
-                          {guest}
-                        </span>
-                        <span className="text-ink-muted">
-                          {sourceLabel(row.source)}
-                        </span>
+                        <div className="min-w-0">
+                          <span className="block font-medium text-brand-dark">
+                            {guest}
+                          </span>
+                          <span className="text-ink-muted">
+                            {sourceLabel(row.source)}
+                          </span>
+                        </div>
                       </th>
                       <td data-label="Unit" className={cellClass}>
                         {unitNames.get(row.unit_id) ?? "Unit"}
                       </td>
                       <td data-label="Dates" className={cellClass}>
-                        {isDayTour(row.stay_type)
-                          ? formatStayDate(row.check_in)
-                          : `${formatStayDate(row.check_in)} to ${formatStayDate(row.check_out)}`}
-                        <span className="block text-ink-muted">
-                          {isDayTour(row.stay_type) ? (
-                            <Badge variant="info">Day tour</Badge>
-                          ) : (
-                            `${nights} ${nights === 1 ? "night" : "nights"}`
-                          )}{" "}
-                          · {row.num_guests}{" "}
-                          {row.num_guests === 1 ? "guest" : "guests"}
-                        </span>
-                        {unit && row.source === "staysync" && (
+                        <div className="min-w-0">
+                          {isDayTour(row.stay_type)
+                            ? formatStayDate(row.check_in)
+                            : `${formatStayDate(row.check_in)} to ${formatStayDate(row.check_out)}`}
                           <span className="block text-ink-muted">
-                            {isDayTour(row.stay_type)
-                              ? formatCurrency(total)
-                              : `${formatCurrency(stayRate(unit, row.num_guests, row.stay_type))} / night · ${formatCurrency(total)}`}
+                            {isDayTour(row.stay_type) ? (
+                              <Badge variant="info">Day tour</Badge>
+                            ) : (
+                              `${nights} ${nights === 1 ? "night" : "nights"}`
+                            )}{" "}
+                            · {row.num_guests}{" "}
+                            {row.num_guests === 1 ? "guest" : "guests"}
                           </span>
-                        )}
+                          {unit && row.source === "staysync" && (
+                            <span className="block text-ink-muted">
+                              {isDayTour(row.stay_type)
+                                ? formatCurrency(total)
+                                : `${formatCurrency(stayRate(unit, row.num_guests, row.stay_type))} / night · ${formatCurrency(total)}`}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td data-label="Payment" className={cellClass}>
                         {row.source !== "staysync" ? (
@@ -799,9 +833,15 @@ export default function AdminReservations() {
                         )}
                       </td>
                       <td data-label="Status" className={cellClass}>
-                        <StatusBadge status={row.status} />
+                        <div>
+                          <StatusBadge status={row.status} />
+                        </div>
                       </td>
-                      <td data-label="Actions" className={cellClass}>
+                      <td
+                        data-label="Actions"
+                        // Finished rows have no actions: no empty row on phones.
+                        className={`${cellClass} ${row.status === "pending" || row.status === "confirmed" ? "" : "max-md:hidden"}`}
+                      >
                         <div className="flex flex-wrap gap-2">
                           {row.status === "pending" && (
                             <>
@@ -853,7 +893,8 @@ export default function AdminReservations() {
                         colSpan={6}
                         className="block space-y-3 px-3 pb-3 md:table-cell md:px-4 md:pb-4"
                       >
-                        {row.terms_accepted_at && (
+                        {/* The terms record matters while staff review a request. */}
+                        {row.terms_accepted_at && row.status === "pending" && (
                           <p className="text-sm text-ink-muted">
                             Terms accepted{" "}
                             {formatTimestamp(row.terms_accepted_at)}, version{" "}
