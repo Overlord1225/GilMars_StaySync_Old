@@ -113,7 +113,7 @@ All tokens are in `src/index.css`. Tailwind v4 generates utilities from them (`b
 | Warning     | `warning-50/200/700/800`                                                |                             | Unsaved changes, pending attention                                                                     |
 | Danger      | `danger-50/200/700/800`                                                 |                             | Errors, destructive actions                                                                            |
 | Status      | `status-pending`, `-confirmed`, `-rejected`, `-cancelled`, `-completed` |                             | Reservation and inquiry status. Use `StatusBadge`, not raw colors                                      |
-| Calendar    | `cal-pending`, `cal-booked` (+ `on-` text)                              | solid red / yellow          | Calendar day fills only: pending request, booked or blocked. Always shown with a worded legend         |
+| Calendar    | `cal-pending`, `cal-booked` (+ `on-` text)                              | tan / warm gray             | Calendar day fills only: tan pending request (staff), hatched (`.cal-hatch`) struck-through booked     |
 | On fill     | `on-fill`                                                               | white / `#0e1f1d`           | Text on `brand` and `danger-700` fills. Never `text-white`                                             |
 | Action      | `action`, `action-hover`, `on-action`                                   | green in light, tan in dark | Filled primary buttons and call-to-action fills                                                        |
 | Warm edge   | `edge-warm`                                                             | `#c9a27a` / `#2f5a48`       | Warm rule on editorial blocks                                                                          |
@@ -264,7 +264,9 @@ Use these before writing markup. Match their props; do not restyle from the outs
 ### Booking and legal patterns
 
 - **Booking box** (`public/BookingPanel.tsx` with `useBooking.ts`): the one dates-and-guests form, used on the unit page. Never build a second one.
-- **Date picker** (`public/DateRangePicker.tsx`): selected ends are `brand` fills, the range is `brand-light`, pending days `cal-pending`, booked or blocked `cal-booked`, with a worded legend. A day tour selects a single date.
+- **Date picker** (`public/DateRangePicker.tsx`): selected ends are `brand` fills, the range is `brand-light`, pending days `cal-pending` (tan), booked or blocked `cal-booked` with `.cal-hatch` and a struck-through number, with a worded legend. A day tour selects a single date. Never red for availability: red means an error.
+- **Booking steps** (`public/BookingSteps.tsx`): Send request, Pay down payment, Staff confirm. Shown on the request page and after sending. Buttons say "request", never "book", until staff confirm.
+- **Payment panel** (`public/PaymentPanel.tsx`): booking code, GCash number and account number each have a `CopyButton`; the QR is 224px on `qr-ground` (white in both themes) with a "Save QR image" link; the deadline is absolute Manila time (`formatDeadline`); "Send payment reference" is the primary button.
 - **Legal pages** (`pages/Legal.tsx`): `max-w-3xl`, one `Card` holding numbered sections separated by rules, bulleted clauses. Terms and Privacy switch with two underline link tabs.
 
 ### States every interactive component covers

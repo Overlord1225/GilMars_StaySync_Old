@@ -171,7 +171,7 @@ export function BookingPanel({
       </div>
       {available && !isStaff && (
         <Link to={requestHref} className={buttonClass("primary", "w-full")}>
-          Book this unit
+          Request these dates
         </Link>
       )}
       <details className="group text-sm text-ink-muted">
@@ -183,10 +183,11 @@ export function BookingPanel({
           />
         </summary>
         <p className="pb-2">
-          The down payment, by GCash or bank transfer, confirms your stay. At
-          check-in you also pay a {formatCurrency(SECURITY_DEPOSIT)} security
-          deposit. A {formatCurrency(CLEANING_FEE)} cleaning fee applies only if
-          the unit is left dirty. See the{" "}
+          Sending a request is free. Your dates are held once GilMars verifies
+          the down payment, sent by GCash or bank transfer. At check-in you also
+          pay a {formatCurrency(SECURITY_DEPOSIT)} security deposit. A{" "}
+          {formatCurrency(CLEANING_FEE)} cleaning fee applies only if the unit
+          is left dirty. See the{" "}
           <Link className="text-brand underline" to="/house-rules">
             house rules
           </Link>

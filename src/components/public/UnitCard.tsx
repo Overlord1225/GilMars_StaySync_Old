@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { StayImage } from "@/components/public/StayImage";
-import { formatCurrency } from "@/lib/format";
+import { displayUnitName, formatCurrency } from "@/lib/format";
 import { offersDayTour } from "@/lib/pricing";
 import type { Unit } from "@/lib/types";
 
@@ -38,7 +38,7 @@ export function UnitCard({
         <div className="flex flex-1 flex-col gap-3 p-5">
           <div>
             <Heading className="text-2xl text-brand-dark transition-colors duration-ui ease-ui group-hover:text-brand">
-              {unit.name}
+              {displayUnitName(unit.name)}
             </Heading>
             <p className="mt-2 inline-block border-b-2 border-mango font-heading text-xl tabular-nums text-brand-dark">
               <span className="font-sans text-sm text-ink-muted">From </span>

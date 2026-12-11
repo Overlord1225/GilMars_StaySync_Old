@@ -91,7 +91,6 @@ export function PaymentReferenceForm({
       </div>
       <Button
         type="submit"
-        variant="outline"
         loading={saving}
         disabled={!reference.trim() || saving}
       >
