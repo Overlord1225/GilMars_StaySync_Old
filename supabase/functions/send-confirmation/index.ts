@@ -39,7 +39,7 @@ function message(data: Data) {
       ? [`Day tour: ${day(data.check_in)}, 8:00 AM to 5:00 PM`]
       : [
           `Check-in: ${day(data.check_in)}, 2:00 PM`,
-          `Check-out: ${day(data.check_out)}, 12:00 NN`,
+          `Check-out: ${day(data.check_out)}, 12:00 noon`,
         ];
   return [
     `Hello ${data.name},`,
