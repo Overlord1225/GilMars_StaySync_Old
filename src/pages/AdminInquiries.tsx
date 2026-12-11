@@ -255,22 +255,13 @@ export default function AdminInquiries() {
       <PageHeader
         title="Inquiries"
         actions={
-          <>
-            <Button
-              variant="outline"
-              disabled={unresolved.length === 0 || busyId === "bulk"}
-              onClick={() => setBulkOpen(true)}
-            >
-              Resolve shown ({unresolved.length})
-            </Button>
-            <Button
-              variant="danger"
-              disabled={rows.length === 0 || busyId === "bulk"}
-              onClick={() => setDeleteAllOpen(true)}
-            >
-              Delete all ({rows.length})
-            </Button>
-          </>
+          <Button
+            variant="outline"
+            disabled={unresolved.length === 0 || busyId === "bulk"}
+            onClick={() => setBulkOpen(true)}
+          >
+            Resolve shown ({unresolved.length})
+          </Button>
         }
       />
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -323,6 +314,21 @@ export default function AdminInquiries() {
               ? "No inquiries match these filters."
               : "No inquiries yet."
           }
+          action={
+            rows.length ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setTab("all");
+                  setFilterStatus("all");
+                  setPage(1);
+                  if (pinnedId) setSearchParams({}, { replace: true });
+                }}
+              >
+                Show all inquiries
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <Card as="section" padded={false} aria-label="Inquiries">
@@ -369,6 +375,19 @@ export default function AdminInquiries() {
           onPageChange={setPage}
           label="inquiries"
         />
+      )}
+      {rows.length > 0 && (
+        // Bulk delete sits at the end, outlined: hard to hit by mistake.
+        <div className="border-t border-rule pt-4">
+          <Button
+            variant="outline"
+            className="text-danger-700!"
+            disabled={busyId === "bulk"}
+            onClick={() => setDeleteAllOpen(true)}
+          >
+            Delete all inquiries ({rows.length})
+          </Button>
+        </div>
       )}
       <ConfirmDialog
         open={Boolean(deleteTarget)}
