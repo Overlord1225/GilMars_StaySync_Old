@@ -10,6 +10,7 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { StayImage } from "@/components/public/StayImage";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -24,7 +25,7 @@ import {
   saveUnit,
   saveUnitStayInfo,
 } from "@/lib/db";
-import { formatCurrency } from "@/lib/format";
+import { displayUnitName, formatCurrency } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import type { Unit } from "@/lib/types";
 import { X } from "lucide-react";
@@ -495,63 +496,61 @@ export default function AdminUnits() {
           description="Use Add unit to create the first one."
         />
       ) : (
-        <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
-          {units.map((unit) => (
-            <Card
-              key={unit.id}
-              padded={false}
-              className="flex flex-col overflow-hidden"
-            >
-              <div className="w-full">
-                {unit.image_urls[0] ? (
-                  <img
-                    src={unit.image_urls[0]}
-                    alt=""
-                    className="aspect-thumb w-full object-cover"
-                  />
-                ) : (
-                  <div className="grid aspect-thumb place-items-center bg-brand-light text-sm text-ink-muted">
-                    No photo
+        // Dense rows, one per unit: a thumbnail, the facts, then the actions.
+        <Card as="section" padded={false} aria-label="Units">
+          <ul className="divide-y divide-rule">
+            {units.map((unit) => (
+              <li
+                key={unit.id}
+                className="grid gap-4 p-4 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-center sm:p-5"
+              >
+                <StayImage
+                  src={unit.image_urls[0]}
+                  alt={unit.name}
+                  ratio="thumb"
+                  className="max-w-40 sm:max-w-none"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h2 className="font-heading text-lg text-brand-dark">
+                      {displayUnitName(unit.name)}
+                    </h2>
+                    <Badge variant={unit.is_active ? "success" : "default"}>
+                      {unit.is_active ? "Active" : "Inactive"}
+                    </Badge>
                   </div>
-                )}
-              </div>
-              <div className="min-w-0 flex-1 p-5">
-                <div className="flex justify-between gap-3">
-                  <h2 className="font-heading text-lg text-brand-dark">
-                    {unit.name}
-                  </h2>
-                  <Badge variant={unit.is_active ? "success" : "default"}>
-                    {unit.is_active ? "Active" : "Inactive"}
-                  </Badge>
+                  <p className="mt-1 text-sm tabular-nums text-ink-muted">
+                    {unit.capacity} guests · from{" "}
+                    {formatCurrency(unit.price_per_night)} / night
+                  </p>
+                  {unit.description && (
+                    <p className="mt-1 line-clamp-1 text-sm text-ink-muted">
+                      {unit.description}
+                    </p>
+                  )}
                 </div>
-                <p className="mt-1 text-sm text-ink-muted">
-                  {unit.capacity} guests · from{" "}
-                  {formatCurrency(unit.price_per_night)} / night
-                </p>
-                <p className="mt-2 line-clamp-2 text-sm text-ink-muted">
-                  {unit.description}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                   <Button variant="outline" onClick={() => edit(unit)}>
                     Edit unit
                   </Button>
                   {unit.is_protected ? (
-                    <p className="self-center text-sm text-ink-muted">
+                    <p className="text-sm text-ink-muted">
                       Core unit: cannot be deleted.
                     </p>
                   ) : (
                     <Button
-                      variant="danger"
+                      variant="outline"
+                      className="text-danger-700!"
                       onClick={() => setDeleteTarget(unit)}
                     >
                       Delete unit
                     </Button>
                   )}
                 </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
       <ConfirmDialog
         open={Boolean(photoToRemove)}

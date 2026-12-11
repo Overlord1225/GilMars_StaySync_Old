@@ -71,7 +71,7 @@ export function AdminLayout() {
     menuRef.current?.removeAttribute("open");
   }, [pathname]);
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `block rounded-control px-3 py-2.5 font-medium lg:py-2 transition-colors duration-ui ease-ui ${isActive ? "bg-brand-light text-brand-dark" : "text-ink-muted hover:bg-brand-light hover:text-brand"}`;
+    `flex min-h-11 items-center rounded-control px-3 py-2 font-medium transition-colors duration-ui ease-ui ${isActive ? "bg-brand-light text-brand-dark" : "text-ink-muted hover:bg-brand-light hover:text-brand"}`;
   const navItems = (
     <div className="flex flex-col gap-0.5">
       {pages.map(([label, to]) => (
@@ -88,6 +88,16 @@ export function AdminLayout() {
       <NavLink to={`${home}/account`} className={utilityClass}>
         My account
       </NavLink>
+      <button
+        type="button"
+        className={`${utilityClass} hidden justify-between lg:flex`}
+        onClick={() => setHelpOpen(true)}
+      >
+        Keyboard shortcuts
+        <kbd className="rounded-control border border-rule-strong px-1.5 text-xs">
+          ?
+        </kbd>
+      </button>
       <ThemeSwitch className="mt-1 hidden self-start lg:inline-flex" />
     </div>
   );
@@ -141,7 +151,8 @@ export function AdminLayout() {
           </details>
         </div>
       </header>
-      <div className="mx-auto grid min-h-[calc(100dvh-4rem)] max-w-7xl lg:min-h-dvh lg:grid-cols-[15rem_minmax(0,1fr)]">
+      {/* Full-bleed shell: the sidebar sits at the window edge, the page is capped. */}
+      <div className="grid min-h-[calc(100dvh-4rem)] lg:min-h-dvh lg:grid-cols-[15rem_minmax(0,1fr)]">
         <aside className="hidden border-r border-rule bg-surface p-4 lg:block">
           <div className="mb-3 flex items-center justify-between">
             <Link
@@ -181,7 +192,7 @@ export function AdminLayout() {
           id="admin-content"
           className="admin-surface min-w-0 px-4 py-6 sm:px-6 lg:px-8"
         >
-          <div key={pathname} className="page-in">
+          <div key={pathname} className="page-in mx-auto max-w-7xl">
             <Outlet />
           </div>
         </main>
@@ -205,7 +216,7 @@ export function AdminLayout() {
               <dt>
                 <kbd>g</kbd> <kbd>{key}</kbd>
               </dt>
-              <dd>{to}</dd>
+              <dd>{pages.find(([, path]) => path === to)?.[0] ?? to}</dd>
             </div>
           ))}
         </dl>
