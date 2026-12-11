@@ -398,70 +398,41 @@ export default function AdminDashboard() {
           </div>
         )}
       </Card>
-      <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
-        <Card
-          as="section"
-          aria-labelledby="today-heading"
-          className="lg:col-span-2"
+      <Card as="section" aria-labelledby="today-heading">
+        <h2
+          id="today-heading"
+          className="mb-4 font-heading text-xl text-brand-dark"
         >
-          <h2
-            id="today-heading"
-            className="mb-4 font-heading text-xl text-brand-dark"
-          >
-            Today’s check-ins and check-outs
-          </h2>
-          {arrivals.length + departures.length === 0 ? (
-            <p className="text-sm text-ink-muted">
-              No check-ins or check-outs today.
-            </p>
-          ) : (
-            <ul className="divide-y divide-rule">
-              {[
-                ...arrivals.map((row) => ({ label: "Check-in", row })),
-                ...departures.map((row) => ({ label: "Check-out", row })),
-              ].map(({ label, row }) => (
-                <li
-                  key={`${label}-${row.id}`}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
-                >
-                  <p className="font-medium text-ink">
-                    {guestName(row)}
-                    <span className="font-normal text-ink-muted">
-                      {" "}
-                      · {unitNames.get(row.unit_id) ?? "Unit"}
-                      {isDayTour(row.stay_type) && " · Day tour"}
-                    </span>
-                  </p>
-                  <span className="text-sm text-ink-muted">{label}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-        <Card as="section" aria-labelledby="units-heading">
-          <h2
-            id="units-heading"
-            className="font-heading text-xl text-brand-dark"
-          >
-            Unit status
-          </h2>
-          <p className="mb-3 text-sm text-ink-muted">
-            {occupied - blocked} occupied · {blocked} blocked ·{" "}
-            {activeUnits.length - occupied} vacant
+          Today’s check-ins and check-outs
+        </h2>
+        {arrivals.length + departures.length === 0 ? (
+          <p className="text-sm text-ink-muted">
+            No check-ins or check-outs today.
           </p>
-          <ul className="divide-y divide-rule">{busyUnits.map(unitRow)}</ul>
-          {quietUnits.length > 0 && (
-            <details>
-              <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-brand">
-                {quietUnits.length} vacant with no arrival this week
-              </summary>
-              <ul className="divide-y divide-rule">
-                {quietUnits.map(unitRow)}
-              </ul>
-            </details>
-          )}
-        </Card>
-      </div>
+        ) : (
+          <ul className="divide-y divide-rule">
+            {[
+              ...arrivals.map((row) => ({ label: "Check-in", row })),
+              ...departures.map((row) => ({ label: "Check-out", row })),
+            ].map(({ label, row }) => (
+              <li
+                key={`${label}-${row.id}`}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
+                <p className="font-medium text-ink">
+                  {guestName(row)}
+                  <span className="font-normal text-ink-muted">
+                    {" "}
+                    · {unitNames.get(row.unit_id) ?? "Unit"}
+                    {isDayTour(row.stay_type) && " · Day tour"}
+                  </span>
+                </p>
+                <span className="text-sm text-ink-muted">{label}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCard
           title="Bookings per month, last 6 months"
@@ -548,6 +519,24 @@ export default function AdminDashboard() {
       {isOwner && (
         <OwnerCharts reservations={reservations} units={activeUnits} />
       )}
+      <Card as="section" aria-labelledby="units-heading">
+        <h2 id="units-heading" className="font-heading text-xl text-brand-dark">
+          Unit status
+        </h2>
+        <p className="mb-3 text-sm text-ink-muted">
+          {occupied - blocked} occupied · {blocked} blocked ·{" "}
+          {activeUnits.length - occupied} vacant
+        </p>
+        <ul className="divide-y divide-rule">{busyUnits.map(unitRow)}</ul>
+        {quietUnits.length > 0 && (
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-brand">
+              {quietUnits.length} vacant with no arrival this week
+            </summary>
+            <ul className="divide-y divide-rule">{quietUnits.map(unitRow)}</ul>
+          </details>
+        )}
+      </Card>
       <VerifyConfirmDialog
         target={confirmTarget}
         onClose={() => setConfirmTarget(null)}
