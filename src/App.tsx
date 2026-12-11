@@ -270,7 +270,7 @@ export default function App() {
               path="calendar"
               element={
                 <RoutePage label="calendar">
-                  <Navigate to="/admin/reservations" replace />
+                  <Navigate to="/admin/reservations?calendar=1" replace />
                 </RoutePage>
               }
             />

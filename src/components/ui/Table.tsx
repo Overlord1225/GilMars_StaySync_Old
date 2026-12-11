@@ -86,7 +86,9 @@ export function Table<T>({
                       data-label={column.header}
                       className={`tabular-nums grid grid-cols-[minmax(6rem,35%)_1fr] gap-3 border-b border-rule/70 py-2.5 text-left font-normal last:border-0 before:content-[attr(data-label)] before:text-xs before:font-semibold before:text-ink-muted @2xl:table-cell @2xl:border-0 @2xl:px-4 @2xl:py-3 @2xl:before:hidden ${column.className ?? ""}`}
                     >
-                      {column.render(row)}
+                      {/* One wrapper keeps multi-line content in the value
+                          column of the stacked layout. */}
+                      <div className="min-w-0">{column.render(row)}</div>
                     </Cell>
                   );
                 })}
