@@ -11,13 +11,15 @@ const linkClass =
 function Column({
   title,
   links,
+  className,
 }: {
   title: string;
   links: { label: string; to: string }[];
+  className?: string;
 }) {
   const id = `footer-${title.toLowerCase().replace(/\W+/g, "-")}`;
   return (
-    <nav aria-labelledby={id}>
+    <nav aria-labelledby={id} className={className}>
       <h2 id={id} className="font-heading text-lg font-medium text-on-band">
         {title}
       </h2>
@@ -42,8 +44,8 @@ export function SiteFooter() {
   return (
     <>
       <footer className="bg-band px-4 py-12 text-sm text-on-band sm:px-6 lg:px-8">
-        <div className="mx-auto grid max-w-7xl gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-3">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
+          <div className="col-span-2 space-y-3 lg:col-span-1">
             <Link
               to="/"
               className="inline-flex min-h-11 items-center gap-2 rounded-control"
@@ -82,6 +84,7 @@ export function SiteFooter() {
             links={accountLinks(role)}
           />
           <Column
+            className="col-span-2 lg:col-span-1"
             title="Guest resources"
             links={[
               // Guests already have this under "Your account".
