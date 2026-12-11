@@ -3,12 +3,14 @@ import { PaymentDetailsCard } from "@/components/admin/PaymentDetailsCard";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/useToast";
 import { getBookingRules, saveBookingRules } from "@/lib/db";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { DEFAULT_DOWN_PAYMENT } from "@/lib/policies";
+import { formatCurrency } from "@/lib/format";
 
 export default function BookingRules() {
   const { showToast } = useToast();
@@ -23,6 +25,9 @@ export default function BookingRules() {
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [dirty, setDirty] = useState(false);
+  // The saved down payment: a change to it asks for confirmation first.
+  const [savedDeposit, setSavedDeposit] = useState("");
+  const [confirmDeposit, setConfirmDeposit] = useState(false);
   const { dialog: unsavedDialog } = useUnsavedChangesGuard(
     dirty,
     "You have unsaved booking rules. Leave this page and discard them?",
@@ -35,6 +40,7 @@ export default function BookingRules() {
         if (!mounted) return;
         setAdvanceDays(String(rules.min_advance_days));
         setDeposit(String(rules.deposit_amount));
+        setSavedDeposit(String(rules.deposit_amount));
         setExpiryHours(String(rules.pending_expiry_hours));
         setMaxNights(String(rules.max_stay_nights));
         setMaxAdvance(String(rules.max_advance_days));
@@ -50,8 +56,14 @@ export default function BookingRules() {
     };
   }, [retry]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (Number(deposit) !== Number(savedDeposit)) setConfirmDeposit(true);
+    else void save();
+  }
+
+  async function save() {
+    setConfirmDeposit(false);
     setSaving(true);
     setError("");
     try {
@@ -63,6 +75,7 @@ export default function BookingRules() {
         max_advance_days: Math.max(1, Math.floor(Number(maxAdvance))),
       });
       setDirty(false);
+      setSavedDeposit(deposit);
       showToast("Booking rules saved.", "success");
     } catch {
       setError("We were unable to save the booking rules. Please try again.");
@@ -92,10 +105,14 @@ export default function BookingRules() {
     <section className="max-w-2xl space-y-6">
       <PageHeader title="Booking rules" />
       <Card>
+        <h2 className="font-heading text-xl text-brand-dark">Booking limits</h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          Guests see these limits when they request a stay.
+        </p>
         <form
           onChange={() => setDirty(true)}
-          onSubmit={(event) => void submit(event)}
-          className="space-y-5"
+          onSubmit={submit}
+          className="mt-5 grid gap-5 sm:grid-cols-2"
         >
           <Input
             id="min-advance"
@@ -141,28 +158,43 @@ export default function BookingRules() {
             onChange={(event) => setMaxAdvance(event.target.value)}
             hint="Guests cannot request a check-in further ahead than this."
           />
-          <Input
-            id="pending-expiry"
-            label="Hours before an unpaid request expires"
-            type="number"
-            min="1"
-            step="1"
-            required
-            value={expiryHours}
-            onChange={(event) => setExpiryHours(event.target.value)}
-            hint="Requests with no payment reference are cancelled after this long. Requests with a reference wait for staff."
-          />
+          <div className="sm:col-span-2">
+            <Input
+              id="pending-expiry"
+              label="Hours before an unpaid request expires"
+              type="number"
+              min="1"
+              step="1"
+              required
+              value={expiryHours}
+              onChange={(event) => setExpiryHours(event.target.value)}
+              hint="Requests with no payment reference are cancelled after this long. Requests with a reference wait for staff."
+            />
+          </div>
           {error && (
-            <p role="alert" className="text-sm text-danger-700">
+            <p role="alert" className="text-sm text-danger-700 sm:col-span-2">
               {error}
             </p>
           )}
-          <Button type="submit" loading={saving}>
-            Save rules
-          </Button>
+          <div className="sm:col-span-2">
+            <Button type="submit" loading={saving} disabled={!dirty}>
+              Save rules
+            </Button>
+          </div>
         </form>
       </Card>
       {unsavedDialog}
+      <ConfirmDialog
+        open={confirmDeposit}
+        onClose={() => setConfirmDeposit(false)}
+        onConfirm={() => void save()}
+        loading={saving}
+        tone="primary"
+        title="Change the down payment?"
+        consequence={`New requests will ask for ${formatCurrency(Number(deposit))} instead of ${formatCurrency(Number(savedDeposit))}. Requests already sent keep their amount.`}
+        confirmLabel="Change down payment"
+        cancelLabel="Keep current amount"
+      />
       <PaymentDetailsCard />
     </section>
   );

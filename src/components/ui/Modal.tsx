@@ -69,9 +69,10 @@ export function Modal({
     <dialog
       ref={dialogRef}
       {...lightDismiss}
-      aria-label={title ? undefined : "Dialog"}
-      aria-labelledby={title ? titleId : undefined}
-      aria-describedby={describedBy}
+      // The title and body render only while open, so point at them only then.
+      aria-label={open && title ? undefined : (title ?? "Dialog")}
+      aria-labelledby={open && title ? titleId : undefined}
+      aria-describedby={open ? describedBy : undefined}
       onCancel={handleCancel}
       onClick={handleClick}
       className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-card border border-rule bg-surface p-5 text-ink shadow-raised backdrop:bg-overlay sm:w-full sm:p-6"
