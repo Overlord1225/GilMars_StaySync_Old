@@ -259,8 +259,8 @@ export default function Account() {
             Change password
           </Button>
         </form>
-        {/* The owner changes their password above; no emailed link. */}
-        {profile?.role !== "super_admin" && (
+        {/* Staff passwords are set by the super admin; only guests get an emailed link. */}
+        {isGuest && (
           <p className="mt-3 text-sm text-ink-muted">
             Forgot your password?{" "}
             <button
