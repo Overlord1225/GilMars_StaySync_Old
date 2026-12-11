@@ -398,7 +398,7 @@ export default function AdminDashboard() {
           </div>
         )}
       </Card>
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
         <Card
           as="section"
           aria-labelledby="today-heading"
