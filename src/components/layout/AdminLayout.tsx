@@ -19,10 +19,7 @@ const dailyLinks: NavLinks = [
   ["Guests", "/admin/guests"],
 ];
 
-const setupLinks: NavLinks = [
-  ["Units", "/admin/units"],
-  ["Booking rules", "/admin/booking-rules"],
-];
+const setupLinks: NavLinks = [["Units", "/admin/units"]];
 
 const adminLinks: NavLinks = [
   ["Dashboard", "/admin"],
@@ -52,6 +49,7 @@ const superLinks: NavLinks = [
   ...dailyLinks.filter(([, to]) => to !== "/admin/guests"),
   ["Accounts", "/super/accounts"],
   ...setupLinks,
+  ["Booking rules", "/super/booking-rules"],
   ["Audit log", "/super/audit"],
 ];
 

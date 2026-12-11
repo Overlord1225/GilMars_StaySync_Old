@@ -307,14 +307,6 @@ export default function App() {
               }
             />
             <Route
-              path="booking-rules"
-              element={
-                <RoutePage label="booking rules">
-                  <BookingRules />
-                </RoutePage>
-              }
-            />
-            <Route
               path="*"
               element={
                 <RoutePage label="page not found">
@@ -357,6 +349,14 @@ export default function App() {
               element={
                 <RoutePage label="audit log">
                   <AuditLog />
+                </RoutePage>
+              }
+            />
+            <Route
+              path="booking-rules"
+              element={
+                <RoutePage label="booking rules">
+                  <BookingRules />
                 </RoutePage>
               }
             />

@@ -23,6 +23,7 @@ export default function Register() {
   )?.from;
   const [submitError, setSubmitError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const {
     register,
@@ -105,7 +106,7 @@ export default function Register() {
             error={errors.password?.message}
             trailing={
               <PasswordToggle
-                label="passwords"
+                label="password"
                 visible={showPassword}
                 onToggle={() => setShowPassword((value) => !value)}
               />
@@ -117,10 +118,17 @@ export default function Register() {
           <Input
             id="confirmPassword"
             label="Confirm password"
-            type={showPassword ? "text" : "password"}
+            type={showConfirmPassword ? "text" : "password"}
             autoComplete="new-password"
             required
             error={errors.confirmPassword?.message}
+            trailing={
+              <PasswordToggle
+                label="confirm password"
+                visible={showConfirmPassword}
+                onToggle={() => setShowConfirmPassword((value) => !value)}
+              />
+            }
             {...register("confirmPassword")}
           />
         </div>

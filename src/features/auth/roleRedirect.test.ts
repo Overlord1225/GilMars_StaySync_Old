@@ -23,14 +23,15 @@ describe("roleRedirect", () => {
   it("does not send guests into staff routes or admins into super admin routes", () => {
     expect(roleRedirect("guest", "/admin")).toBe("/my-bookings");
     expect(roleRedirect("admin", "/super/accounts")).toBe("/admin");
+    expect(roleRedirect("admin", "/super/booking-rules")).toBe("/admin");
   });
 
   it("lets the super admin use the admin pages too", () => {
     expect(roleRedirect("super_admin", "/admin/reservations")).toBe(
       "/admin/reservations",
     );
-    expect(roleRedirect("super_admin", "/admin/booking-rules")).toBe(
-      "/admin/booking-rules",
+    expect(roleRedirect("super_admin", "/super/booking-rules")).toBe(
+      "/super/booking-rules",
     );
   });
 
@@ -39,9 +40,6 @@ describe("roleRedirect", () => {
     expect(roleRedirect("super_admin", "/inquire")).toBe("/super");
     expect(roleRedirect("admin", "/account")).toBe("/admin/account");
     expect(roleRedirect("guest", "/account")).toBe("/account");
-    expect(roleRedirect("admin", "/admin/booking-rules")).toBe(
-      "/admin/booking-rules",
-    );
     expect(roleRedirect("super_admin", "/account")).toBe("/super/account");
   });
 

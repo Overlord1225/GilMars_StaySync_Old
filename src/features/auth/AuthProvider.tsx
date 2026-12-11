@@ -66,10 +66,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const authVersion = useRef(0);
+  const signingIn = useRef(false);
+  const loadedSession = useRef<{ userId: string; accessToken: string } | null>(
+    null,
+  );
+  const inFlightSession = useRef<{
+    userId: string;
+    accessToken: string;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
     const clearAuthState = () => {
+      loadedSession.current = null;
+      inFlightSession.current = null;
       setSession(null);
       setUser(null);
       setProfile(null);
@@ -79,6 +89,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       nextSession: Session,
       version: number,
     ) => {
+      if (!active || !isCurrentAuthRequest(version, authVersion.current))
+        return;
+      inFlightSession.current = {
+        userId: nextSession.user.id,
+        accessToken: nextSession.access_token,
+      };
       try {
         const nextProfile = await loadProfile(nextSession.user.id);
         if (!active || !isCurrentAuthRequest(version, authVersion.current))
@@ -88,6 +104,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           void supabase.auth.signOut();
           return;
         }
+        loadedSession.current = {
+          userId: nextSession.user.id,
+          accessToken: nextSession.access_token,
+        };
         setSession(nextSession);
         setProfile(nextProfile);
         setUser(toAuthUser(nextSession.user, nextProfile));
@@ -97,8 +117,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearAuthState();
         void supabase.auth.signOut();
       } finally {
-        if (active && isCurrentAuthRequest(version, authVersion.current))
-          setLoading(false);
+        if (isCurrentAuthRequest(version, authVersion.current)) {
+          inFlightSession.current = null;
+          if (active) setLoading(false);
+        }
       }
     };
 
@@ -106,13 +128,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      const version = ++authVersion.current;
-      setLoading(true);
+      if (signingIn.current) return;
       if (!nextSession?.user) {
+        authVersion.current += 1;
         clearAuthState();
         setLoading(false);
         return;
       }
+      const sameLoaded =
+        loadedSession.current?.userId === nextSession.user.id &&
+        loadedSession.current.accessToken === nextSession.access_token;
+      const sameInFlight =
+        inFlightSession.current?.userId === nextSession.user.id &&
+        inFlightSession.current.accessToken === nextSession.access_token;
+      if (sameLoaded || sameInFlight) {
+        setSession(nextSession);
+        if (sameLoaded) setLoading(false);
+        return;
+      }
+      const version = ++authVersion.current;
+      inFlightSession.current = {
+        userId: nextSession.user.id,
+        accessToken: nextSession.access_token,
+      };
+      setLoading(true);
       setSession(nextSession);
       setUser(null);
       setProfile(null);
@@ -169,6 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const nextProfile = await loadProfile(currentSession.user.id);
     if (!isCurrentAuthRequest(requestVersion, authVersion.current)) return;
     if (!hasActiveProfile(nextProfile)) {
+      loadedSession.current = null;
       setSession(null);
       setProfile(null);
       setUser(null);
@@ -177,6 +217,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         "Your account profile is missing or inactive. Contact the GilMars team for help.",
       );
     }
+    loadedSession.current = {
+      userId: currentSession.user.id,
+      accessToken: currentSession.access_token,
+    };
     setSession(currentSession);
     setProfile(nextProfile);
     setUser(toAuthUser(currentSession.user, nextProfile));
@@ -190,50 +234,70 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role: user?.role ?? null,
       loading,
       async signIn(email, password) {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (error) throw error;
-        let nextProfile: Profile | null;
+        signingIn.current = true;
+        authVersion.current += 1;
         try {
-          nextProfile = await loadProfile(data.user.id);
-        } catch (profileError) {
-          await supabase.auth.signOut();
-          setSession(null);
-          setProfile(null);
-          setUser(null);
-          const details = ` Details: ${describeProfileError(profileError)}`;
-          throw new Error(
-            `Your password was accepted, but StaySync could not read your profile.${details}`,
-          );
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+          });
+          if (error) throw error;
+          let nextProfile: Profile | null;
+          try {
+            nextProfile = await loadProfile(data.user.id);
+          } catch (profileError) {
+            loadedSession.current = null;
+            await supabase.auth.signOut();
+            setSession(null);
+            setProfile(null);
+            setUser(null);
+            setLoading(false);
+            const details = ` Details: ${describeProfileError(profileError)}`;
+            throw new Error(
+              `Your password was accepted, but StaySync could not read your profile.${details}`,
+            );
+          }
+          if (!nextProfile) {
+            loadedSession.current = null;
+            await supabase.auth.signOut();
+            setSession(null);
+            setProfile(null);
+            setUser(null);
+            setLoading(false);
+            throw new Error(
+              "Your sign-in succeeded, but no StaySync profile exists for this account. Ask an administrator to check the profile record.",
+            );
+          }
+          const deactivated = nextProfile.is_active ? null : nextProfile;
+          if (!hasActiveProfile(nextProfile)) {
+            loadedSession.current = null;
+            await supabase.auth.signOut();
+            setSession(null);
+            setProfile(null);
+            setUser(null);
+            setLoading(false);
+            // A deactivated account carries a reason; show it instead of a vague error.
+            if (deactivated)
+              throw new AccountDeactivatedError(
+                deactivated.deactivation_reason,
+              );
+            throw new Error(
+              "Your account is inactive. Contact the GilMars team for help.",
+            );
+          }
+          authVersion.current += 1;
+          loadedSession.current = {
+            userId: data.user.id,
+            accessToken: data.session.access_token,
+          };
+          setSession(data.session);
+          setProfile(nextProfile);
+          setUser(toAuthUser(data.user, nextProfile));
+          setLoading(false);
+          return nextProfile.role;
+        } finally {
+          signingIn.current = false;
         }
-        if (!nextProfile) {
-          await supabase.auth.signOut();
-          setSession(null);
-          setProfile(null);
-          setUser(null);
-          throw new Error(
-            "Your sign-in succeeded, but no StaySync profile exists for this account. Ask an administrator to check the profile record.",
-          );
-        }
-        const deactivated = nextProfile.is_active ? null : nextProfile;
-        if (!hasActiveProfile(nextProfile)) {
-          await supabase.auth.signOut();
-          setSession(null);
-          setProfile(null);
-          setUser(null);
-          // A deactivated account carries a reason; show it instead of a vague error.
-          if (deactivated)
-            throw new AccountDeactivatedError(deactivated.deactivation_reason);
-          throw new Error(
-            "Your account is inactive. Contact the GilMars team for help.",
-          );
-        }
-        setSession(data.session);
-        setProfile(nextProfile);
-        setUser(toAuthUser(data.user, nextProfile));
-        return nextProfile.role;
       },
       async signInWithOAuth(provider: string, returnTo?: string) {
         // Same-site paths only. An unlisted redirect URL makes Supabase use the
@@ -258,6 +322,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { confirmationRequired: !data.session };
       },
       async signOut() {
+        loadedSession.current = null;
         const { error } = await supabase.auth.signOut();
         if (error) throw error;
         setSession(null);
