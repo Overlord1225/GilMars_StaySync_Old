@@ -195,7 +195,10 @@ export function DateRangePicker({
     return (
       <section key={value} aria-label={monthTitle(value)} className="min-w-0">
         <h3 className="sr-only">{monthTitle(value)}</h3>
-        <div aria-label={monthTitle(value)} className="grid grid-cols-7 gap-1">
+        <div
+          aria-label={monthTitle(value)}
+          className="grid grid-cols-7 sm:gap-1"
+        >
           {WEEKDAYS.map((weekday) => (
             <div
               key={weekday}
@@ -254,7 +257,7 @@ export function DateRangePicker({
                   onClick={() => chooseDate(day)}
                   onFocus={() => setActiveDate(day)}
                   onKeyDown={(event) => handleDayKeyDown(event, day)}
-                  className={`relative flex h-12 w-full flex-col items-center justify-center rounded-control border text-xs tabular-nums transition-colors duration-ui ease-ui focus-visible:z-sticky motion-reduce:transition-none disabled:cursor-not-allowed ${startDay || endDay ? "border-brand bg-brand text-on-fill" : inRange ? "border-brand/15 bg-brand-light text-brand-dark" : pendingDay ? "border-cal-pending bg-cal-pending font-semibold text-on-cal-pending" : booked ? "border-cal-booked bg-cal-booked font-semibold text-on-cal-booked" : "border-transparent text-ink hover:border-mango hover:bg-mango-light disabled:opacity-45"}`}
+                  className={`relative flex h-12 w-full flex-col items-center justify-center rounded-control border text-xs tabular-nums transition-colors duration-ui ease-ui focus-visible:z-sticky motion-reduce:transition-none disabled:cursor-not-allowed ${startDay || endDay ? "border-brand bg-brand text-on-fill" : inRange ? "border-brand/15 bg-brand-light text-brand-dark" : pendingDay ? "border-cal-pending bg-cal-pending font-semibold text-on-cal-pending" : booked ? "cal-hatch border-cal-booked bg-cal-booked text-on-cal-booked line-through" : "border-transparent text-ink hover:border-mango hover:bg-mango-light disabled:opacity-45"}`}
                 >
                   {new Date(`${day}T00:00:00Z`).getUTCDate()}
                   {info && !startDay && !endDay && (
@@ -351,7 +354,7 @@ export function DateRangePicker({
               : "your check-in and check-out dates",
           },
           {
-            swatch: "border-cal-booked bg-cal-booked",
+            swatch: "cal-hatch border-cal-booked bg-cal-booked",
             name: "Booked or blocked",
             detail: "not available",
           },

@@ -2,7 +2,7 @@ import { UnitReviews } from "@/components/public/UnitReviews";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { getBookingRules, getUnitById } from "../lib/db";
-import { formatCurrency } from "../lib/format";
+import { displayUnitName, formatCurrency } from "../lib/format";
 import {
   dayTourRate,
   hasGuestTiers,
@@ -42,6 +42,8 @@ export default function UnitDetails() {
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [showAllAmenities, setShowAllAmenities] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  // The mobile bar steps aside while the booking box itself is on screen.
+  const [panelInView, setPanelInView] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
   const requestKey = `${id ?? ""}:${retry}`;
   const loading = Boolean(id) && loadedRequest !== requestKey;
@@ -75,6 +77,16 @@ export default function UnitDetails() {
     setGalleryIndex(0);
     setLightboxOpen(false);
   }, [id]);
+
+  useEffect(() => {
+    const panel = document.getElementById("booking-panel");
+    if (!panel || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setPanelInView(Boolean(entry?.isIntersecting)),
+    );
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [unit]);
 
   const booking = useBooking(unit, searchParams);
   const { available, priceEstimate, stayLength, requestHref } = booking;
@@ -184,11 +196,11 @@ export default function UnitDetails() {
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="flex items-start justify-between gap-3">
           <PageHeader
-            title={unit.name}
+            title={displayUnitName(unit.name)}
             breadcrumbs={[
               { label: "Home", href: "/" },
               { label: "Our units", href: "/units" },
-              { label: unit.name },
+              { label: displayUnitName(unit.name) },
             ]}
           />
           {canShare && (
@@ -401,7 +413,10 @@ export default function UnitDetails() {
             className="lg:sticky lg:top-24"
           />
         </div>
-        <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-rule bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-raised lg:hidden">
+        <div
+          inert={panelInView}
+          className={`fixed inset-x-0 bottom-0 z-sticky border-t border-rule bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-raised transition-transform duration-ui ease-ui lg:hidden ${panelInView ? "translate-y-full" : ""}`}
+        >
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             {available && !isStaff ? (
               <>
@@ -412,7 +427,7 @@ export default function UnitDetails() {
                   </span>
                 </p>
                 <Link to={requestHref} className={buttonClass("primary")}>
-                  Book this unit
+                  Request these dates
                 </Link>
               </>
             ) : (

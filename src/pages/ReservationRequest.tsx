@@ -17,7 +17,7 @@ import {
   todayManila,
   type BookedRange,
 } from "../lib/dates";
-import { formatCurrency, formatStayDate } from "../lib/format";
+import { displayUnitName, formatCurrency, formatStayDate } from "../lib/format";
 import {
   dayTourRate,
   dayTourTierLines,
@@ -32,6 +32,7 @@ import {
   STAY_HOURS,
   DEFAULT_DOWN_PAYMENT,
 } from "../lib/policies";
+import { BookingSteps } from "../components/public/BookingSteps";
 import { DateRangePicker } from "../components/public/DateRangePicker";
 import { GuestStepper } from "../components/public/GuestStepper";
 import { StayImage } from "../components/public/StayImage";
@@ -87,6 +88,7 @@ export default function ReservationRequest() {
     message: string;
   } | null>(null);
   const [requestId, setRequestId] = useState<string | null>(null);
+  const [payBy, setPayBy] = useState<Date | undefined>();
   const [retry, setRetry] = useState(0);
   const [blocked, setBlocked] = useState<BookedRange[]>([]);
   const [blockedError, setBlockedError] = useState(false);
@@ -266,9 +268,11 @@ export default function ReservationRequest() {
         termsVersion: POLICY_VERSION,
       });
       setRequestId(id);
+      if (rules)
+        setPayBy(new Date(Date.now() + rules.pending_expiry_hours * 3_600_000));
       // A reload must not offer to send the same request again.
       setSearchParams({ sent: "1" }, { replace: true });
-      showToast("Your booking request was saved.", "success");
+      showToast("Your request was sent.", "success");
     } catch (cause) {
       const databaseError =
         typeof cause === "object" && cause !== null
@@ -348,14 +352,15 @@ export default function ReservationRequest() {
   return (
     <div className="mx-auto max-w-6xl space-y-8 py-3 lg:py-6">
       <PageHeader
-        title={requestId ? "Almost done" : "Book your stay"}
+        title={requestId ? "Almost done" : "Request your stay"}
         breadcrumbs={[
           { label: "Home", href: "/" },
           { label: "Our units", href: "/units" },
-          { label: unit.name, href: `/units/${unitId}` },
-          { label: "Book" },
+          { label: displayUnitName(unit.name), href: `/units/${unitId}` },
+          { label: "Request" },
         ]}
       />
+      <BookingSteps current={requestId ? 1 : 0} />
       {requestId ? (
         <Card className="space-y-5 p-5 sm:p-7">
           <div role="status">
@@ -363,14 +368,15 @@ export default function ReservationRequest() {
               Pay the down payment to confirm
             </h2>
             <p className="mt-1 text-sm leading-6 text-ink">
-              Your dates are not held until GilMars confirms the payment. A
-              request with no reference number expires after{" "}
-              {rules.pending_expiry_hours} hours.
+              Your request for {displayUnitName(unit.name)} was sent. Your dates
+              are not held until GilMars verifies the payment. A request with no
+              reference number expires after {rules.pending_expiry_hours} hours.
             </p>
           </div>
           <PaymentPanel
             reservationId={requestId}
             amount={rules.deposit_amount}
+            payBy={payBy}
           />
           <Link className={buttonClass("secondary")} to="/my-bookings">
             View my reservations
@@ -473,9 +479,10 @@ export default function ReservationRequest() {
                   id="review-title"
                   className="font-heading text-2xl text-brand-dark"
                 >
-                  Review and confirm
+                  Review your request
                 </h2>
                 <dl className="divide-y divide-rule">
+                  <SummaryRow label="Unit" value={displayUnitName(unit.name)} />
                   <SummaryRow
                     label="Guests"
                     value={`${numGuests} ${Number(numGuests) === 1 ? "guest" : "guests"}`}
@@ -616,20 +623,31 @@ export default function ReservationRequest() {
                   Review details
                 </Button>
               ) : (
-                <Button
-                  type="button"
-                  loading={saving}
-                  disabled={saving || !accepted}
-                  onClick={() => void submitRequest()}
-                >
-                  Confirm booking
-                </Button>
+                <div className="flex flex-col gap-2 sm:items-end">
+                  <Button
+                    type="button"
+                    loading={saving}
+                    disabled={saving || !accepted}
+                    aria-describedby="send-request-hint"
+                    onClick={() => void submitRequest()}
+                  >
+                    Send request
+                  </Button>
+                  <p
+                    id="send-request-hint"
+                    className="text-sm text-ink-muted sm:text-right"
+                  >
+                    {accepted
+                      ? "Your dates are held only after GilMars verifies the down payment."
+                      : "Tick the box above to continue."}
+                  </p>
+                </div>
               )}
             </div>
           </Card>
           <aside
             aria-label="Your stay summary"
-            className="overflow-hidden rounded-card border border-rule bg-surface shadow-soft lg:sticky lg:top-24"
+            className={`overflow-hidden rounded-card border border-rule bg-surface shadow-soft lg:sticky lg:top-24 ${step === 1 ? "hidden lg:block" : ""}`}
           >
             <StayImage
               src={unit.image_urls[0]}
@@ -639,8 +657,16 @@ export default function ReservationRequest() {
             />
             <div className="p-5">
               <h2 className="font-heading text-2xl text-brand-dark">
-                {unit.name}
+                {displayUnitName(unit.name)}
               </h2>
+              {step === 1 && (
+                <p className="mt-2 text-sm text-ink-muted">
+                  {isDayTour
+                    ? `Day tour, ${formatStayDate(checkIn)}`
+                    : `${formatStayDate(checkIn)} to ${formatStayDate(checkOut)}`}
+                  {` · ${guestCount} ${guestCount === 1 ? "guest" : "guests"}`}
+                </p>
+              )}
               {step === 0 && (
                 <>
                   <dl className="mt-3 divide-y divide-rule">
@@ -676,7 +702,7 @@ export default function ReservationRequest() {
                       strong
                     />
                   </dl>
-                  <p className="mt-3 text-xs leading-5 text-ink-muted">
+                  <p className="mt-3 text-sm leading-6 text-ink-muted">
                     {isDayTour
                       ? `Day tour rates: ${dayTourTierLines(unit).join(" · ")}.`
                       : "The check-out day is not counted as a night."}

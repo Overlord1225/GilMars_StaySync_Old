@@ -16,7 +16,8 @@ export function Breadcrumbs({
         {items.map((item, index) => (
           <li
             key={`${item.label}-${index}`}
-            className="flex items-center gap-2"
+            // Middle crumbs hide on phones so the trail stays on one line.
+            className={`items-center gap-2 ${index > 0 && index < items.length - 1 ? "hidden sm:flex" : "flex"}`}
           >
             {index > 0 && (
               <ChevronRight className="size-3.5 text-mango" strokeWidth={1.5} />
