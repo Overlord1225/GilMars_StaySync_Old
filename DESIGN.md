@@ -234,7 +234,7 @@ EmptyState        -> when there is no data
 Pagination        -> below long lists
 ```
 
-- Max content width `max-w-7xl`; form pages `max-w-2xl`.
+- Max content width `max-w-7xl`; form pages `max-w-2xl`. The admin shell is full-bleed: the sidebar sits at the window edge and only the page inside `main` is capped.
 - Breakpoints: Tailwind defaults (`sm` 640, `md` 768, `lg` 1024). Admin sidebar appears at `lg`.
 - Touch targets are at least 44px (`min-h-11`) on every interactive control.
 - No nested cards. A Card never contains another Card.
@@ -251,7 +251,7 @@ Use these before writing markup. Match their props; do not restyle from the outs
 | `StayImage` (`components/public`)         | Unit photos              | `ratio` = `hero`, `card`, `gallery`, `thumb`, `tall` sizes the frame (section 3). `fit`, `priority` for the first visible photo. Zooms 2% under a `.group` parent                                                                                                                                                  |
 | `PageHeader`                              | Top of every page        | Renders `header`, `h1`, optional breadcrumbs, actions                                                                                                                                                                                                                                                              |
 | `Breadcrumbs`                             | Location                 | Inside `PageHeader` via `breadcrumbs`. Only for paths two or more levels deep (Home > Our rooms > Unit); not on admin pages or top-level pages                                                                                                                                                                     |
-| `Table`                                   | Tabular data             | Requires `caption` (screen-reader only). Collapses to stacked cards under `md` with `data-label`                                                                                                                                                                                                                   |
+| `Table`                                   | Tabular data             | Requires `caption` (screen-reader only). Collapses to stacked cards under `md` with `data-label`: a two-column grid, label left, one value wrapper right so multi-line values stay in the value column                                                                                                             |
 | `Tabs`, `Pagination`                      | Navigation within a view | Keep `label` props meaningful, they become `aria-label`s                                                                                                                                                                                                                                                           |
 | `Modal`, `ConfirmDialog`                  | Dialogs                  | `Modal` handles focus trap, Escape, scroll lock, focus return, `aria-modal`, labelling. Destructive or irreversible actions always go through `ConfirmDialog` with a stated consequence. Never `window.confirm` for actions                                                                                        |
 | `Toast` via `useToast`                    | Result of an action      | `success`, `error`, `info`. Errors announce assertively, others politely. Not for validation errors                                                                                                                                                                                                                |
@@ -267,6 +267,8 @@ Use these before writing markup. Match their props; do not restyle from the outs
 - **Date picker** (`public/DateRangePicker.tsx`): selected ends are `brand` fills, the range is `brand-light`, pending days `cal-pending` (tan), booked or blocked `cal-booked` with `.cal-hatch` and a struck-through number, with a worded legend. A day tour selects a single date. Never red for availability: red means an error.
 - **Booking steps** (`public/BookingSteps.tsx`): Send request, Pay down payment, Staff confirm. Shown on the request page and after sending. Buttons say "request", never "book", until staff confirm.
 - **Payment panel** (`public/PaymentPanel.tsx`): booking code, GCash number and account number each have a `CopyButton`; the QR is 224px on `qr-ground` (white in both themes) with a "Save QR image" link; the deadline is absolute Manila time (`formatDeadline`); "Send payment reference" is the primary button.
+- **Admin work lists**: the list a page exists for comes first. Secondary tools (the reservations calendar) sit in a closed `details` panel that opens from a link such as `/admin/calendar`. Bulk destructive actions (Delete all) sit at the end of the page as outlined buttons with `text-danger-700`, never in the page header. A filtered empty state offers a way back to everything.
+- **Money changes**: a change to the down payment goes through `ConfirmDialog` stating the old and new amount.
 - **Legal pages** (`pages/Legal.tsx`): `max-w-3xl`, one `Card` holding numbered sections separated by rules, bulleted clauses. Terms and Privacy switch with two underline link tabs.
 
 ### States every interactive component covers
