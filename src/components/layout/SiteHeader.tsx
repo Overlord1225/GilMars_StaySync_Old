@@ -12,6 +12,7 @@ import { useDismissDetails } from "@/components/layout/useDismissDetails";
 import { useSignOut } from "@/components/layout/useSignOut";
 import { NextStayLabel } from "@/components/layout/NextStayLabel";
 import { Avatar } from "@/components/ui/Avatar";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { ThemeSwitch } from "@/components/ui/ThemeSwitch";
 import { ChevronDown } from "lucide-react";
@@ -38,7 +39,7 @@ const panelClass =
   "absolute right-0 top-12 z-dropdown min-w-56 rounded-card border border-rule bg-surface p-2 shadow-raised";
 
 export function SiteHeader() {
-  const { user, profile } = useAuth();
+  const { user, profile, loading } = useAuth();
   const fullName = profile?.full_name?.trim() || user?.email || "Guest";
   const firstName = fullName.split(/\s+/)[0];
   const { pathname } = useLocation();
@@ -87,7 +88,7 @@ export function SiteHeader() {
 
         <nav aria-label="Main navigation" className="hidden md:block">
           <ul className="flex items-center gap-6">
-            {(role ? exploreLinks : headerLinks(null)).map((l) => (
+            {(role || loading ? exploreLinks : headerLinks(null)).map((l) => (
               <li key={l.to}>
                 <NavLink to={l.to} end className={desktopClass}>
                   {l.label}
@@ -99,7 +100,14 @@ export function SiteHeader() {
 
         <div className="flex items-center justify-end gap-2">
           <ThemeSwitch />
-          {role ? (
+          {loading && !role ? (
+            // Holds the account slot while the session is checked, so a
+            // signed-in reload does not flash the signed-out buttons.
+            <Skeleton
+              label="Checking sign-in"
+              className="h-11 w-11 rounded-full md:w-28"
+            />
+          ) : role ? (
             <details ref={accountRef} className="relative">
               <summary className={`${summaryClass} max-md:px-1.5`}>
                 <Avatar name={fullName} size="sm" aria-hidden="true" />
