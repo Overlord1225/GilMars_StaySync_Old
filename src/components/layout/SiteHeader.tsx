@@ -143,7 +143,7 @@ export function SiteHeader() {
                 Sign in
               </NavLink>
               <span className="hidden sm:block">
-                <Link to="/register" className={buttonClass("primary")}>
+                <Link to="/register" className={buttonClass("secondary")}>
                   Create account
                 </Link>
               </span>

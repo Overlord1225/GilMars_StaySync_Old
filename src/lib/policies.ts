@@ -2,7 +2,7 @@
 export const POLICY_VERSION = "2026-12-08";
 
 export const CHECK_IN_TIME = "2:00 PM";
-export const CHECK_OUT_TIME = "12:00 NN";
+export const CHECK_OUT_TIME = "12:00 noon";
 export const STAY_HOURS = {
   overnight: `Check-in ${CHECK_IN_TIME}, check-out ${CHECK_OUT_TIME}`,
   day_tour: "8:00 AM to 5:00 PM",

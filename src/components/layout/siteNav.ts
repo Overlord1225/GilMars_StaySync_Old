@@ -35,8 +35,14 @@ export function accountLinks(role: UserRole | null): NavLinkItem[] {
   ];
 }
 
+// Visitors can ask a question without an account, so they get Inquire too.
+const visitorLinks: NavLinkItem[] = [
+  ...explore,
+  { label: "Inquire", to: "/inquire" },
+];
+
 export function headerLinks(role: UserRole | null): NavLinkItem[] {
-  return role ? [...explore, ...accountLinks(role)] : explore;
+  return role ? [...explore, ...accountLinks(role)] : visitorLinks;
 }
 
 export { explore as exploreLinks };

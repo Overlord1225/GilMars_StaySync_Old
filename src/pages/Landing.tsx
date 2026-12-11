@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { BookingRule, Unit } from "../lib/types";
-import { formatCurrency } from "../lib/format";
+import { displayUnitName, formatCurrency } from "../lib/format";
 import { getActiveUnits, getBookingRules } from "../lib/db";
 import { dayTourRate, nightlyRate, offersDayTour } from "../lib/pricing";
 import { buttonClass, linkBase } from "../components/ui/buttonStyles";
@@ -90,6 +90,10 @@ export default function Landing() {
 
   const minimumAdvanceDays = Math.max(1, rules?.min_advance_days ?? 1);
   const depositAmount = rules?.deposit_amount ?? DEFAULT_DOWN_PAYMENT;
+  const fromPrice = units?.length
+    ? Math.min(...units.map((unit) => unit.price_per_night))
+    : null;
+  const secondPhoto = units?.find((unit) => unit.image_urls[1])?.image_urls[1];
 
   return (
     <>
@@ -99,50 +103,55 @@ export default function Landing() {
         jsonLd={siteJsonLd(SITE_URL)}
       />
       <div className="bg-paper">
-        <p className="bg-mango-light px-4 py-2 text-center text-sm text-brand-dark">
-          {formatCurrency(depositAmount)} non-refundable down payment is needed
-          to confirm your stay.
-        </p>
-        <section className="relative isolate flex min-h-[36rem] flex-col overflow-hidden bg-paper lg:min-h-[85svh]">
-          <div className="hero-photo absolute inset-0">
+        <section className="mx-auto grid max-w-7xl gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-12 lg:px-8 lg:pb-24 lg:pt-16">
+          <div className="lg:col-span-6">
+            <h1 className="text-4xl text-brand-dark sm:text-5xl lg:text-display">
+              A little more room to feel at home.
+            </h1>
+            <p className="mt-5 max-w-md text-lg text-ink-muted">
+              GilMars units for overnight stays and day tours, booked directly
+              with our team.
+            </p>
+            {fromPrice !== null && (
+              <p className="mt-6 inline-block border-b-2 border-mango font-heading text-2xl tabular-nums text-brand-dark">
+                <span className="font-sans text-sm text-ink-muted">
+                  Overnight from{" "}
+                </span>
+                {formatCurrency(fromPrice)}
+                <span className="font-sans text-sm text-ink-muted">
+                  {" "}
+                  / night
+                </span>
+              </p>
+            )}
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <Link to="/units" className={buttonClass("primary")}>
+                See our units
+              </Link>
+              <Link
+                to="/inquire"
+                className="inline-flex min-h-11 items-center font-medium text-brand underline"
+              >
+                Ask a question first
+              </Link>
+            </div>
+            <p className="mt-2 text-sm text-ink-muted">
+              No account is needed to send a question.
+            </p>
+          </div>
+          <div className="relative lg:col-span-6">
             <StayImage
               src={heroPhoto}
-              alt=""
+              alt="The Building G studio: a double bed with a pull-out bed, and a four-seat dining table"
+              ratio="hero"
               priority
-              className="size-full rounded-none"
+              className="w-full rounded-image shadow-raised sm:ml-auto sm:w-5/6"
             />
-          </div>
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-linear-to-t from-hero-scrim via-hero-scrim/60 to-hero-scrim/40"
-          />
-          <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-            <div className="mx-auto max-w-3xl text-center">
-              <h1 className="text-4xl text-on-band sm:text-5xl lg:text-display">
-                A little more room to feel at home.
-              </h1>
-              <p className="mx-auto mt-4 max-w-md text-lg text-on-band">
-                Book directly with GilMars. Choose your dates and pay the down
-                payment, and our team will confirm your reservation.
-              </p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <Link
-                  to="/units"
-                  className={buttonClass(
-                    "primary",
-                    "focus-visible:ring-2 focus-visible:ring-white",
-                  )}
-                >
-                  Our units
-                </Link>
-                <Link
-                  to="/inquire"
-                  className={`${linkBase} border border-on-band/70 bg-hero-scrim/40 text-on-band hover:border-on-band hover:bg-hero-scrim/70 focus-visible:ring-2 focus-visible:ring-white`}
-                >
-                  Inquire now
-                </Link>
+            {secondPhoto && (
+              <div className="absolute -bottom-10 left-0 hidden w-1/3 rounded-image border-4 border-paper shadow-raised sm:block">
+                <StayImage src={secondPhoto} alt="" ratio="hero" />
               </div>
-            </div>
+            )}
           </div>
         </section>
 
@@ -173,13 +182,25 @@ export default function Landing() {
                 label="Loading units"
               />
             ) : (
-              <ul className="mt-8 grid gap-8 md:grid-cols-2">
-                {units.map((unit) => (
+              <ul className="mt-8 grid gap-8 md:grid-cols-12 md:gap-10">
+                {units.map((unit, index) => (
                   <UnitCard
                     key={unit.id}
                     unit={unit}
                     to={`/units/${unit.id}`}
-                  />
+                    // Offset columns: one wide card, the next narrower and lower.
+                    className={
+                      index % 2 === 0
+                        ? "md:col-span-7"
+                        : "md:col-span-5 md:mt-16"
+                    }
+                  >
+                    {unit.description && (
+                      <p className="text-sm leading-6 text-ink-muted">
+                        {firstSentence(unit.description)}
+                      </p>
+                    )}
+                  </UnitCard>
                 ))}
               </ul>
             )}
@@ -205,12 +226,12 @@ export default function Landing() {
                     text: `Select an available unit and dates at least ${minimumAdvanceDays} ${minimumAdvanceDays === 1 ? "day" : "days"} in advance.`,
                   },
                   {
-                    title: "Review and accept",
-                    text: "Review the price breakdown and accept the Terms of Service and Privacy Policy.",
+                    title: "Review and send",
+                    text: "Review the price breakdown, accept the Terms of Service and Privacy Policy, and send your request.",
                   },
                   {
                     title: "Pay the down payment",
-                    text: "Pay by GCash QR or bank transfer and submit the reference number. We confirm your reservation once the payment is verified.",
+                    text: `Pay the ${formatCurrency(depositAmount)} down payment by GCash QR or bank transfer and send the reference number. Your dates are held once we verify it.`,
                   },
                 ].map((step, index) => (
                   <li
@@ -308,6 +329,12 @@ export default function Landing() {
               </Link>
             </div>
             <div className="space-y-10 md:col-span-8">
+              {units === null && (
+                <Skeleton
+                  className="h-56 w-full rounded-card"
+                  label="Loading rates"
+                />
+              )}
               {rateTables(units ?? []).map((table) => (
                 <table
                   key={table.names.join()}
@@ -364,7 +391,7 @@ export default function Landing() {
                     {
                       term: "Down payment",
                       amount: depositAmount,
-                      note: "Non-refundable. Required to confirm a reservation.",
+                      note: "Non-refundable. Holds your dates once GilMars verifies it.",
                     },
                     {
                       term: "Security deposit",
@@ -395,7 +422,47 @@ export default function Landing() {
             </div>
           </section>
         </div>
+
+        {units && units.length > 0 && (
+          <section aria-labelledby="cta-heading" className="bg-band">
+            <div className="reveal mx-auto flex max-w-7xl flex-col gap-6 px-4 py-14 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+              <div>
+                <h2
+                  id="cta-heading"
+                  className="text-3xl text-on-band sm:text-4xl"
+                >
+                  Ready to choose your dates?
+                </h2>
+                <p className="mt-2 max-w-lg text-on-band/80">
+                  Check availability and send a request. Sending a request is
+                  free.
+                </p>
+              </div>
+              <ul className="flex flex-wrap gap-3">
+                {units.map((unit) => (
+                  <li key={unit.id}>
+                    <Link
+                      to={`/units/${unit.id}`}
+                      className={`${linkBase} bg-mango text-on-mango not-disabled:hover:bg-on-band focus-visible:ring-2 focus-visible:ring-white`}
+                    >
+                      Check {shortUnitName(unit.name)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
       </div>
     </>
   );
+}
+
+function firstSentence(text: string): string {
+  return text.trim().split(/(?<=[.!?])\s/)[0] ?? text;
+}
+
+/** "Building F - Unit 122" becomes "Unit 122"; other names show in full. */
+function shortUnitName(name: string): string {
+  return name.match(/Unit\s+\S+/)?.[0] ?? displayUnitName(name);
 }
