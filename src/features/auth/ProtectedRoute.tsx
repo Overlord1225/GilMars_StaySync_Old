@@ -9,9 +9,10 @@ import {
 
 export function AuthLoading() {
   return (
-    <main
+    // Not <main>: on sign-up pages this renders inside a layout's own <main>.
+    <div
+      role="status"
       className="flex min-h-screen items-center justify-center bg-paper px-4"
-      aria-live="polite"
       aria-busy="true"
     >
       <div
@@ -23,7 +24,7 @@ export function AuthLoading() {
         <div className="h-11 w-full animate-pulse rounded-control bg-brand-light" />
       </div>
       <span className="sr-only">Loading your account</span>
-    </main>
+    </div>
   );
 }
 
