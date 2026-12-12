@@ -53,7 +53,7 @@ import {
   sortForStaff,
 } from "@/lib/reservationOrder";
 import { formatCurrency, formatStayDate, formatTimestamp } from "@/lib/format";
-import { nightsBetween, todayManila } from "@/lib/dates";
+import { addDays, manilaDate, nightsBetween, todayManila } from "@/lib/dates";
 import { isDayTour } from "@/lib/pricing";
 import type {
   Profile,
@@ -951,7 +951,7 @@ export default function AdminReservations() {
                             {rowNotes.map((note) => (
                               <li key={note.id}>
                                 <span className="text-ink-muted">
-                                  {formatStayDate(note.created_at.slice(0, 10))}{" "}
+                                  {formatStayDate(manilaDate(note.created_at))}{" "}
                                   · {guestNames.get(note.staff_id) ?? "Staff"}{" "}
                                   ·{" "}
                                 </span>
@@ -1044,7 +1044,11 @@ export default function AdminReservations() {
                             <div className="grid gap-3 sm:grid-cols-3">
                               <Input
                                 id={`new-in-${row.id}`}
-                                label="New check-in"
+                                label={
+                                  isDayTour(row.stay_type)
+                                    ? "New date"
+                                    : "New check-in"
+                                }
                                 type="date"
                                 min={todayManila()}
                                 value={nextReschedule.checkIn}
@@ -1054,26 +1058,36 @@ export default function AdminReservations() {
                                     [row.id]: {
                                       ...nextReschedule,
                                       checkIn: event.target.value,
+                                      // A day tour is one date, stored as [D, D+1).
+                                      ...(isDayTour(row.stay_type) &&
+                                        event.target.value && {
+                                          checkOut: addDays(
+                                            event.target.value,
+                                            1,
+                                          ),
+                                        }),
                                     },
                                   })
                                 }
                               />
-                              <Input
-                                id={`new-out-${row.id}`}
-                                label="New check-out"
-                                type="date"
-                                min={nextReschedule.checkIn || todayManila()}
-                                value={nextReschedule.checkOut}
-                                onChange={(event) =>
-                                  setReschedule({
-                                    ...reschedule,
-                                    [row.id]: {
-                                      ...nextReschedule,
-                                      checkOut: event.target.value,
-                                    },
-                                  })
-                                }
-                              />
+                              {!isDayTour(row.stay_type) && (
+                                <Input
+                                  id={`new-out-${row.id}`}
+                                  label="New check-out"
+                                  type="date"
+                                  min={nextReschedule.checkIn || todayManila()}
+                                  value={nextReschedule.checkOut}
+                                  onChange={(event) =>
+                                    setReschedule({
+                                      ...reschedule,
+                                      [row.id]: {
+                                        ...nextReschedule,
+                                        checkOut: event.target.value,
+                                      },
+                                    })
+                                  }
+                                />
+                              )}
                               <Input
                                 id={`reason-${row.id}`}
                                 label="Reason"

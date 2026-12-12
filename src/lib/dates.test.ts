@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  manilaDate,
   addDays,
   bookingWindowLabel,
   dateParam,
@@ -134,5 +135,12 @@ describe("selectionMark", () => {
       selectionMark(day, "2026-12-10", "2026-12-11", "day_tour");
     expect(mark("2026-12-10")).toBe("start");
     expect(mark("2026-12-11")).toBeNull();
+  });
+});
+
+describe("manilaDate", () => {
+  it("gives the Manila day of a timestamp, not the UTC one", () => {
+    expect(manilaDate("2026-12-12T23:00:00+00:00")).toBe("2026-12-13");
+    expect(manilaDate("2026-12-12T15:59:59+00:00")).toBe("2026-12-12");
   });
 });
