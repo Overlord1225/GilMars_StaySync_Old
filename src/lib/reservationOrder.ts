@@ -19,9 +19,14 @@ export function completableFrom(row: Reservation) {
   return row.stay_type === "day_tour" ? row.check_in : row.check_out;
 }
 
+type Slot = Pick<
+  Reservation,
+  "unit_id" | "source" | "stay_type" | "check_in" | "check_out"
+>;
+
 /** Same unit and dates that cannot both be booked. */
-function clashes(row: Reservation, other: Reservation) {
-  if (other.id === row.id || other.unit_id !== row.unit_id) return false;
+function clashes(row: Slot, other: Slot) {
+  if (other.unit_id !== row.unit_id) return false;
   if (
     isOverlapping(row.check_in, row.check_out, other.check_in, other.check_out)
   )
@@ -56,10 +61,26 @@ export function earlierReference(
   if (row.status !== "pending" || !mine) return undefined;
   return rows.find(
     (other) =>
+      other.id !== row.id &&
       other.status === "pending" &&
       !!other.reference_submitted_at &&
       other.reference_submitted_at < mine &&
       other.check_in >= today &&
       clashes(row, other),
+  );
+}
+
+/**
+ * Mirrors reject_beaten_requests: the unpaid requests the database rejects when
+ * this booking or block is saved.
+ */
+export function requestsBeatenBy(booking: Slot, rows: Reservation[]) {
+  return rows.filter(
+    (row) =>
+      row.status === "pending" &&
+      row.source === "staysync" &&
+      !row.paid_at &&
+      !row.payment_reference?.trim() &&
+      clashes(row, booking),
   );
 }

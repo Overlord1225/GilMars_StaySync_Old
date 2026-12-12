@@ -3,6 +3,7 @@ import {
   completableFrom,
   datesTaken,
   earlierReference,
+  requestsBeatenBy,
   sortForStaff,
 } from "./reservationOrder";
 import type { Reservation } from "./types";
@@ -84,5 +85,45 @@ describe("datesTaken", () => {
       check_out: "2026-12-23",
     });
     expect(datesTaken(pending, [tour])).toBe(true);
+  });
+});
+
+describe("requestsBeatenBy", () => {
+  const request = (over: Partial<Reservation>) =>
+    row({ status: "pending", paid_at: null, payment_reference: null, ...over });
+  const block = {
+    unit_id: "u",
+    source: "block" as const,
+    stay_type: "overnight",
+    check_in: "2026-12-21",
+    check_out: "2026-12-23",
+  };
+
+  it("counts only unpaid StaySync requests on the same unit and dates", () => {
+    const rows = [
+      request({ id: "hit" }),
+      request({ id: "paid", paid_at: "x" }),
+      request({ id: "sent", payment_reference: "123" }),
+      request({ id: "other-unit", unit_id: "v" }),
+      request({
+        id: "back-to-back",
+        check_in: "2026-12-23",
+        check_out: "2026-12-24",
+      }),
+      row({ id: "confirmed" }),
+    ];
+    expect(requestsBeatenBy(block, rows).map((r) => r.id)).toEqual(["hit"]);
+  });
+
+  it("applies the day tour turnover rule to bookings but not to blocks", () => {
+    const tour = request({
+      stay_type: "day_tour",
+      check_in: "2026-12-23",
+      check_out: "2026-12-24",
+    });
+    expect(requestsBeatenBy(block, [tour])).toEqual([]);
+    expect(
+      requestsBeatenBy({ ...block, source: "airbnb" }, [tour]),
+    ).toHaveLength(1);
   });
 });
