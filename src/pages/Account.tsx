@@ -293,7 +293,7 @@ export default function Account() {
             Forgot your password?{" "}
             <button
               type="button"
-              className="text-brand underline disabled:opacity-60"
+              className="inline-flex min-h-11 items-center text-brand underline disabled:opacity-60"
               disabled={resetBusy}
               onClick={() => void emailResetLink()}
             >
