@@ -288,6 +288,9 @@ export default function ReservationRequest() {
       )
         message =
           "Those dates were just taken. Choose another date range and check availability again.";
+      else if (text.includes("already have a pending request"))
+        message =
+          "You already have a pending request for these dates. Open My reservations to pay or cancel it.";
       else if (text.includes("unit is unavailable"))
         message =
           "This unit is not accepting requests right now. Please view our other units or send an inquiry.";

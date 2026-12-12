@@ -33,6 +33,7 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useToast } from "../components/ui/useToast";
 import {
+  useRefreshOnFocus,
   useReservationsRealtime,
   applyRealtimeChange,
 } from "../hooks/useRealtime";
@@ -131,6 +132,8 @@ export default function MyReservations() {
   useReservationsRealtime(handleReservationChange, {
     filter: user ? `guest_id=eq.${user.id}` : undefined,
   });
+
+  useRefreshOnFocus(() => setRetry((value) => value + 1));
 
   const retryLoad = () => {
     setError(null);

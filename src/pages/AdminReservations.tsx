@@ -42,7 +42,15 @@ import {
   sendConfirmationEmail,
   hideReview,
 } from "@/lib/db";
-import { useReservationsRealtime } from "@/hooks/useRealtime";
+import {
+  useRefreshOnFocus,
+  useReservationsRealtime,
+} from "@/hooks/useRealtime";
+import {
+  completableFrom,
+  datesTaken,
+  sortForStaff,
+} from "@/lib/reservationOrder";
 import { formatCurrency, formatStayDate, formatTimestamp } from "@/lib/format";
 import { nightsBetween, todayManila } from "@/lib/dates";
 import { isDayTour, stayRate, stayTotal } from "@/lib/pricing";
@@ -226,6 +234,7 @@ export default function AdminReservations() {
   }, [load, refresh]);
 
   useReservationsRealtime(() => setRefresh((value) => value + 1));
+  useRefreshOnFocus(() => setRefresh((value) => value + 1));
 
   const unitsById = useMemo(
     () => new Map(units.map((unit) => [unit.id, unit])),
@@ -245,7 +254,7 @@ export default function AdminReservations() {
       ),
     [profiles],
   );
-  const filtered = rows.filter((row) =>
+  const filtered = sortForStaff(rows, todayManila()).filter((row) =>
     // A linked reservation shows whatever the filters say.
     pinnedId
       ? row.id === pinnedId
@@ -799,6 +808,12 @@ export default function AdminReservations() {
                       <td data-label="Status" className={cellClass}>
                         <div>
                           <StatusBadge status={row.status} />
+                          {datesTaken(row, rows) && (
+                            <span className="mt-1 block text-sm text-danger-700">
+                              Dates already booked
+                              {row.payment_reference ? ": refund" : ""}
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td
@@ -834,7 +849,10 @@ export default function AdminReservations() {
                             <>
                               <Button
                                 variant="outline"
-                                disabled={busyId === row.id}
+                                disabled={
+                                  busyId === row.id ||
+                                  completableFrom(row) > todayManila()
+                                }
                                 onClick={() => setCompleteTarget(row)}
                               >
                                 Mark completed
@@ -864,6 +882,13 @@ export default function AdminReservations() {
                             {row.terms_version}
                           </p>
                         )}
+                        {row.status === "confirmed" &&
+                          completableFrom(row) > todayManila() && (
+                            <p className="text-sm text-ink-muted">
+                              Can be marked completed from{" "}
+                              {formatStayDate(completableFrom(row))}.
+                            </p>
+                          )}
                         {row.notes && (
                           <p className="text-sm">
                             <span className="text-ink-muted">Notes </span>

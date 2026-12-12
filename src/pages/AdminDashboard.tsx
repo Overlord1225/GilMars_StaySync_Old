@@ -7,6 +7,7 @@ import { OwnerCharts } from "@/components/admin/OwnerCharts";
 import { useAuth } from "@/features/auth/useAuth";
 import {
   useInquiriesRealtime,
+  useRefreshOnFocus,
   useReservationsRealtime,
 } from "@/hooks/useRealtime";
 import { StatStrip } from "@/components/admin/StatStrip";
@@ -96,6 +97,7 @@ export default function AdminDashboard() {
 
   useReservationsRealtime(() => setRefresh((value) => value + 1));
   useInquiriesRealtime(() => setRefresh((value) => value + 1));
+  useRefreshOnFocus(() => setRefresh((value) => value + 1));
 
   async function act(
     row: Reservation,
@@ -168,6 +170,10 @@ export default function AdminDashboard() {
   const openInquiries = inquiries.filter((row) => row.status !== "resolved");
   const confirmed = reservations.filter((row) => row.status === "confirmed");
   const guestStays = confirmed.filter((row) => row.source !== "block");
+  const upcoming = guestStays
+    .filter((row) => row.check_out > today)
+    .sort((a, b) => a.check_in.localeCompare(b.check_in))
+    .slice(0, 10);
   const arrivals = guestStays.filter((row) => row.check_in === today);
   const departures = guestStays.filter((row) => row.check_out === today);
   // Half-open stay: check-out day is free again.
@@ -396,6 +402,42 @@ export default function AdminDashboard() {
               ]}
             />
           </div>
+        )}
+      </Card>
+      <Card as="section" aria-labelledby="upcoming-heading">
+        <h2
+          id="upcoming-heading"
+          className="mb-4 font-heading text-xl text-brand-dark"
+        >
+          Upcoming stays
+        </h2>
+        {upcoming.length === 0 ? (
+          <p className="text-sm text-ink-muted">No confirmed stays ahead.</p>
+        ) : (
+          <ul className="divide-y divide-rule">
+            {upcoming.map((row) => (
+              <li
+                key={row.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-2"
+              >
+                <p className="font-medium text-ink">
+                  {guestName(row)}
+                  <span className="block font-normal text-ink-muted">
+                    {unitNames.get(row.unit_id) ?? "Unit"} ·{" "}
+                    {isDayTour(row.stay_type)
+                      ? `${formatStayDate(row.check_in)} · Day tour`
+                      : `${formatStayDate(row.check_in)} to ${formatStayDate(row.check_out)}`}
+                  </span>
+                </p>
+                <Link
+                  to={`/admin/reservations?id=${row.id}`}
+                  className={buttonClass("link")}
+                >
+                  View
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
       <Card as="section" aria-labelledby="today-heading">

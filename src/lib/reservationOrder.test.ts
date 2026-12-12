@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { completableFrom, datesTaken, sortForStaff } from "./reservationOrder";
+import type { Reservation } from "./types";
+
+const row = (over: Partial<Reservation>) =>
+  ({
+    id: "a",
+    unit_id: "u",
+    status: "confirmed",
+    source: "staysync",
+    stay_type: "overnight",
+    check_in: "2026-12-20",
+    check_out: "2026-12-22",
+    ...over,
+  }) as Reservation;
+
+describe("sortForStaff", () => {
+  it("puts upcoming stays first, then the newest of the rest", () => {
+    const rows = [
+      row({ id: "old", status: "completed", check_in: "2026-11-01" }),
+      row({ id: "later", check_in: "2027-01-05", check_out: "2027-01-06" }),
+      row({ id: "closed", status: "cancelled", check_in: "2026-12-25" }),
+      row({ id: "soon", status: "pending" }),
+    ];
+    expect(sortForStaff(rows, "2026-12-12").map((r) => r.id)).toEqual([
+      "soon",
+      "later",
+      "closed",
+      "old",
+    ]);
+  });
+});
+
+describe("completableFrom", () => {
+  it("is check-out for overnight and the visit day for a day tour", () => {
+    expect(completableFrom(row({}))).toBe("2026-12-22");
+    expect(completableFrom(row({ stay_type: "day_tour" }))).toBe("2026-12-20");
+  });
+});
+
+describe("datesTaken", () => {
+  const pending = row({ id: "p", status: "pending" });
+  it("flags an overlap with a confirmed stay of the same unit", () => {
+    expect(datesTaken(pending, [row({})])).toBe(true);
+    expect(datesTaken(pending, [row({ unit_id: "other" })])).toBe(false);
+  });
+  it("allows back-to-back overnight stays", () => {
+    const next = row({ check_in: "2026-12-22", check_out: "2026-12-23" });
+    expect(datesTaken(pending, [next])).toBe(false);
+  });
+  it("flags a day tour on a turnover day", () => {
+    const tour = row({
+      stay_type: "day_tour",
+      check_in: "2026-12-22",
+      check_out: "2026-12-23",
+    });
+    expect(datesTaken(pending, [tour])).toBe(true);
+  });
+});
