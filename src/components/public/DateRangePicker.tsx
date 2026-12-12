@@ -70,6 +70,9 @@ export function DateRangePicker({
   const isRangeBlocked = (start: string, end: string) =>
     rangeUnavailable(blockedRanges, start, end, stayType);
   const dayTour = stayType === "day_tour";
+  // A day tour also cannot use the day another stay checks out.
+  const isTaken = (day: string) =>
+    dayTour ? isRangeBlocked(day, addDays(day, 1)) : isBooked(day);
   const selectingCheckout = !dayTour && Boolean(checkIn && !checkOut);
   const nightCount = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
   // Only a later date can end the range; an earlier one would become check-in.
@@ -101,15 +104,9 @@ export function DateRangePicker({
       setAnnouncement("Date selection cleared.");
       return;
     }
-    if (day < minDate || tooFar(day) || (isBooked(day) && !endsRange(day)))
+    if (day < minDate || tooFar(day) || (isTaken(day) && !endsRange(day)))
       return;
     if (dayTour) {
-      if (isRangeBlocked(day, addDays(day, 1))) {
-        setAnnouncement(
-          "A day tour is not available on that date. Please choose another.",
-        );
-        return;
-      }
       onChange?.(day, addDays(day, 1));
       setActiveDate(day);
       setAnnouncement(`Day tour date selected: ${formatStayDate(day)}.`);
@@ -166,7 +163,7 @@ export function DateRangePicker({
         }
         const unavailable = endsRange(next)
           ? isRangeBlocked(checkIn, next)
-          : isBooked(next);
+          : isTaken(next);
         if (!unavailable) break;
         next = addDays(next, direction);
       }
@@ -214,7 +211,8 @@ export function DateRangePicker({
             const mark = selectionMark(day, checkIn, checkOut, stayType);
             const startDay = mark === "start";
             const endDay = mark === "end";
-            const bookedRangeDay = isBooked(day);
+            const bookedRangeDay = isTaken(day);
+            const turnoverDay = bookedRangeDay && !isBooked(day);
             const booked = bookedRangeDay && !endDay;
             const inRange = mark === "inside";
             const startLabel = dayTour ? ", day tour date" : ", check-in";
@@ -233,7 +231,7 @@ export function DateRangePicker({
               : blockedByRange
                 ? `${formatStayDate(day)}, unavailable because the date range overlaps booked nights`
                 : booked
-                  ? `${formatStayDate(day)}, booked`
+                  ? `${formatStayDate(day)}, ${turnoverDay ? "unavailable, another stay checks out that day" : "booked"}`
                   : `${formatStayDate(day)}${startDay ? startLabel : ""}${inRange ? ", in selected stay" : ""}${disabled && day < minDate ? ", advance booking required" : ""}${tooFar(day) ? ", beyond the booking limit" : ""}`;
             const label = info
               ? `${formatStayDate(day)}, ${info.full}${startDay ? startLabel : ""}${endDay ? ", check-out" : ""}`
@@ -293,7 +291,7 @@ export function DateRangePicker({
       const unavailable =
         day < minDate ||
         tooFar(day) ||
-        (endsRange(day) ? isRangeBlocked(checkIn, day) : isBooked(day));
+        (endsRange(day) ? isRangeBlocked(checkIn, day) : isTaken(day));
       if (!unavailable) {
         setActiveDate(day);
         return;
@@ -352,7 +350,9 @@ export function DateRangePicker({
           {
             swatch: "cal-hatch border-cal-booked bg-cal-booked",
             name: "Booked or blocked",
-            detail: "not available",
+            detail: dayTour
+              ? "not available, including a day another stay checks out"
+              : "not available",
           },
           staff
             ? {
