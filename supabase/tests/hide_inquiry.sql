@@ -46,15 +46,22 @@ $run$;
 SELECT pg_temp.act_as(admin) FROM fixture;
 SET LOCAL ROLE authenticated;
 DO $run$
-DECLARE
-  v_new uuid;
 BEGIN
   BEGIN
     UPDATE public.inquiries i SET deleted_at = now() FROM fixture f WHERE i.id = f.inquiry;
     RAISE EXCEPTION 'FAILED: deleted_at changed without hide_inquiry';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
+END;
+$run$;
+RESET ROLE;
 
+-- Only submit_inquiry and the database can insert; the trigger still clears
+-- a forged deleted_at.
+DO $run$
+DECLARE
+  v_new uuid;
+BEGIN
   INSERT INTO public.inquiries (guest_id, subject, message, deleted_at)
   SELECT guest, 'hide test 2', 'hide test', now() FROM fixture
   RETURNING id INTO v_new;
