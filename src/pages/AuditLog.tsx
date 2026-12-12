@@ -68,14 +68,25 @@ const DETAIL_LABELS: Record<string, string> = {
   full_name: "Name",
   role: "Role",
   is_active: "Active",
+  deactivation_reason: "Deactivation reason",
+  source: "Source",
+  payment_method: "Payment method",
 };
+
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+// Any other logged field reads as words, not as a column name.
+const detailLabel = (key: string) =>
+  DETAIL_LABELS[key] ?? sentence(key.replaceAll("_", " "));
 
 function detailValue(key: string, value: Json): string {
   if (value === null || typeof value === "object") return "";
   if (typeof value === "boolean") return value ? "yes" : "no";
   const text = String(value);
   if (key === "role") return ROLE_LABELS[text] ?? text;
-  return text.replaceAll("_", " ");
+  // Free text and emails stay as typed; only stored codes are reworded.
+  if (!["status", "category", "source"].includes(key)) return text;
+  return sentence(text.replaceAll("_", " "));
 }
 
 /** Short, readable lines from the logged workflow fields. */
@@ -110,7 +121,7 @@ function auditDetails(
     for (const [key, value] of Object.entries(updates)) {
       const before = detailValue(key, previous[key] ?? null);
       lines.push(
-        `${DETAIL_LABELS[key] ?? key}: ${before || "none"} to ${detailValue(key, value ?? null)}`,
+        `${detailLabel(key)}: ${before || "none"} to ${detailValue(key, value ?? null)}`,
       );
     }
   }
@@ -120,8 +131,8 @@ function auditDetails(
     let text = detailValue(key, value ?? null);
     // Staff see inquiries as Open or Resolved only.
     if (table === "inquiries" && key === "status")
-      text = text === "resolved" || text === "closed" ? "resolved" : "open";
-    if (text) lines.push(`${DETAIL_LABELS[key] ?? key}: ${text}`);
+      text = /^(resolved|closed)$/i.test(text) ? "Resolved" : "Open";
+    if (text) lines.push(`${detailLabel(key)}: ${text}`);
   }
   return lines;
 }
