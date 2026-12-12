@@ -10,6 +10,8 @@ export function friendlyReservationError(error: unknown): string {
     return "These dates were just taken by another confirmed booking.";
   if (String(detail.message ?? "").includes("in the past"))
     return "The new check-in cannot be in the past.";
+  if (String(detail.message ?? "").includes("reference first"))
+    return "Another guest paid for these dates first. Confirm or reject that request before this one.";
   if (String(detail.message ?? "").includes("not over yet"))
     return "This stay is not over yet, so it cannot be marked completed.";
   if (String(detail.message ?? "").includes("has passed"))

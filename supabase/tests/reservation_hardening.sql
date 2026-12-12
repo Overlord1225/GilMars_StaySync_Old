@@ -89,6 +89,12 @@ BEGIN
   PERFORM pg_temp.chk('H1','confirm a request whose check-in has passed','authenticated','ADM',$q$SELECT public.confirm_reservation('{OLD}')$q$,'err:22023');
   PERFORM pg_temp.chk('H2','complete a stay that has not happened','authenticated','ADM',$q$SELECT public.staff_update_reservation_status('{FUT}','completed')$q$,'err:55000');
   PERFORM pg_temp.chk('H3','complete a finished stay','authenticated','ADM',$q$SELECT public.staff_update_reservation_status('{DONE}','completed')$q$,'ok');
+  UPDATE public.reservations SET reference_submitted_at = now() - interval '1 hour' WHERE id = v_c;
+  PERFORM pg_temp.chk('H9','confirm while an earlier reference is waiting','authenticated','ADM',$q$SELECT public.confirm_reservation('{A}')$q$,'err:55000');
+  UPDATE public.reservations SET reference_submitted_at = now() + interval '1 hour' WHERE id = v_c;
+  INSERT INTO acc (code, descr, who, got, expect, pass)
+  SELECT 'H10', 'a reference stamps its arrival time', 'postgres', (reference_submitted_at IS NOT NULL)::text, 'true', reference_submitted_at IS NOT NULL
+  FROM public.reservations WHERE id = v_a;
   PERFORM pg_temp.chk('H4','confirm the paid request','authenticated','ADM',$q$SELECT public.confirm_reservation('{A}')$q$,'ok');
   INSERT INTO acc (code, descr, who, got, expect, pass)
   SELECT 'H5', 'unpaid rival is rejected', 'postgres', status::text, 'rejected', status = 'rejected' FROM public.reservations WHERE id = v_b;

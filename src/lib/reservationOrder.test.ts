@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { completableFrom, datesTaken, sortForStaff } from "./reservationOrder";
+import {
+  completableFrom,
+  datesTaken,
+  earlierReference,
+  sortForStaff,
+} from "./reservationOrder";
 import type { Reservation } from "./types";
 
 const row = (over: Partial<Reservation>) =>
@@ -35,6 +40,30 @@ describe("completableFrom", () => {
   it("is check-out for overnight and the visit day for a day tour", () => {
     expect(completableFrom(row({}))).toBe("2026-12-22");
     expect(completableFrom(row({ stay_type: "day_tour" }))).toBe("2026-12-20");
+  });
+});
+
+describe("earlierReference", () => {
+  const first = row({
+    id: "first",
+    status: "pending",
+    reference_submitted_at: "2026-12-12T01:00:00+00:00",
+  });
+  const second = row({
+    id: "second",
+    status: "pending",
+    reference_submitted_at: "2026-12-12T02:00:00+00:00",
+  });
+
+  it("points the second payer to the first, not the other way round", () => {
+    const rows = [first, second];
+    expect(earlierReference(second, rows, "2026-12-12")?.id).toBe("first");
+    expect(earlierReference(first, rows, "2026-12-12")).toBeUndefined();
+  });
+  it("ignores a rejected or past earlier request", () => {
+    const rejected = { ...first, status: "rejected" as const };
+    expect(earlierReference(second, [rejected], "2026-12-12")).toBeUndefined();
+    expect(earlierReference(second, [first], "2027-01-01")).toBeUndefined();
   });
 });
 

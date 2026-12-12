@@ -49,6 +49,7 @@ import {
 import {
   completableFrom,
   datesTaken,
+  earlierReference,
   sortForStaff,
 } from "@/lib/reservationOrder";
 import { formatCurrency, formatStayDate, formatTimestamp } from "@/lib/format";
@@ -726,6 +727,7 @@ export default function AdminReservations() {
                   reason: "",
                 };
                 const unit = unitsById.get(row.unit_id);
+                const earlier = earlierReference(row, rows, todayManila());
                 const nights = nightsBetween(row.check_in, row.check_out);
                 const total = unit
                   ? stayTotal(unit, row.num_guests, row.stay_type, nights)
@@ -825,7 +827,7 @@ export default function AdminReservations() {
                           {row.status === "pending" && (
                             <>
                               <Button
-                                disabled={busyId === row.id}
+                                disabled={busyId === row.id || Boolean(earlier)}
                                 loading={busyId === row.id}
                                 onClick={() => setConfirmTarget(row)}
                               >
@@ -889,6 +891,12 @@ export default function AdminReservations() {
                               {formatStayDate(completableFrom(row))}.
                             </p>
                           )}
+                        {earlier && (
+                          <p className="text-sm text-danger-700">
+                            {guestName(earlier)} paid for these dates first.
+                            Confirm or reject that request before this one.
+                          </p>
+                        )}
                         {row.notes && (
                           <p className="text-sm">
                             <span className="text-ink-muted">Notes </span>
