@@ -66,6 +66,23 @@ export function useRealtime<RowType extends RealtimeRow = RealtimeRow>(
   return { unsubscribe };
 }
 
+/** Live events are missed while a tab sleeps, so reload when it comes back. */
+export function useRefreshOnFocus(refresh: () => void) {
+  const refreshRef = useRef(refresh);
+
+  useEffect(() => {
+    refreshRef.current = refresh;
+  }, [refresh]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshRef.current();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+}
+
 export function useReservationsRealtime<
   RowType extends RealtimeRow = RealtimeRow,
 >(handler: RealtimeHandler<RowType>, options?: { filter?: string }) {
