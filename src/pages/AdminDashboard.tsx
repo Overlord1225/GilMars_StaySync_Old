@@ -41,7 +41,7 @@ import {
 import { addDays, todayManila } from "@/lib/dates";
 import { earlierReference } from "@/lib/reservationOrder";
 import { categoryLabels } from "@/lib/inquiryLabels";
-import { formatCurrency, formatStayDate } from "@/lib/format";
+import { formatCurrency, formatStayDate, displayUnitName } from "@/lib/format";
 import { isDayTour } from "@/lib/pricing";
 import { monthBounds, monthMetrics } from "@/lib/metrics";
 import {
@@ -208,7 +208,9 @@ export default function AdminDashboard() {
     row.guest_id
       ? (guestNames.get(row.guest_id) ?? "Guest")
       : (row.manual_guest_name ?? "Airbnb guest");
-  const unitNames = new Map(units.map((unit) => [unit.id, unit.name]));
+  const unitNames = new Map(
+    units.map((unit) => [unit.id, displayUnitName(unit.name)]),
+  );
   const unitRow = (unit: Unit) => {
     const stay = currentStay(unit.id);
     const next = nextStay(unit.id);
@@ -222,7 +224,9 @@ export default function AdminDashboard() {
     return (
       <li key={unit.id} className="py-2">
         <div className="flex items-center justify-between gap-2">
-          <p className="min-w-0 font-medium text-brand-dark">{unit.name}</p>
+          <p className="min-w-0 font-medium text-brand-dark">
+            {displayUnitName(unit.name)}
+          </p>
           <Badge variant={isBlocked ? "warning" : stay ? "info" : "success"}>
             {isBlocked ? "Blocked" : stay ? "Occupied" : "Vacant"}
           </Badge>
@@ -484,6 +488,24 @@ export default function AdminDashboard() {
           </ul>
         )}
       </Card>
+      <Card as="section" aria-labelledby="units-heading">
+        <h2 id="units-heading" className="font-heading text-xl text-brand-dark">
+          Unit status
+        </h2>
+        <p className="mb-3 text-sm text-ink-muted">
+          {occupied - blocked} occupied · {blocked} blocked ·{" "}
+          {activeUnits.length - occupied} vacant
+        </p>
+        <ul className="divide-y divide-rule">{busyUnits.map(unitRow)}</ul>
+        {quietUnits.length > 0 && (
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-brand">
+              {quietUnits.length} vacant with no arrival this week
+            </summary>
+            <ul className="divide-y divide-rule">{quietUnits.map(unitRow)}</ul>
+          </details>
+        )}
+      </Card>
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCard
           title="Bookings per month, last 6 months"
@@ -535,7 +557,11 @@ export default function AdminDashboard() {
           <BarChart data={payments}>
             <CartesianGrid stroke="var(--color-rule)" vertical={false} />
             <XAxis dataKey="month" tickFormatter={monthTick} {...axisProps} />
-            <YAxis width={70} {...axisProps} />
+            <YAxis
+              width={70}
+              tickFormatter={(value) => formatCurrency(Number(value))}
+              {...axisProps}
+            />
             <Tooltip
               contentStyle={tooltipStyle}
               formatter={(value) => formatCurrency(Number(value))}
@@ -570,24 +596,6 @@ export default function AdminDashboard() {
       {isOwner && (
         <OwnerCharts reservations={reservations} units={activeUnits} />
       )}
-      <Card as="section" aria-labelledby="units-heading">
-        <h2 id="units-heading" className="font-heading text-xl text-brand-dark">
-          Unit status
-        </h2>
-        <p className="mb-3 text-sm text-ink-muted">
-          {occupied - blocked} occupied · {blocked} blocked ·{" "}
-          {activeUnits.length - occupied} vacant
-        </p>
-        <ul className="divide-y divide-rule">{busyUnits.map(unitRow)}</ul>
-        {quietUnits.length > 0 && (
-          <details>
-            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-brand">
-              {quietUnits.length} vacant with no arrival this week
-            </summary>
-            <ul className="divide-y divide-rule">{quietUnits.map(unitRow)}</ul>
-          </details>
-        )}
-      </Card>
       <VerifyConfirmDialog
         target={confirmTarget}
         onClose={() => setConfirmTarget(null)}

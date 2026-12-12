@@ -3,9 +3,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
-  Pie,
-  PieChart,
   Tooltip,
   XAxis,
   YAxis,
@@ -13,6 +10,7 @@ import {
 import { ChartCard } from "@/components/admin/ChartCard";
 import { axisProps, tooltipStyle } from "@/components/admin/chartTheme";
 import { confirmedByUnit, statusSplit } from "@/lib/dashboardStats";
+import { displayUnitName } from "@/lib/format";
 import type { Reservation, Unit } from "@/lib/types";
 
 const statusColor: Record<Reservation["status"], string> = {
@@ -24,11 +22,6 @@ const statusColor: Record<Reservation["status"], string> = {
 };
 const statusName = (status: string) =>
   status.charAt(0).toUpperCase() + status.slice(1);
-// Legend text uses the ink token; only the swatch carries the series colour.
-const legendFormatter = (value: string) => (
-  <span style={{ color: "var(--color-ink)" }}>{value}</span>
-);
-
 export function OwnerCharts({
   reservations,
   units,
@@ -37,7 +30,10 @@ export function OwnerCharts({
   units: Unit[];
 }) {
   const split = statusSplit(reservations);
-  const byUnit = confirmedByUnit(reservations, units);
+  const byUnit = confirmedByUnit(reservations, units).map((row) => ({
+    ...row,
+    unit: displayUnitName(row.unit),
+  }));
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <ChartCard
@@ -47,21 +43,21 @@ export function OwnerCharts({
           .map((r) => `${statusName(r.status)}: ${r.count}`)
           .join(", ")}
       >
-        <PieChart>
-          <Pie
-            data={split.map((r) => ({ ...r, name: statusName(r.status) }))}
-            dataKey="count"
-            nameKey="name"
-            innerRadius="55%"
-            outerRadius="80%"
-          >
+        {/* Labelled bars: each status is named, not told apart by color. */}
+        <BarChart
+          data={split.map((r) => ({ ...r, name: statusName(r.status) }))}
+          layout="vertical"
+        >
+          <CartesianGrid stroke="var(--color-rule)" horizontal={false} />
+          <XAxis type="number" allowDecimals={false} {...axisProps} />
+          <YAxis type="category" dataKey="name" width={90} {...axisProps} />
+          <Tooltip contentStyle={tooltipStyle} />
+          <Bar dataKey="count" name="Reservations">
             {split.map((r) => (
               <Cell key={r.status} fill={statusColor[r.status]} />
             ))}
-          </Pie>
-          <Tooltip contentStyle={tooltipStyle} />
-          <Legend formatter={legendFormatter} />
-        </PieChart>
+          </Bar>
+        </BarChart>
       </ChartCard>
       <ChartCard
         title="Confirmed stays per unit, all time"
@@ -71,7 +67,7 @@ export function OwnerCharts({
         <BarChart data={byUnit} layout="vertical">
           <CartesianGrid stroke="var(--color-rule)" horizontal={false} />
           <XAxis type="number" allowDecimals={false} {...axisProps} />
-          <YAxis type="category" dataKey="unit" width={90} {...axisProps} />
+          <YAxis type="category" dataKey="unit" width={130} {...axisProps} />
           <Tooltip contentStyle={tooltipStyle} />
           <Bar
             dataKey="count"
