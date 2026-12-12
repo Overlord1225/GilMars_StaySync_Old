@@ -1,7 +1,6 @@
 import { PageState } from "@/components/ui/PageState";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import {
@@ -53,7 +52,12 @@ import {
   sortForStaff,
   requestsBeatenBy,
 } from "@/lib/reservationOrder";
-import { formatCurrency, formatStayDate, formatTimestamp } from "@/lib/format";
+import {
+  formatCurrency,
+  formatStayDate,
+  formatTimestamp,
+  displayUnitName,
+} from "@/lib/format";
 import { addDays, manilaDate, nightsBetween, todayManila } from "@/lib/dates";
 import { isDayTour } from "@/lib/pricing";
 import type {
@@ -239,7 +243,7 @@ export default function AdminReservations() {
   useRefreshOnFocus(() => setRefresh((value) => value + 1));
 
   const unitNames = useMemo(
-    () => new Map(units.map((unit) => [unit.id, unit.name])),
+    () => new Map(units.map((unit) => [unit.id, displayUnitName(unit.name)])),
     [units],
   );
   const guestNames = useMemo(
@@ -500,57 +504,46 @@ export default function AdminReservations() {
       <PageHeader
         title="Reservations"
         description="Confirm requests, record down payments and manage dates."
+        actions={
+          <Button
+            variant={calendarOpen ? "outline" : "primary"}
+            aria-expanded={calendarOpen}
+            onClick={() => setCalendarOpen(!calendarOpen)}
+          >
+            {calendarOpen ? "Close calendar" : "Add booking or block dates"}
+          </Button>
+        }
       />
-      <details
-        open={calendarOpen}
-        onToggle={(event) => setCalendarOpen(event.currentTarget.open)}
-        className="group rounded-card border border-rule bg-surface"
-      >
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-medium text-brand-dark [&::-webkit-details-marker]:hidden">
-          <span>
-            Calendar
-            <span className="ml-2 text-sm font-normal text-ink-muted">
-              Add an Airbnb booking or block dates
-            </span>
-          </span>
-          <ChevronDown
-            className="size-4 shrink-0 transition-transform duration-ui ease-ui group-open:rotate-180 motion-reduce:transform-none"
-            strokeWidth={1.5}
-          />
-        </summary>
-        {calendarOpen && (
-          <div className="border-t border-rule p-4">
-            <ReservationCalendar
-              key={calendarUnitId}
-              units={activeUnits}
-              rows={rows}
-              unitId={calendarUnitId}
-              initialCheckIn={startDate}
-              prefill={prefill}
-              onUnitChange={(id) => {
-                setUnitFilter(id);
-                setStartDate("");
-                setPage(1);
-                setSearchParams(
-                  (current) => {
-                    const next = new URLSearchParams(current);
-                    next.delete("id");
-                    return next;
-                  },
-                  { replace: true },
-                );
-              }}
-              nameOf={guestName}
-              onInspect={showReservation}
-              onCreated={(id, message) => {
-                setPrefill(undefined);
-                showToast(message, "success", undoCreate(id));
-                setRefresh((value) => value + 1);
-              }}
-            />
-          </div>
-        )}
-      </details>
+      {calendarOpen && (
+        <ReservationCalendar
+          key={calendarUnitId}
+          units={activeUnits}
+          rows={rows}
+          unitId={calendarUnitId}
+          initialCheckIn={startDate}
+          prefill={prefill}
+          onUnitChange={(id) => {
+            setUnitFilter(id);
+            setStartDate("");
+            setPage(1);
+            setSearchParams(
+              (current) => {
+                const next = new URLSearchParams(current);
+                next.delete("id");
+                return next;
+              },
+              { replace: true },
+            );
+          }}
+          nameOf={guestName}
+          onInspect={showReservation}
+          onCreated={(id, message) => {
+            setPrefill(undefined);
+            showToast(message, "success", undoCreate(id));
+            setRefresh((value) => value + 1);
+          }}
+        />
+      )}
       <div ref={listRef} />
       <div className="flex flex-wrap items-end gap-2">
         <div className="w-full max-w-60">
@@ -704,12 +697,7 @@ export default function AdminReservations() {
         />
       ) : (
         <Card as="section" padded={false} aria-label="Reservations">
-          <div
-            className="max-h-[75vh] overflow-auto"
-            tabIndex={0}
-            role="region"
-            aria-label="Reservations"
-          >
+          <div>
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Reservations</caption>
               <thead className="sticky top-0 z-sticky hidden border-b border-rule-strong bg-paper text-xs font-semibold text-ink-muted md:table-header-group">
@@ -849,7 +837,7 @@ export default function AdminReservations() {
                                   : "Confirm"}
                               </Button>
                               <Button
-                                variant="danger"
+                                variant="dangerOutline"
                                 disabled={busyId === row.id}
                                 onClick={() => {
                                   setRejectNote("");
@@ -862,18 +850,17 @@ export default function AdminReservations() {
                           )}
                           {row.status === "confirmed" && (
                             <>
+                              {completableFrom(row) <= todayManila() && (
+                                <Button
+                                  variant="outline"
+                                  disabled={busyId === row.id}
+                                  onClick={() => setCompleteTarget(row)}
+                                >
+                                  Mark completed
+                                </Button>
+                              )}
                               <Button
-                                variant="outline"
-                                disabled={
-                                  busyId === row.id ||
-                                  completableFrom(row) > todayManila()
-                                }
-                                onClick={() => setCompleteTarget(row)}
-                              >
-                                Mark completed
-                              </Button>
-                              <Button
-                                variant="danger"
+                                variant="dangerOutline"
                                 disabled={busyId === row.id}
                                 onClick={() => setCancelTarget(row)}
                               >
@@ -887,265 +874,277 @@ export default function AdminReservations() {
                     <tr className="block md:table-row">
                       <td
                         colSpan={6}
-                        className="block space-y-3 px-3 pb-3 md:table-cell md:px-4 md:pb-4"
+                        className="block px-3 pb-2 md:table-cell md:px-4"
                       >
-                        {/* The terms record matters while staff review a request. */}
-                        {row.terms_accepted_at && row.status === "pending" && (
-                          <p className="text-sm text-ink-muted">
-                            Terms accepted{" "}
-                            {formatTimestamp(row.terms_accepted_at)}, version{" "}
-                            {row.terms_version}
-                          </p>
-                        )}
-                        {row.status === "confirmed" &&
-                          completableFrom(row) > todayManila() && (
-                            <p className="text-sm text-ink-muted">
-                              Can be marked completed from{" "}
-                              {formatStayDate(completableFrom(row))}.
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                          {/* The terms record matters while staff review a request. */}
+                          {row.terms_accepted_at &&
+                            row.status === "pending" && (
+                              <p className="text-sm text-ink-muted">
+                                Terms accepted{" "}
+                                {formatTimestamp(row.terms_accepted_at)},
+                                version {row.terms_version}
+                              </p>
+                            )}
+                          {row.status === "confirmed" &&
+                            completableFrom(row) > todayManila() && (
+                              <p className="text-sm text-ink-muted">
+                                Can be marked completed from{" "}
+                                {formatStayDate(completableFrom(row))}.
+                              </p>
+                            )}
+                          {earlier && (
+                            <p className="basis-full text-sm text-danger-700">
+                              {guestName(earlier)} paid for these dates first.
+                              Confirm or reject that request before this one.
                             </p>
                           )}
-                        {earlier && (
-                          <p className="text-sm text-danger-700">
-                            {guestName(earlier)} paid for these dates first.
-                            Confirm or reject that request before this one.
-                          </p>
-                        )}
-                        {row.notes && (
-                          <p className="text-sm">
-                            <span className="text-ink-muted">Notes </span>
-                            {row.notes}
-                          </p>
-                        )}
-                        {row.status === "confirmed" &&
-                          row.source === "staysync" &&
-                          emailed &&
-                          (emailed.has(row.id) ? (
-                            <p className="text-sm text-ink-muted">
-                              Confirmation email sent
+                          {row.notes && (
+                            <p className="basis-full text-sm">
+                              <span className="text-ink-muted">Notes </span>
+                              {row.notes}
                             </p>
-                          ) : (
-                            <div className="flex flex-wrap items-center gap-3">
-                              <p className="text-sm text-ink">Email not sent</p>
-                              <Button
-                                variant="outline"
-                                loading={busyId === `email-${row.id}`}
-                                onClick={() => void sendEmail(row.id)}
-                              >
-                                Send confirmation email
-                              </Button>
-                            </div>
-                          ))}
-                        {reviews
-                          .filter((review) => review.reservation_id === row.id)
-                          .map((review) => (
-                            <div
-                              key={review.id}
-                              className="flex flex-wrap items-center gap-3 text-sm"
-                            >
-                              <p>
-                                <span className="text-ink-muted">
-                                  Review, {review.rating} out of 5{" "}
-                                </span>
-                                {review.comment}
+                          )}
+                          {row.status === "confirmed" &&
+                            row.source === "staysync" &&
+                            emailed &&
+                            (emailed.has(row.id) ? (
+                              <p className="text-sm text-ink-muted">
+                                Confirmation email sent
                               </p>
-                              {review.hidden_at ? (
-                                <Badge>Hidden</Badge>
-                              ) : (
+                            ) : (
+                              <div className="flex flex-wrap items-center gap-3">
+                                <p className="text-sm text-ink">
+                                  Email not sent
+                                </p>
                                 <Button
                                   variant="outline"
-                                  onClick={() => setHideTarget(review)}
+                                  loading={busyId === `email-${row.id}`}
+                                  onClick={() => void sendEmail(row.id)}
                                 >
-                                  Hide review
+                                  Send confirmation email
                                 </Button>
-                              )}
-                            </div>
-                          ))}
-                        <details>
-                          <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">
-                            Staff notes ({rowNotes.length})
-                          </summary>
-                          <p className="mb-2 text-sm text-ink-muted">
-                            Only staff can see these. Guests never do.
-                          </p>
-                          <ul className="mb-3 space-y-1 text-sm">
-                            {rowNotes.map((note) => (
-                              <li key={note.id}>
-                                <span className="text-ink-muted">
-                                  {formatStayDate(manilaDate(note.created_at))}{" "}
-                                  · {guestNames.get(note.staff_id) ?? "Staff"}{" "}
-                                  ·{" "}
-                                </span>
-                                {note.note}
-                              </li>
+                              </div>
                             ))}
-                          </ul>
-                          <Textarea
-                            id={`staff-note-${row.id}`}
-                            label="Add a note"
-                            maxLength={1000}
-                            value={noteDraft[row.id] ?? ""}
-                            onChange={(event) =>
-                              setNoteDraft({
-                                ...noteDraft,
-                                [row.id]: event.target.value,
-                              })
-                            }
-                          />
-                          <Button
-                            className="mt-2"
-                            disabled={!noteDraft[row.id]?.trim()}
-                            loading={busyId === `note-${row.id}`}
-                            onClick={() => void saveNote(row)}
-                          >
-                            Save note
-                          </Button>
-                        </details>
-                        {needsPayment && (
-                          <>
-                            <div className="grid gap-3 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
-                              <Select
-                                id={`method-${row.id}`}
-                                label="Payment method"
-                                value={paymentValue.method}
-                                onChange={(event) =>
-                                  setPayment({
-                                    ...payment,
-                                    [row.id]: {
-                                      ...paymentValue,
-                                      method: event.target.value as
-                                        "GCash" | "Bank transfer",
-                                    },
-                                  })
-                                }
+                          {reviews
+                            .filter(
+                              (review) => review.reservation_id === row.id,
+                            )
+                            .map((review) => (
+                              <div
+                                key={review.id}
+                                className="flex flex-wrap items-center gap-3 text-sm"
                               >
-                                <option>GCash</option>
-                                <option>Bank transfer</option>
-                              </Select>
-                              <Input
-                                id={`reference-${row.id}`}
-                                label={`Payment reference (${formatCurrency(row.deposit_amount ?? DEFAULT_DOWN_PAYMENT)})`}
-                                value={paymentValue.reference}
-                                onChange={(event) =>
-                                  setPayment({
-                                    ...payment,
-                                    [row.id]: {
-                                      ...paymentValue,
-                                      reference: event.target.value,
-                                    },
-                                  })
-                                }
-                              />
-                              <Button
-                                disabled={
-                                  !paymentValue.reference.trim() ||
-                                  busyId === row.id
-                                }
-                                loading={busyId === row.id}
-                                onClick={() => void savePayment(row)}
-                              >
-                                Record payment
-                              </Button>
-                            </div>
-                            <p className="text-sm text-ink-muted">
-                              Record here only to save the payment without
-                              confirming yet.
-                            </p>
-                          </>
-                        )}
-                        {row.status === "confirmed" && (
-                          <details>
+                                <p>
+                                  <span className="text-ink-muted">
+                                    Review, {review.rating} out of 5{" "}
+                                  </span>
+                                  {review.comment}
+                                </p>
+                                {review.hidden_at ? (
+                                  <Badge>Hidden</Badge>
+                                ) : (
+                                  <Button
+                                    variant="outline"
+                                    onClick={() => setHideTarget(review)}
+                                  >
+                                    Hide review
+                                  </Button>
+                                )}
+                              </div>
+                            ))}
+                          <details className="open:basis-full">
                             <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">
-                              Emergency reschedule
+                              Staff notes ({rowNotes.length})
                             </summary>
-                            <p className="mb-3 text-sm text-ink-muted">
-                              For emergencies such as floods or heavy rain. Add
-                              the reason to the record.
+                            <p className="mb-2 text-sm text-ink-muted">
+                              Only staff can see these. Guests never do.
                             </p>
-                            <div className="grid gap-3 sm:grid-cols-3">
-                              <Input
-                                id={`new-in-${row.id}`}
-                                label={
-                                  isDayTour(row.stay_type)
-                                    ? "New date"
-                                    : "New check-in"
-                                }
-                                type="date"
-                                min={todayManila()}
-                                value={nextReschedule.checkIn}
-                                onChange={(event) =>
-                                  setReschedule({
-                                    ...reschedule,
-                                    [row.id]: {
-                                      ...nextReschedule,
-                                      checkIn: event.target.value,
-                                      // A day tour is one date, stored as [D, D+1).
-                                      ...(isDayTour(row.stay_type) &&
-                                        event.target.value && {
-                                          checkOut: addDays(
-                                            event.target.value,
-                                            1,
-                                          ),
-                                        }),
-                                    },
-                                  })
-                                }
-                              />
-                              {!isDayTour(row.stay_type) && (
+                            <ul className="mb-3 space-y-1 text-sm">
+                              {rowNotes.map((note) => (
+                                <li key={note.id}>
+                                  <span className="text-ink-muted">
+                                    {formatStayDate(
+                                      manilaDate(note.created_at),
+                                    )}{" "}
+                                    · {guestNames.get(note.staff_id) ?? "Staff"}{" "}
+                                    ·{" "}
+                                  </span>
+                                  {note.note}
+                                </li>
+                              ))}
+                            </ul>
+                            <Textarea
+                              id={`staff-note-${row.id}`}
+                              label="Add a note"
+                              maxLength={1000}
+                              value={noteDraft[row.id] ?? ""}
+                              onChange={(event) =>
+                                setNoteDraft({
+                                  ...noteDraft,
+                                  [row.id]: event.target.value,
+                                })
+                              }
+                            />
+                            <Button
+                              className="mt-2"
+                              disabled={!noteDraft[row.id]?.trim()}
+                              loading={busyId === `note-${row.id}`}
+                              onClick={() => void saveNote(row)}
+                            >
+                              Save note
+                            </Button>
+                          </details>
+                          {needsPayment && (
+                            <>
+                              <div className="grid basis-full gap-3 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
+                                <Select
+                                  id={`method-${row.id}`}
+                                  label="Payment method"
+                                  value={paymentValue.method}
+                                  onChange={(event) =>
+                                    setPayment({
+                                      ...payment,
+                                      [row.id]: {
+                                        ...paymentValue,
+                                        method: event.target.value as
+                                          "GCash" | "Bank transfer",
+                                      },
+                                    })
+                                  }
+                                >
+                                  <option>GCash</option>
+                                  <option>Bank transfer</option>
+                                </Select>
                                 <Input
-                                  id={`new-out-${row.id}`}
-                                  label="New check-out"
+                                  id={`reference-${row.id}`}
+                                  label={`Payment reference (${formatCurrency(row.deposit_amount ?? DEFAULT_DOWN_PAYMENT)})`}
+                                  value={paymentValue.reference}
+                                  onChange={(event) =>
+                                    setPayment({
+                                      ...payment,
+                                      [row.id]: {
+                                        ...paymentValue,
+                                        reference: event.target.value,
+                                      },
+                                    })
+                                  }
+                                />
+                                <Button
+                                  disabled={
+                                    !paymentValue.reference.trim() ||
+                                    busyId === row.id
+                                  }
+                                  loading={busyId === row.id}
+                                  onClick={() => void savePayment(row)}
+                                >
+                                  Record payment
+                                </Button>
+                              </div>
+                              <p className="basis-full text-sm text-ink-muted">
+                                Record here only to save the payment without
+                                confirming yet.
+                              </p>
+                            </>
+                          )}
+                          {row.status === "confirmed" && (
+                            <details className="open:basis-full">
+                              <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">
+                                Emergency reschedule
+                              </summary>
+                              <p className="mb-3 text-sm text-ink-muted">
+                                For emergencies such as floods or heavy rain.
+                                Add the reason to the record.
+                              </p>
+                              <div className="grid gap-3 sm:grid-cols-3">
+                                <Input
+                                  id={`new-in-${row.id}`}
+                                  label={
+                                    isDayTour(row.stay_type)
+                                      ? "New date"
+                                      : "New check-in"
+                                  }
                                   type="date"
-                                  min={nextReschedule.checkIn || todayManila()}
-                                  value={nextReschedule.checkOut}
+                                  min={todayManila()}
+                                  value={nextReschedule.checkIn}
                                   onChange={(event) =>
                                     setReschedule({
                                       ...reschedule,
                                       [row.id]: {
                                         ...nextReschedule,
-                                        checkOut: event.target.value,
+                                        checkIn: event.target.value,
+                                        // A day tour is one date, stored as [D, D+1).
+                                        ...(isDayTour(row.stay_type) &&
+                                          event.target.value && {
+                                            checkOut: addDays(
+                                              event.target.value,
+                                              1,
+                                            ),
+                                          }),
                                       },
                                     })
                                   }
                                 />
+                                {!isDayTour(row.stay_type) && (
+                                  <Input
+                                    id={`new-out-${row.id}`}
+                                    label="New check-out"
+                                    type="date"
+                                    min={
+                                      nextReschedule.checkIn || todayManila()
+                                    }
+                                    value={nextReschedule.checkOut}
+                                    onChange={(event) =>
+                                      setReschedule({
+                                        ...reschedule,
+                                        [row.id]: {
+                                          ...nextReschedule,
+                                          checkOut: event.target.value,
+                                        },
+                                      })
+                                    }
+                                  />
+                                )}
+                                <Input
+                                  id={`reason-${row.id}`}
+                                  label="Reason"
+                                  value={nextReschedule.reason}
+                                  onChange={(event) =>
+                                    setReschedule({
+                                      ...reschedule,
+                                      [row.id]: {
+                                        ...nextReschedule,
+                                        reason: event.target.value,
+                                      },
+                                    })
+                                  }
+                                />
+                              </div>
+                              {nextReschedule.checkOut <=
+                                nextReschedule.checkIn && (
+                                <p className="mt-2 text-sm text-danger-700">
+                                  Check-out must be after check-in.
+                                </p>
                               )}
-                              <Input
-                                id={`reason-${row.id}`}
-                                label="Reason"
-                                value={nextReschedule.reason}
-                                onChange={(event) =>
-                                  setReschedule({
-                                    ...reschedule,
-                                    [row.id]: {
-                                      ...nextReschedule,
-                                      reason: event.target.value,
-                                    },
-                                  })
+                              <Button
+                                className="mt-3"
+                                disabled={
+                                  !nextReschedule.reason.trim() ||
+                                  nextReschedule.checkOut <=
+                                    nextReschedule.checkIn ||
+                                  nextReschedule.checkIn < todayManila() ||
+                                  (nextReschedule.checkIn === row.check_in &&
+                                    nextReschedule.checkOut ===
+                                      row.check_out) ||
+                                  busyId === row.id
                                 }
-                              />
-                            </div>
-                            {nextReschedule.checkOut <=
-                              nextReschedule.checkIn && (
-                              <p className="mt-2 text-sm text-danger-700">
-                                Check-out must be after check-in.
-                              </p>
-                            )}
-                            <Button
-                              className="mt-3"
-                              disabled={
-                                !nextReschedule.reason.trim() ||
-                                nextReschedule.checkOut <=
-                                  nextReschedule.checkIn ||
-                                nextReschedule.checkIn < todayManila() ||
-                                (nextReschedule.checkIn === row.check_in &&
-                                  nextReschedule.checkOut === row.check_out) ||
-                                busyId === row.id
-                              }
-                              onClick={() => setRescheduleTarget(row)}
-                            >
-                              Save reschedule
-                            </Button>
-                          </details>
-                        )}
+                                onClick={() => setRescheduleTarget(row)}
+                              >
+                                Save reschedule
+                              </Button>
+                            </details>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   </tbody>

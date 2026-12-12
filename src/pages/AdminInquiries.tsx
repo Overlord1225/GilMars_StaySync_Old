@@ -255,13 +255,15 @@ export default function AdminInquiries() {
       <PageHeader
         title="Inquiries"
         actions={
-          <Button
-            variant="outline"
-            disabled={unresolved.length === 0 || busyId === "bulk"}
-            onClick={() => setBulkOpen(true)}
-          >
-            Resolve shown ({unresolved.length})
-          </Button>
+          unresolved.length > 0 ? (
+            <Button
+              variant="outline"
+              disabled={busyId === "bulk"}
+              onClick={() => setBulkOpen(true)}
+            >
+              Resolve shown ({unresolved.length})
+            </Button>
+          ) : undefined
         }
       />
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -310,9 +312,11 @@ export default function AdminInquiries() {
         <EmptyState
           headingLevel={2}
           title={
-            rows.length
-              ? "No inquiries match these filters."
-              : "No inquiries yet."
+            !rows.length
+              ? "No inquiries yet."
+              : filterStatus === "open" && tab === "all"
+                ? "No open inquiries."
+                : "No inquiries match these filters."
           }
           action={
             rows.length ? (

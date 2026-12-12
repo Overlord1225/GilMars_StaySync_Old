@@ -334,7 +334,9 @@ export default function StaffManagement() {
                       )}
                       <Button
                         className="h-11 w-32"
-                        variant={profile.is_active ? "danger" : "outline"}
+                        variant={
+                          profile.is_active ? "dangerOutline" : "outline"
+                        }
                         disabled={savingId === profile.id}
                         loading={savingId === profile.id}
                         onClick={() =>
