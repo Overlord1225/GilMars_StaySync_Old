@@ -5,11 +5,9 @@ import { Button } from "@/components/ui/Button";
 import { useDismissDetails } from "@/components/layout/useDismissDetails";
 import { useSignOut } from "@/components/layout/useSignOut";
 import { BrandMark } from "@/components/ui/BrandMark";
-import { Modal } from "@/components/ui/Modal";
 import { ThemeSwitch } from "@/components/ui/ThemeSwitch";
 import { NotificationBell } from "@/components/admin/NotificationBell";
 import { useStaffNotifications } from "@/hooks/useStaffNotifications";
-import { useAdminShortcuts } from "@/hooks/useAdminShortcuts";
 
 type NavLinks = readonly (readonly [string, string])[];
 
@@ -27,22 +25,7 @@ const adminLinks: NavLinks = [
   ...setupLinks,
 ];
 
-// `g` then the key goes to the page. Keep in step with the nav above.
-const adminShortcuts = {
-  d: "/admin",
-  r: "/admin/reservations",
-  i: "/admin/inquiries",
-  g: "/admin/guests",
-};
 // The owner is also a special admin: owner pages first, then every admin page.
-const superShortcuts = {
-  d: "/super",
-  r: "/admin/reservations",
-  i: "/admin/inquiries",
-  a: "/super/accounts",
-  l: "/super/audit",
-};
-
 // Most used first. Accounts covers guests, so the owner has no Guests page.
 const superLinks: NavLinks = [
   ["Dashboard", "/super"],
@@ -64,8 +47,6 @@ export function AdminLayout() {
   const isSuper = user?.role === "super_admin";
   const home = isSuper ? "/super" : "/admin";
   const pages = isSuper ? superLinks : adminLinks;
-  const shortcuts = isSuper ? superShortcuts : adminShortcuts;
-  const { helpOpen, setHelpOpen } = useAdminShortcuts(shortcuts);
   // Close the mobile menu after navigating.
   useEffect(() => {
     menuRef.current?.removeAttribute("open");
@@ -88,16 +69,6 @@ export function AdminLayout() {
       <NavLink to={`${home}/account`} className={utilityClass}>
         My account
       </NavLink>
-      <button
-        type="button"
-        className={`${utilityClass} hidden justify-between lg:flex`}
-        onClick={() => setHelpOpen(true)}
-      >
-        Keyboard shortcuts
-        <kbd className="rounded-control border border-rule-strong px-1.5 text-xs">
-          ?
-        </kbd>
-      </button>
       <ThemeSwitch className="mt-1 hidden self-start lg:inline-flex" />
     </div>
   );
@@ -197,30 +168,6 @@ export function AdminLayout() {
           </div>
         </main>
       </div>
-      <Modal
-        open={helpOpen}
-        onClose={() => setHelpOpen(false)}
-        title="Keyboard shortcuts"
-      >
-        <p className="text-sm text-ink-muted">
-          Press <kbd>g</kbd>, then a key, to jump to a page. Press <kbd>?</kbd>{" "}
-          to open or close this list.
-        </p>
-        <p className="mt-3 text-sm text-ink-muted">
-          On Reservations: <kbd>j</kbd> / <kbd>k</kbd> pick a row, <kbd>c</kbd>{" "}
-          confirms it, <kbd>p</kbd> jumps to its payment reference.
-        </p>
-        <dl className="mt-3 grid grid-cols-[3rem_1fr] gap-y-1 text-sm">
-          {Object.entries(shortcuts).map(([key, to]) => (
-            <div key={key} className="contents">
-              <dt>
-                <kbd>g</kbd> <kbd>{key}</kbd>
-              </dt>
-              <dd>{pages.find(([, path]) => path === to)?.[0] ?? to}</dd>
-            </div>
-          ))}
-        </dl>
-      </Modal>
     </div>
   );
 }
