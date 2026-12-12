@@ -421,6 +421,11 @@ function ReservationItem({
           </div>
         )}
         {note && <p className="text-sm text-ink">{note}</p>}
+        {(row.status === "pending" || row.status === "confirmed") && (
+          <p className="no-print text-sm text-ink-muted">
+            The confirmation email may land in your spam folder.
+          </p>
+        )}
         {canPay && (
           <details
             open={!row.payment_reference}

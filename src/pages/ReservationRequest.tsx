@@ -372,6 +372,9 @@ export default function ReservationRequest() {
               are not held until GilMars verifies the payment. A request with no
               reference number expires after {rules.pending_expiry_hours} hours.
             </p>
+            <p className="mt-1 text-sm text-ink-muted">
+              The confirmation email may land in your spam folder.
+            </p>
           </div>
           <PaymentPanel
             reservationId={requestId}
