@@ -39,6 +39,7 @@ import {
   recordReservationDeposit,
 } from "@/lib/db";
 import { addDays, todayManila } from "@/lib/dates";
+import { earlierReference } from "@/lib/reservationOrder";
 import { categoryLabels } from "@/lib/inquiryLabels";
 import { formatCurrency, formatStayDate } from "@/lib/format";
 import { isDayTour } from "@/lib/pricing";
@@ -372,7 +373,10 @@ export default function AdminDashboard() {
                   render: (row) => (
                     <div className="flex flex-wrap items-center gap-2">
                       <Button
-                        disabled={busyId === row.id}
+                        disabled={
+                          busyId === row.id ||
+                          Boolean(earlierReference(row, reservations, today))
+                        }
                         loading={busyId === row.id}
                         onClick={() => setConfirmTarget(row)}
                       >
@@ -396,6 +400,11 @@ export default function AdminDashboard() {
                       >
                         View
                       </Link>
+                      {earlierReference(row, reservations, today) && (
+                        <span className="w-full text-sm text-danger-700">
+                          Another guest paid first.
+                        </span>
+                      )}
                     </div>
                   ),
                 },

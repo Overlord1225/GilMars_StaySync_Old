@@ -451,6 +451,7 @@ export type Database = {
           paid_at: string | null;
           payment_method: string | null;
           payment_reference: string | null;
+          reference_submitted_at: string | null;
           rejection_reason: string | null;
           rescheduled_at: string | null;
           stay_type: string;
