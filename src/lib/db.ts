@@ -499,14 +499,35 @@ function filteredAudit(filters: AuditFilters) {
 export async function getAuditLog(
   page: number,
   filters: AuditFilters,
-): Promise<{ rows: AuditLogEntry[]; total: number }> {
+): Promise<{
+  rows: AuditLogEntry[];
+  total: number;
+  dayTourIds: Set<string>;
+}> {
   const from = (page - 1) * AUDIT_PAGE_SIZE;
   const { data, error, count } = await filteredAudit(filters).range(
     from,
     from + AUDIT_PAGE_SIZE - 1,
   );
   if (error) throw error;
-  return { rows: data ?? [], total: count ?? 0 };
+  const rows = data ?? [];
+  // The log keeps only the stored dates, and a day tour is stored as two.
+  const ids = rows.flatMap((row) =>
+    row.target_table === "reservations" && row.target_id ? [row.target_id] : [],
+  );
+  const tours = ids.length
+    ? await supabase
+        .from("reservations")
+        .select("id")
+        .eq("stay_type", "day_tour")
+        .in("id", ids)
+    : null;
+  if (tours?.error) throw tours.error;
+  return {
+    rows,
+    total: count ?? 0,
+    dayTourIds: new Set(tours?.data?.map((row) => row.id)),
+  };
 }
 
 export async function auditLog(input: {

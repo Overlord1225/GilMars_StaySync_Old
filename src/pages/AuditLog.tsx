@@ -7,6 +7,7 @@ import { Select } from "@/components/ui/Select";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Table } from "@/components/ui/Table";
 import { AUDIT_PAGE_SIZE, getAuditLog, type AuditFilters } from "@/lib/db";
 import type { AuditLogEntry } from "@/lib/types";
 import type { Json } from "@/lib/database.types";
@@ -78,7 +79,11 @@ function detailValue(key: string, value: Json): string {
 }
 
 /** Short, readable lines from the logged workflow fields. */
-function auditDetails(details: Json | null, table: string | null): string[] {
+function auditDetails(
+  details: Json | null,
+  table: string | null,
+  dayTour: boolean,
+): string[] {
   if (!details || typeof details !== "object" || Array.isArray(details))
     return [];
   const lines: string[] = [];
@@ -86,9 +91,11 @@ function auditDetails(details: Json | null, table: string | null): string[] {
   const checkOut = details.check_out;
   if (typeof checkIn === "string")
     lines.push(
-      typeof checkOut === "string"
-        ? `${formatStayDate(checkIn)} to ${formatStayDate(checkOut)}`
-        : formatStayDate(checkIn),
+      dayTour
+        ? `${formatStayDate(checkIn)}, day tour`
+        : typeof checkOut === "string"
+          ? `${formatStayDate(checkIn)} to ${formatStayDate(checkOut)}`
+          : formatStayDate(checkIn),
     );
   const previous = details.previous;
   const updates = details.updates;
@@ -133,6 +140,7 @@ export default function AuditLog() {
     key: string;
     rows: AuditLogEntry[];
     total: number;
+    dayTourIds: Set<string>;
   } | null>(null);
   const [error, setError] = useState(false);
   const requestKey = `${page}|${JSON.stringify(applied)}`;
@@ -248,67 +256,59 @@ export default function AuditLog() {
         />
       ) : (
         <>
-          <div
-            className="overflow-x-auto rounded-card border border-rule bg-surface"
-            tabIndex={0}
-            role="region"
-            aria-label="Audit log entries"
-          >
-            <table className="w-full min-w-[44rem] text-left text-sm">
-              <caption className="sr-only">Audit log entries</caption>
-              <thead className="border-b border-rule bg-paper text-ink-muted">
-                <tr>
-                  <th scope="col" className="px-4 py-3 font-semibold">
-                    When
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-semibold">
-                    Actor
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-semibold">
-                    Action
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-semibold">
-                    Details
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {data?.rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="border-b border-rule last:border-0"
-                  >
-                    <td className="whitespace-nowrap px-4 py-3">
-                      {whenFormat.format(new Date(row.created_at))}
-                    </td>
-                    <td className="px-4 py-3">
-                      {row.actor_email}
+          <Table
+            caption="Audit log entries"
+            rows={data?.rows ?? []}
+            getRowKey={(row) => String(row.id)}
+            columns={[
+              {
+                key: "when",
+                header: "When",
+                render: (row) => whenFormat.format(new Date(row.created_at)),
+              },
+              {
+                key: "actor",
+                header: "Actor",
+                render: (row) => (
+                  <>
+                    <span className="break-all">{row.actor_email}</span>
+                    <span className="block text-sm text-ink-muted">
+                      {ROLE_LABELS[row.actor_role ?? ""] ?? row.actor_role}
+                    </span>
+                  </>
+                ),
+              },
+              {
+                key: "action",
+                header: "Action",
+                render: (row) => (
+                  <>
+                    {actionLabel(row.action)}
+                    {row.target_table && (
                       <span className="block text-sm text-ink-muted">
-                        {ROLE_LABELS[row.actor_role ?? ""] ?? row.actor_role}
+                        {TARGET_LABELS[row.target_table] ?? row.target_table}
                       </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      {actionLabel(row.action)}
-                      {row.target_table && (
-                        <span className="block text-sm text-ink-muted">
-                          {TARGET_LABELS[row.target_table] ?? row.target_table}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-ink-muted">
-                      {auditDetails(row.target_details, row.target_table).map(
-                        (line) => (
-                          <span key={line} className="block">
-                            {line}
-                          </span>
-                        ),
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    )}
+                  </>
+                ),
+              },
+              {
+                key: "details",
+                header: "Details",
+                className: "text-ink-muted",
+                render: (row) =>
+                  auditDetails(
+                    row.target_details,
+                    row.target_table,
+                    data?.dayTourIds.has(row.target_id ?? "") ?? false,
+                  ).map((line) => (
+                    <span key={line} className="block">
+                      {line}
+                    </span>
+                  )),
+              },
+            ]}
+          />
           <Pagination
             page={page}
             pageCount={pageCount}
