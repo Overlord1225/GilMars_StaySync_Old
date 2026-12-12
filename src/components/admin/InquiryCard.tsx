@@ -358,7 +358,7 @@ export function InquiryCard({
           </Button>
           <Button
             type="button"
-            variant="danger"
+            variant="dangerOutline"
             className="sm:ml-auto"
             disabled={busy}
             onClick={onDelete}

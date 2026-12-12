@@ -255,7 +255,7 @@ export function GuestList({
                   )}
                 </div>
                 <Button
-                  variant={profile.is_active ? "danger" : "outline"}
+                  variant={profile.is_active ? "dangerOutline" : "outline"}
                   onClick={() => setTarget(profile)}
                 >
                   {profile.is_active ? "Deactivate" : "Reactivate"}

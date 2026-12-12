@@ -1,5 +1,11 @@
 export type Variant =
-  "primary" | "secondary" | "outline" | "ghost" | "danger" | "link";
+  | "primary"
+  | "secondary"
+  | "outline"
+  | "ghost"
+  | "danger"
+  | "dangerOutline"
+  | "link";
 
 // One shared look and motion for every button and link-styled button:
 // 6px radius, no lift, one firm press on click. `not-disabled:` (instead of
@@ -20,6 +26,9 @@ export const variants: Record<Exclude<Variant, "link">, string> = {
     "border border-rule-strong bg-surface text-ink not-disabled:hover:border-brand not-disabled:hover:bg-brand-light not-disabled:hover:text-brand-dark not-disabled:active:bg-brand-light disabled:opacity-55",
   ghost:
     "text-ink-muted not-disabled:hover:bg-brand-light not-disabled:hover:text-brand-dark not-disabled:active:bg-brand-light disabled:opacity-55",
+  // Destructive actions in lists: quiet until the confirm dialog.
+  dangerOutline:
+    "border border-rule-strong bg-surface text-danger-700 not-disabled:hover:border-danger-700 not-disabled:hover:bg-danger-50 not-disabled:active:bg-danger-50 disabled:opacity-55",
   danger:
     "bg-danger-700 text-on-fill not-disabled:hover:bg-danger-800 not-disabled:hover:shadow-soft not-disabled:active:bg-danger-800 disabled:bg-danger-50 disabled:text-danger-800",
 };

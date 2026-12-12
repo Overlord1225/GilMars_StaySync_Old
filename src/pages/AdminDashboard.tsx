@@ -385,7 +385,7 @@ export default function AdminDashboard() {
                           : "Confirm"}
                       </Button>
                       <Button
-                        variant="danger"
+                        variant="dangerOutline"
                         disabled={busyId === row.id}
                         onClick={() => {
                           setRejectNote("");
