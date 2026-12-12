@@ -3,6 +3,7 @@ import { DateRangePicker } from "@/components/public/DateRangePicker";
 import { StayTypeToggle } from "@/components/public/StayTypeToggle";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -14,6 +15,7 @@ import { offersDayTour } from "@/lib/pricing";
 import { STAY_HOURS } from "@/lib/policies";
 import { addAirbnbReservation, addDateBlock, getBookingRules } from "@/lib/db";
 import { friendlyReservationError } from "@/lib/reservationErrors";
+import { requestsBeatenBy } from "@/lib/reservationOrder";
 import type { Reservation, Unit } from "@/lib/types";
 
 export type BookingPrefill = {
@@ -86,10 +88,28 @@ export function ReservationCalendar({
   );
   const dayTour = wantsDayTour && Boolean(unit && offersDayTour(unit));
   const stayType = dayTour ? "day_tour" : "overnight";
+  // How many unpaid requests staff are asked to approve rejecting.
+  const [rejecting, setRejecting] = useState(0);
 
-  async function save(event: React.FormEvent<HTMLFormElement>) {
+  function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (mode === "block" ? !form.reason.trim() : !form.guestName.trim()) return;
+    const beaten = requestsBeatenBy(
+      {
+        unit_id: unitId,
+        source: mode,
+        stay_type: mode === "block" ? "overnight" : stayType,
+        check_in: checkIn,
+        check_out: checkOut,
+      },
+      rows,
+    ).length;
+    if (beaten) setRejecting(beaten);
+    else void save();
+  }
+
+  async function save() {
+    setRejecting(0);
     setBusy(true);
     try {
       const id =
@@ -179,7 +199,7 @@ export function ReservationCalendar({
         />
         {checkIn && checkOut && (
           <form
-            onSubmit={(event) => void save(event)}
+            onSubmit={submit}
             className="grid gap-4 border-t border-rule pt-4 sm:grid-cols-2"
           >
             <div className="sm:col-span-2">
@@ -245,6 +265,15 @@ export function ReservationCalendar({
           </form>
         )}
       </div>
+      <ConfirmDialog
+        open={rejecting > 0}
+        onClose={() => setRejecting(0)}
+        onConfirm={() => void save()}
+        title="Reject unpaid requests?"
+        consequence={`Saving this rejects ${rejecting} unpaid ${rejecting === 1 ? "request" : "requests"} for these dates. Undo does not bring ${rejecting === 1 ? "it" : "them"} back.`}
+        confirmLabel="Save and reject"
+        cancelLabel="Go back"
+      />
     </Card>
   );
 }
