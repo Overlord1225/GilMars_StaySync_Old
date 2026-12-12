@@ -406,6 +406,23 @@ export default function ReservationRequest() {
                       }}
                     />
                   )}
+                  <div className="max-w-xs">
+                    <GuestStepper
+                      id="stay-guests"
+                      value={guestCount}
+                      max={unit.capacity}
+                      error={
+                        fieldError?.field === "stay-guests"
+                          ? fieldError.message
+                          : undefined
+                      }
+                      onChange={(next) => {
+                        setNumGuests(String(next));
+                        setError(null);
+                        setFieldError(null);
+                      }}
+                    />
+                  </div>
                   <div id="stay-dates" tabIndex={-1} className="space-y-2">
                     <DateRangePicker
                       checkIn={checkIn}
@@ -441,23 +458,6 @@ export default function ReservationRequest() {
                         {fieldError.message}
                       </p>
                     )}
-                  </div>
-                  <div className="max-w-xs">
-                    <GuestStepper
-                      id="stay-guests"
-                      value={guestCount}
-                      max={unit.capacity}
-                      error={
-                        fieldError?.field === "stay-guests"
-                          ? fieldError.message
-                          : undefined
-                      }
-                      onChange={(next) => {
-                        setNumGuests(String(next));
-                        setError(null);
-                        setFieldError(null);
-                      }}
-                    />
                   </div>
                   <p className="text-sm text-ink-muted">
                     Have a question about this unit?{" "}

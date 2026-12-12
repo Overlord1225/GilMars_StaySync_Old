@@ -209,75 +209,77 @@ export default function UnitDetails() {
             </Button>
           )}
         </div>
-        <section
-          aria-label={`${unit.name} photo gallery`}
-          className="relative overflow-hidden rounded-image bg-brand-light shadow-raised"
-        >
-          <div
-            key={unit.id}
-            ref={trackRef}
-            role="region"
-            tabIndex={0}
-            aria-label="Photos. Scroll or use arrow keys to see more."
-            onScroll={(event) => {
-              const track = event.currentTarget;
-              const index = Math.round(track.scrollLeft / track.clientWidth);
-              if (index !== galleryIndex) setGalleryIndex(index);
-            }}
-            className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden"
-          >
-            {images.length ? (
-              images.map((photo, index) => (
-                <button
-                  key={`${photo}-${index}`}
-                  type="button"
-                  className="aspect-hero w-full shrink-0 snap-center cursor-zoom-in sm:aspect-gallery"
-                  aria-label={`Open photo ${index + 1} of ${images.length} in full screen`}
-                  onClick={() => setLightboxOpen(true)}
-                >
-                  <StayImage
-                    src={photo}
-                    alt={`${unit.name}, photo ${index + 1} of ${images.length}`}
-                    priority={index === 0}
-                    className="size-full"
-                  />
-                </button>
-              ))
-            ) : (
-              <div className="aspect-hero w-full shrink-0 sm:aspect-gallery">
-                <StayImage alt={unit.name} className="size-full" />
+        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.25fr)_minmax(20rem,0.75fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-10">
+          <div className="min-w-0 space-y-10">
+            <section
+              aria-label={`${unit.name} photo gallery`}
+              className="relative overflow-hidden rounded-image bg-brand-light shadow-raised"
+            >
+              <div
+                key={unit.id}
+                ref={trackRef}
+                role="region"
+                tabIndex={0}
+                aria-label="Photos. Scroll or use arrow keys to see more."
+                onScroll={(event) => {
+                  const track = event.currentTarget;
+                  const index = Math.round(
+                    track.scrollLeft / track.clientWidth,
+                  );
+                  if (index !== galleryIndex) setGalleryIndex(index);
+                }}
+                className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden"
+              >
+                {images.length ? (
+                  images.map((photo, index) => (
+                    <button
+                      key={`${photo}-${index}`}
+                      type="button"
+                      className="aspect-hero w-full shrink-0 snap-center cursor-zoom-in sm:aspect-gallery"
+                      aria-label={`Open photo ${index + 1} of ${images.length} in full screen`}
+                      onClick={() => setLightboxOpen(true)}
+                    >
+                      <StayImage
+                        src={photo}
+                        alt={`${unit.name}, photo ${index + 1} of ${images.length}`}
+                        priority={index === 0}
+                        className="size-full"
+                      />
+                    </button>
+                  ))
+                ) : (
+                  <div className="aspect-hero w-full shrink-0 sm:aspect-gallery">
+                    <StayImage alt={unit.name} className="size-full" />
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          {images.length > 1 && (
-            <>
-              <button
-                type="button"
-                aria-label="Previous photo"
-                onClick={() => moveGallery(-1)}
-                className="absolute left-3 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface/95 text-brand shadow-raised transition-[background-color,transform] duration-ui ease-ui hover:scale-105 hover:bg-surface active:scale-95 motion-reduce:transform-none"
-              >
-                <ChevronLeft className="size-5" strokeWidth={1.5} />
-              </button>
-              <button
-                type="button"
-                aria-label="Next photo"
-                onClick={() => moveGallery(1)}
-                className="absolute right-3 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface/95 text-brand shadow-raised transition-[background-color,transform] duration-ui ease-ui hover:scale-105 hover:bg-surface active:scale-95 motion-reduce:transform-none"
-              >
-                <ChevronRight className="size-5" strokeWidth={1.5} />
-              </button>
-              <span
-                aria-live="polite"
-                className="absolute bottom-3 right-3 rounded-full bg-brand-dark/85 px-3 py-1.5 text-xs font-medium text-on-fill"
-              >
-                {galleryIndex + 1} / {images.length}
-              </span>
-            </>
-          )}
-        </section>
-        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.25fr)_minmax(20rem,0.75fr)] lg:gap-12">
-          <div className="space-y-10">
+              {images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous photo"
+                    onClick={() => moveGallery(-1)}
+                    className="absolute left-3 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface/95 text-brand shadow-raised transition-[background-color,transform] duration-ui ease-ui hover:scale-105 hover:bg-surface active:scale-95 motion-reduce:transform-none"
+                  >
+                    <ChevronLeft className="size-5" strokeWidth={1.5} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next photo"
+                    onClick={() => moveGallery(1)}
+                    className="absolute right-3 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface/95 text-brand shadow-raised transition-[background-color,transform] duration-ui ease-ui hover:scale-105 hover:bg-surface active:scale-95 motion-reduce:transform-none"
+                  >
+                    <ChevronRight className="size-5" strokeWidth={1.5} />
+                  </button>
+                  <span
+                    aria-live="polite"
+                    className="absolute bottom-3 right-3 rounded-full bg-brand-dark/85 px-3 py-1.5 text-xs font-medium text-on-fill"
+                  >
+                    {galleryIndex + 1} / {images.length}
+                  </span>
+                </>
+              )}
+            </section>
             <section className="reveal border-t border-rule-strong pt-6">
               <h2 className="font-heading text-3xl text-brand-dark sm:text-4xl">
                 About this unit
@@ -339,6 +341,17 @@ export default function UnitDetails() {
                 </p>
               )}
             </section>
+          </div>
+
+          <BookingPanel
+            unit={unit}
+            rules={rules}
+            booking={booking}
+            isStaff={isStaff}
+            className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:[@media(min-height:64rem)]:sticky lg:[@media(min-height:64rem)]:top-24"
+          />
+
+          <div className="min-w-0 space-y-10">
             <section className="reveal border-t border-rule-strong pt-6">
               <h2 className="font-heading text-3xl text-brand-dark sm:text-4xl">
                 What this unit offers
@@ -404,14 +417,6 @@ export default function UnitDetails() {
               </p>
             </section>
           </div>
-
-          <BookingPanel
-            unit={unit}
-            rules={rules}
-            booking={booking}
-            isStaff={isStaff}
-            className="lg:sticky lg:top-24"
-          />
         </div>
         <div
           inert={panelInView}
