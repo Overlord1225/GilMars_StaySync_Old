@@ -621,7 +621,7 @@ export default function AdminReservations() {
               <option value="all">All units</option>
               {units.map((unit) => (
                 <option key={unit.id} value={unit.id}>
-                  {unit.name}
+                  {displayUnitName(unit.name)}
                 </option>
               ))}
             </Select>

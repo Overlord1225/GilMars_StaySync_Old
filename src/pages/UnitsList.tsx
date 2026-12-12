@@ -56,11 +56,14 @@ export default function UnitsList() {
       <div className="reveal mx-auto max-w-7xl space-y-8 lg:space-y-10">
         <PageHeader
           title="Our units"
-          breadcrumbs={[{ label: "Home", href: "/" }, { label: "Our units" }]}
           actions={
             user ? (
               <Link
-                className={buttonClass("outline")}
+                // The desktop header already links a guest to reservations.
+                className={buttonClass(
+                  "outline",
+                  user.role === "guest" ? "md:hidden" : "",
+                )}
                 to={user.role ? roleHome(user.role) : "/"}
               >
                 {user.role === "guest"

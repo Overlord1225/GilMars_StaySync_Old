@@ -23,7 +23,9 @@ function Column({
       <h2 id={id} className="font-heading text-lg font-medium text-on-band">
         {title}
       </h2>
-      <ul className="mt-2">
+      <ul
+        className={`mt-2 ${className ? "grid grid-cols-2 gap-x-6 lg:block" : ""}`}
+      >
         {links.map((l) => (
           <li key={`${l.to}-${l.label}`}>
             <Link to={l.to} className={linkClass}>
@@ -43,8 +45,8 @@ export function SiteFooter() {
 
   return (
     <>
-      <footer className="bg-band px-4 py-12 text-sm text-on-band sm:px-6 lg:px-8">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
+      <footer className="bg-band px-4 py-8 sm:py-12 text-sm text-on-band sm:px-6 lg:px-8">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-6 sm:gap-y-8 lg:grid-cols-4">
           <div className="col-span-2 space-y-3 lg:col-span-1">
             <Link
               to="/"
@@ -55,7 +57,7 @@ export function SiteFooter() {
                 GilMars StaySync
               </span>
             </Link>
-            <p className="max-w-xs text-on-band/80">
+            <p className="hidden max-w-xs text-on-band/80 sm:block">
               Reserve a GilMars stay and contact our team about dates and
               reservations.
             </p>
@@ -87,8 +89,10 @@ export function SiteFooter() {
             className="col-span-2 lg:col-span-1"
             title="Guest resources"
             links={[
-              // Guests already have this under "Your account".
-              ...(role ? [] : [{ label: "Inquire now", to: "/inquire" }]),
+              // Staff do not send inquiries.
+              ...(role && role !== "guest"
+                ? []
+                : [{ label: "Inquire now", to: "/inquire" }]),
               { label: "House rules", to: "/house-rules" },
               { label: "Cancellation policy", to: "/cancellation-policy" },
               { label: "Terms of Service & Privacy Policy", to: "/terms" },

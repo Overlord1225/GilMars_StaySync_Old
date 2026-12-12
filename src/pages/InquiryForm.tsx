@@ -6,6 +6,7 @@ import { useAuth } from "../features/auth/useAuth";
 import { getActiveUnits, submitInquiry } from "../lib/db";
 import { addDays, dateParam, todayManila } from "../lib/dates";
 import { offersDayTour } from "../lib/pricing";
+import { displayUnitName } from "../lib/format";
 import { GuestStepper } from "../components/public/GuestStepper";
 import { StayTypeToggle } from "../components/public/StayTypeToggle";
 import { Button } from "../components/ui/Button";
@@ -82,7 +83,11 @@ export default function InquiryForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!message.trim() || !unit || saving) return;
+    if (saving) return;
+    if (!message.trim() || !unit) {
+      setError("Please choose a unit and write your message.");
+      return;
+    }
     if (dayTour === false && checkOut && (!date || checkOut <= date)) {
       setError("Please choose a check-out date after the check-in date.");
       return;
@@ -115,12 +120,10 @@ export default function InquiryForm() {
     }
   }
 
-  const breadcrumbs = [{ label: "Home", href: "/" }, { label: "Inquire now" }];
-
   if (sent)
     return (
       <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6">
-        <PageHeader title="Message sent" breadcrumbs={breadcrumbs} />
+        <PageHeader title="Message sent" />
         <Card className="space-y-4 p-5 sm:p-7">
           <p className="whitespace-pre-wrap text-sm leading-6 text-ink">
             {message}
@@ -143,7 +146,7 @@ export default function InquiryForm() {
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6">
       <Head title="Inquire now" />
-      <PageHeader title="Inquire now" breadcrumbs={breadcrumbs} />
+      <PageHeader title="Inquire now" />
       <Card className="p-5 sm:p-7">
         <form onSubmit={(event) => void submit(event)} className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -184,7 +187,7 @@ export default function InquiryForm() {
             <option value="">Choose a unit</option>
             {units.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name}
+                {displayUnitName(item.name)}
               </option>
             ))}
           </Select>
@@ -260,11 +263,7 @@ export default function InquiryForm() {
             </p>
           )}
           <div className="flex justify-end">
-            <Button
-              type="submit"
-              loading={saving}
-              disabled={saving || !message.trim() || !unit}
-            >
+            <Button type="submit" loading={saving} disabled={saving}>
               Send inquiry
             </Button>
           </div>
