@@ -73,7 +73,7 @@ BEGIN
   INSERT INTO fx VALUES
     ('G1', v_g1::text), ('ADM', v_adm::text), ('UNIT', v_unit::text),
     ('A', v_a::text), ('B', v_b::text), ('OLD', v_old::text), ('FUT', v_future::text), ('DONE', v_done::text),
-    ('D1', (t + 200)::text), ('D2', (t + 202)::text), ('E1', (t + 220)::text), ('E2', (t + 222)::text);
+    ('D1', (t + 200)::text), ('D2', (t + 202)::text), ('E1', (t + 100)::text), ('E2', (t + 102)::text);
 
   -- A: paid request. B: unpaid rival. C: rival that already sent a reference.
   INSERT INTO public.reservations (id, unit_id, guest_id, source, check_in, check_out, num_guests, status, deposit_amount, payment_reference, payment_method, paid_at, manual_guest_name)
