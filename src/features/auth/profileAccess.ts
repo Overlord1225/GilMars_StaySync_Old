@@ -13,6 +13,16 @@ export function isCurrentAuthRequest(
   return requestVersion === currentVersion;
 }
 
+/**
+ * Pages reset their forms when the profile or user object changes, so a
+ * background reload that brings the same values keeps the old object.
+ */
+export function keepIfSame<T>(previous: T | null, next: T): T {
+  return previous !== null && JSON.stringify(previous) === JSON.stringify(next)
+    ? previous
+    : next;
+}
+
 /** Thrown at sign-in when the account exists but staff deactivated it. */
 export class AccountDeactivatedError extends Error {
   readonly reason: string | null;

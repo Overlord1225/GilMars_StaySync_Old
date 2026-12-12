@@ -314,8 +314,10 @@ function ReservationItem({
   // Staff-shared instructions replace the "will be shared" line.
   const note = stayInfo
     ? null
-    : bookingNote(row, paymentDeadline(row, expiryHours));
-  const canPay = row.status === "pending" && !row.paid_at;
+    : bookingNote(row, paymentDeadline(row, expiryHours), todayManila());
+  // A passed check-in cannot be confirmed, so no payment is asked for.
+  const canPay =
+    row.status === "pending" && !row.paid_at && row.check_in >= todayManila();
   const itemRef = useRef<HTMLLIElement>(null);
 
   function printConfirmation() {

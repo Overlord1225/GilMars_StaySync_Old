@@ -5,6 +5,7 @@ import {
   deactivatedMessage,
   hasActiveProfile,
   isCurrentAuthRequest,
+  keepIfSame,
 } from "./profileAccess";
 
 const profile = { is_active: true } as Profile;
@@ -24,6 +25,19 @@ describe("isCurrentAuthRequest", () => {
   it("accepts the latest request and rejects a result superseded by a newer auth event", () => {
     expect(isCurrentAuthRequest(4, 4)).toBe(true);
     expect(isCurrentAuthRequest(3, 4)).toBe(false);
+  });
+});
+
+describe("keepIfSame", () => {
+  it("keeps the old object when a reload brings the same values", () => {
+    const before = { ...profile };
+    expect(keepIfSame(before, { ...profile })).toBe(before);
+  });
+
+  it("takes the new object when something changed or was missing", () => {
+    const next = { ...profile, is_active: false };
+    expect(keepIfSame(profile, next)).toBe(next);
+    expect(keepIfSame(null, next)).toBe(next);
   });
 });
 
