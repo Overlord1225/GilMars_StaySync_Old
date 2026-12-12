@@ -271,40 +271,6 @@ export default function AdminReservations() {
     currentPage * PAGE_SIZE,
   );
 
-  // j/k pick a row, c confirms it, p jumps to its payment reference.
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const pageIds = pageReservations.map((row) => row.id).join(",");
-  useEffect(() => {
-    const ids = pageIds ? pageIds.split(",") : [];
-    const onKey = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const el = event.target as HTMLElement | null;
-      if (
-        el?.closest("input, textarea, select, [contenteditable], [role=dialog]")
-      )
-        return;
-      const at = selectedId ? ids.indexOf(selectedId) : -1;
-      if (event.key === "j" || event.key === "k") {
-        const next =
-          ids[at + (event.key === "j" ? 1 : -1)] ?? ids[Math.max(at, 0)];
-        if (!next) return;
-        setSelectedId(next);
-        document
-          .querySelector(`[data-row-id="${next}"]`)
-          ?.scrollIntoView({ block: "nearest" });
-      } else if (selectedId && event.key === "c") {
-        document
-          .querySelector<HTMLButtonElement>(`[data-confirm="${selectedId}"]`)
-          ?.click();
-      } else if (selectedId && event.key === "p") {
-        event.preventDefault();
-        document.getElementById(`reference-${selectedId}`)?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pageIds, selectedId]);
-
   const guestName = (row: Reservation) =>
     row.guest_id
       ? (guestNames.get(row.guest_id) ?? "Guest")
@@ -765,9 +731,7 @@ export default function AdminReservations() {
                 return (
                   <tbody
                     key={row.id}
-                    data-row-id={row.id}
-                    aria-current={selectedId === row.id ? "true" : undefined}
-                    className={`mb-3 block rounded-card border border-rule md:mb-0 md:table-row-group md:rounded-none md:border-0 md:border-b ${selectedId === row.id ? "bg-brand-light/50" : "bg-surface md:bg-transparent"}`}
+                    className="mb-3 block rounded-card border border-rule bg-surface md:mb-0 md:table-row-group md:rounded-none md:border-0 md:border-b md:bg-transparent"
                   >
                     <tr className="block align-top md:table-row">
                       <th
@@ -846,7 +810,6 @@ export default function AdminReservations() {
                           {row.status === "pending" && (
                             <>
                               <Button
-                                data-confirm={row.id}
                                 disabled={busyId === row.id}
                                 loading={busyId === row.id}
                                 onClick={() => setConfirmTarget(row)}
