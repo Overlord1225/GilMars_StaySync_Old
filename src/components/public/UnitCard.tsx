@@ -72,7 +72,7 @@ export function UnitCard({
           )}
           <div className="mt-auto flex justify-end border-t border-rule pt-4">
             <span className="inline-flex min-h-11 items-center rounded-control bg-action px-4 text-sm font-medium text-on-action transition-colors duration-ui ease-ui group-hover:bg-action-hover">
-              View and book
+              Check dates
             </span>
           </div>
         </div>
