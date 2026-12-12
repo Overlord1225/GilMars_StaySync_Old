@@ -19,7 +19,7 @@ import {
 import { ReviewForm } from "../components/public/ReviewForm";
 import { nightsBetween, todayManila } from "../lib/dates";
 import { formatCurrency, formatStayDate } from "../lib/format";
-import { isDayTour, stayTotal } from "../lib/pricing";
+import { isDayTour } from "../lib/pricing";
 import { PaymentPanel } from "../components/public/PaymentPanel";
 import { bookingCode, bookingNote } from "../lib/booking";
 import { STAY_HOURS } from "../lib/policies";
@@ -402,13 +402,11 @@ function ReservationItem({
           {bookingCode(row.id)} ·{" "}
           {STAY_HOURS[isDayTour(row.stay_type) ? "day_tour" : "overnight"]}
         </p>
-        {unit && (
+        {row.quoted_total !== null && (
           <p className="text-sm tabular-nums text-ink">
             Total{" "}
             <span className="font-medium">
-              {formatCurrency(
-                stayTotal(unit, row.num_guests, row.stay_type, nights),
-              )}
+              {formatCurrency(row.quoted_total)}
             </span>
           </p>
         )}

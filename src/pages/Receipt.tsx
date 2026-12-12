@@ -11,8 +11,7 @@ import { bookingCode } from "@/lib/booking";
 import { getActiveUnits, getReservationsByGuest } from "@/lib/db";
 import { formatCurrency, formatStayDate } from "@/lib/format";
 import { CLEANING_FEE, SECURITY_DEPOSIT, STAY_HOURS } from "@/lib/policies";
-import { isDayTour, stayTotal } from "@/lib/pricing";
-import { nightsBetween } from "@/lib/dates";
+import { isDayTour } from "@/lib/pricing";
 import type { Reservation, Unit } from "@/lib/types";
 
 export default function Receipt() {
@@ -77,14 +76,7 @@ export default function Receipt() {
       />
     );
 
-  const total = unit
-    ? stayTotal(
-        unit,
-        row.num_guests,
-        row.stay_type,
-        nightsBetween(row.check_in, row.check_out),
-      )
-    : null;
+  const total = row.quoted_total;
   const paid = row.deposit_amount ?? 0;
   const dayTour = isDayTour(row.stay_type);
   const lines: [string, string][] = [

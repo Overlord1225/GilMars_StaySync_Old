@@ -42,17 +42,6 @@ export function dayTourRate(unit: DayTourRates, guests: number): number {
   return four + (unit.day_tour_extra_guest_fee ?? 0) * (guests - 4);
 }
 
-// Rate used for one unit of stay: the nightly rate, or the flat day-tour price.
-export function stayRate(
-  unit: Rates & DayTourRates,
-  guests: number,
-  stayType: string | null | undefined,
-): number {
-  return isDayTour(stayType)
-    ? dayTourRate(unit, guests)
-    : nightlyRate(unit, guests);
-}
-
 export function isDayTour(stayType: string | null | undefined): boolean {
   return stayType === "day_tour";
 }

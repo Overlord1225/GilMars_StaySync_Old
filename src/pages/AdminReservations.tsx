@@ -54,7 +54,7 @@ import {
 } from "@/lib/reservationOrder";
 import { formatCurrency, formatStayDate, formatTimestamp } from "@/lib/format";
 import { nightsBetween, todayManila } from "@/lib/dates";
-import { isDayTour, stayRate, stayTotal } from "@/lib/pricing";
+import { isDayTour } from "@/lib/pricing";
 import type {
   Profile,
   Reservation,
@@ -237,10 +237,6 @@ export default function AdminReservations() {
   useReservationsRealtime(() => setRefresh((value) => value + 1));
   useRefreshOnFocus(() => setRefresh((value) => value + 1));
 
-  const unitsById = useMemo(
-    () => new Map(units.map((unit) => [unit.id, unit])),
-    [units],
-  );
   const unitNames = useMemo(
     () => new Map(units.map((unit) => [unit.id, unit.name])),
     [units],
@@ -726,12 +722,9 @@ export default function AdminReservations() {
                   checkOut: row.check_out,
                   reason: "",
                 };
-                const unit = unitsById.get(row.unit_id);
                 const earlier = earlierReference(row, rows, todayManila());
                 const nights = nightsBetween(row.check_in, row.check_out);
-                const total = unit
-                  ? stayTotal(unit, row.num_guests, row.stay_type, nights)
-                  : 0;
+                const total = row.quoted_total;
                 const needsPayment =
                   row.source === "staysync" &&
                   row.status === "pending" &&
@@ -776,11 +769,11 @@ export default function AdminReservations() {
                             · {row.num_guests}{" "}
                             {row.num_guests === 1 ? "guest" : "guests"}
                           </span>
-                          {unit && row.source === "staysync" && (
+                          {total !== null && row.source === "staysync" && (
                             <span className="block text-ink-muted">
                               {isDayTour(row.stay_type)
                                 ? formatCurrency(total)
-                                : `${formatCurrency(stayRate(unit, row.num_guests, row.stay_type))} / night · ${formatCurrency(total)}`}
+                                : `${formatCurrency(total / nights)} / night · ${formatCurrency(total)}`}
                             </span>
                           )}
                         </div>
