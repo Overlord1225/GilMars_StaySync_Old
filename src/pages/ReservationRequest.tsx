@@ -103,12 +103,6 @@ export default function ReservationRequest() {
       .then((bookingRules) => {
         if (!mounted) return;
         setRules(bookingRules);
-        if (!checkInParam)
-          setCheckIn(earliestCheckIn(bookingRules.min_advance_days));
-        if (!checkOutParam)
-          setCheckOut(
-            addDays(earliestCheckIn(bookingRules.min_advance_days), 1),
-          );
       })
       .catch(() => {
         if (mounted)
@@ -122,7 +116,7 @@ export default function ReservationRequest() {
     return () => {
       mounted = false;
     };
-  }, [unitId, user, checkInParam, checkOutParam, retry]);
+  }, [unitId, user, retry]);
 
   useEffect(() => {
     if (!unitId || !user) return;
