@@ -3,7 +3,7 @@
 // accuracy_db_check.sql runs inside one rolled-back transaction, so it cannot show two
 // staff confirming at the same moment. This script uses two separate database sessions:
 //
-//   1. Create a throwaway inactive unit and two overlapping PENDING Airbnb reservations.
+//   1. Create a throwaway unit (active, so visible on the site during the run) and two overlapping PENDING Airbnb reservations.
 //   2. Session A and session B each BEGIN and act as an admin.
 //   3. A calls confirm_reservation(r1) and keeps its transaction open.
 //   4. B calls confirm_reservation(r2). It must block on A (the per-unit advisory lock).
@@ -68,7 +68,7 @@ try {
 
   await setup.query(
     `INSERT INTO public.units (id, name, description, capacity, price_per_night, amenities, image_urls, is_active)
-     VALUES ($1, 'CONCURRENCY CHECK UNIT (deleted after run)', 'Throwaway unit', 4, 1, ARRAY[]::text[], ARRAY[]::text[], false)`,
+     VALUES ($1, 'CONCURRENCY CHECK UNIT (deleted after run)', 'Throwaway unit', 4, 1, ARRAY[]::text[], ARRAY[]::text[], true)`,
     [unitId],
   );
   unitCreated = true;

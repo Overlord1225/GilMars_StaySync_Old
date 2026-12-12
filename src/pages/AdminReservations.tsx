@@ -51,6 +51,7 @@ import {
   datesTaken,
   earlierReference,
   sortForStaff,
+  requestsBeatenBy,
 } from "@/lib/reservationOrder";
 import { formatCurrency, formatStayDate, formatTimestamp } from "@/lib/format";
 import { addDays, manilaDate, nightsBetween, todayManila } from "@/lib/dates";
@@ -428,6 +429,25 @@ export default function AdminReservations() {
     } finally {
       setBusyId(null);
     }
+  }
+
+  // The database rejects unpaid requests on the new dates; say so before moving.
+  function rescheduleConsequence() {
+    const base =
+      "The stay moves to the new dates and the old dates open up. The reason is added to the record.";
+    const draft = rescheduleTarget && reschedule[rescheduleTarget.id];
+    if (!rescheduleTarget || !draft) return base;
+    const beaten = requestsBeatenBy(
+      {
+        ...rescheduleTarget,
+        check_in: draft.checkIn,
+        check_out: draft.checkOut,
+      },
+      rows,
+    ).length;
+    return beaten
+      ? `${base} It also rejects ${beaten} unpaid ${beaten === 1 ? "request" : "requests"} for the new dates.`
+      : base;
   }
 
   async function saveReschedule(row: Reservation) {
@@ -1220,7 +1240,7 @@ export default function AdminReservations() {
           if (target) void saveReschedule(target);
         }}
         title="Move this confirmed stay?"
-        consequence="The stay moves to the new dates and the old dates open up. The reason is added to the record."
+        consequence={rescheduleConsequence()}
         confirmLabel="Move stay"
         tone="primary"
         cancelLabel="Keep dates"
