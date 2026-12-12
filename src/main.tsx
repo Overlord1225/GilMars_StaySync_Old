@@ -8,8 +8,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ToastProvider } from "./components/ui/ToastProvider";
 
 import { initTheme } from "./lib/theme";
+import { reloadOnStaleChunk } from "./lib/staleChunk";
 
 initTheme();
+window.addEventListener("vite:preloadError", () =>
+  reloadOnStaleChunk(
+    () => sessionStorage,
+    () => window.location.reload(),
+  ),
+);
 
 const queryClient = new QueryClient();
 
