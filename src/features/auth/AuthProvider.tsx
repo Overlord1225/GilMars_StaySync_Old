@@ -18,6 +18,7 @@ import {
   AccountDeactivatedError,
   hasActiveProfile,
   isCurrentAuthRequest,
+  keepIfSame,
 } from "./profileAccess";
 
 function toAuthUser(user: User, profile: Profile | null): AuthUser {
@@ -88,6 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const readProfileForSession = async (
       nextSession: Session,
       version: number,
+      // A background reload keeps the page mounted and survives a failed read.
+      background = false,
     ) => {
       if (!active || !isCurrentAuthRequest(version, authVersion.current))
         return;
@@ -109,11 +112,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           accessToken: nextSession.access_token,
         };
         setSession(nextSession);
-        setProfile(nextProfile);
-        setUser(toAuthUser(nextSession.user, nextProfile));
+        setProfile((previous) => keepIfSame(previous, nextProfile));
+        setUser((previous) =>
+          keepIfSame(previous, toAuthUser(nextSession.user, nextProfile)),
+        );
       } catch {
         if (!active || !isCurrentAuthRequest(version, authVersion.current))
           return;
+        if (background) return;
         clearAuthState();
         void supabase.auth.signOut();
       } finally {
@@ -151,14 +157,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         userId: nextSession.user.id,
         accessToken: nextSession.access_token,
       };
-      setLoading(true);
+      // Same person with a refreshed token (about hourly): do not unmount pages.
+      const background = loadedSession.current?.userId === nextSession.user.id;
       setSession(nextSession);
-      setUser(null);
-      setProfile(null);
+      if (!background) {
+        setLoading(true);
+        setUser(null);
+        setProfile(null);
+      }
       // Supabase recommends keeping auth callbacks synchronous. Defer profile
       // access until after the auth event has completed.
       window.setTimeout(() => {
-        void readProfileForSession(nextSession, version);
+        void readProfileForSession(nextSession, version, background);
       }, 0);
     });
 
