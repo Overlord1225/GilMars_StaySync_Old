@@ -473,19 +473,17 @@ const DAY_CLOCK: {
 
 function DayClock() {
   return (
-    <dl className="mt-8 space-y-4">
+    <div className="mt-8 space-y-4">
       {DAY_CLOCK.map((row) => (
         <div
           key={row.label}
           className="grid items-center gap-x-6 gap-y-1 sm:grid-cols-[16rem_1fr]"
         >
           <div>
-            <dt className="font-heading text-xl text-brand-dark">
-              {row.label}
-            </dt>
-            <dd className="text-sm tabular-nums text-ink-muted">{row.hours}</dd>
+            <p className="font-heading text-xl text-brand-dark">{row.label}</p>
+            <p className="text-sm tabular-nums text-ink-muted">{row.hours}</p>
           </div>
-          <dd aria-hidden="true" className="relative h-3 bg-surface">
+          <div aria-hidden="true" className="relative h-3 bg-surface">
             {row.bars.map(([start, end]) => (
               <span
                 key={start}
@@ -496,7 +494,7 @@ function DayClock() {
                 }}
               />
             ))}
-          </dd>
+          </div>
         </div>
       ))}
       <div aria-hidden="true" className="grid gap-x-6 sm:grid-cols-[16rem_1fr]">
@@ -509,7 +507,7 @@ function DayClock() {
           <span>12 AM</span>
         </p>
       </div>
-    </dl>
+    </div>
   );
 }
 
