@@ -96,7 +96,6 @@ export default function Landing() {
   const fromPrice = units?.length
     ? Math.min(...units.map((unit) => unit.price_per_night))
     : null;
-  const secondPhoto = units?.find((unit) => unit.image_urls[1])?.image_urls[1];
 
   return (
     <>
@@ -106,8 +105,8 @@ export default function Landing() {
         jsonLd={siteJsonLd(SITE_URL)}
       />
       <div className="bg-paper">
-        <section className="mx-auto grid max-w-7xl gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-12 lg:px-8 lg:pb-24 lg:pt-16">
-          <div className="lg:col-span-6">
+        <section className="mx-auto grid max-w-7xl gap-10 px-4 pb-6 pt-10 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-12 lg:px-8 lg:pb-8 lg:pt-12">
+          <div className="lg:col-span-5">
             <h1 className="text-4xl text-brand-dark sm:text-5xl lg:text-display">
               A little more room to feel at home.
             </h1>
@@ -161,24 +160,22 @@ export default function Landing() {
               </span>
             </p>
           </div>
-          <div className="relative lg:col-span-6">
+          <figure className="lg:col-span-7">
             <StayImage
               src={heroPhoto}
               alt="The Building G studio: a double bed with a pull-out bed, and a four-seat dining table"
               ratio="hero"
               priority
-              className="w-full rounded-image shadow-raised sm:ml-auto sm:w-5/6"
+              className="w-full rounded-image shadow-raised"
             />
-            {secondPhoto && (
-              <div className="absolute -bottom-10 left-0 hidden w-1/3 rounded-image border-4 border-paper shadow-raised sm:block">
-                <StayImage src={secondPhoto} alt="" ratio="hero" />
-              </div>
-            )}
-          </div>
+            <figcaption className="mt-3 text-sm text-ink-muted">
+              The studio in Building G, Unit 530.
+            </figcaption>
+          </figure>
         </section>
 
         <section aria-labelledby="units-heading" className="bg-paper">
-          <div className="reveal mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+          <div className="reveal mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2
@@ -204,19 +201,9 @@ export default function Landing() {
                 label="Loading units"
               />
             ) : (
-              <ul className="mt-8 grid gap-8 md:grid-cols-12 md:gap-10">
-                {units.map((unit, index) => (
-                  <UnitCard
-                    key={unit.id}
-                    unit={unit}
-                    to={`/units/${unit.id}`}
-                    // Offset columns: one wide card, the next narrower and lower.
-                    className={
-                      index % 2 === 0
-                        ? "md:col-span-7"
-                        : "md:col-span-5 md:mt-16"
-                    }
-                  >
+              <ul className="mt-8 grid gap-8 md:grid-cols-2 md:gap-10">
+                {units.map((unit) => (
+                  <UnitCard key={unit.id} unit={unit} to={`/units/${unit.id}`}>
                     {unit.description && (
                       <p className="text-sm leading-6 text-ink-muted">
                         {firstSentence(unit.description)}
@@ -231,182 +218,92 @@ export default function Landing() {
 
         <div className="border-y border-edge-warm bg-mango-light">
           <section
-            aria-labelledby="steps-heading"
-            className="reveal mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20"
+            aria-labelledby="rates-heading"
+            className="reveal mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20"
           >
-            <div>
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
               <h2
-                id="steps-heading"
+                id="rates-heading"
                 className="text-3xl text-brand-dark sm:text-4xl"
               >
-                How to book
+                Overnight or day tour
               </h2>
-              <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-10">
-                {[
-                  {
-                    title: "Choose your dates",
-                    text: `Select an available unit and dates at least ${minimumAdvanceDays} ${minimumAdvanceDays === 1 ? "day" : "days"} in advance.`,
-                  },
-                  {
-                    title: "Review and send",
-                    text: "Review the price breakdown, accept the Terms of Service and Privacy Policy, and send your request.",
-                  },
-                  {
-                    title: "Pay the down payment",
-                    text: `Pay the ${formatCurrency(depositAmount)} down payment by GCash QR or bank transfer and send the reference number. Your dates are held once we verify it.`,
-                  },
-                ].map((step, index) => (
-                  <li
-                    key={step.title}
-                    className="border-t-2 border-edge-warm pt-4 md:[&:nth-child(2)]:mt-10 md:[&:nth-child(3)]:mt-20"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="font-heading text-6xl tabular-nums text-action"
-                    >
-                      {index + 1}
-                    </span>
-                    <h3 className="mt-3 text-2xl text-brand-dark">
-                      {step.title}
-                    </h3>
-                    <p className="mt-2 max-w-sm text-ink-muted">{step.text}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </section>
-        </div>
-
-        <div className="border-y border-edge-warm bg-paper">
-          <section
-            aria-labelledby="pool-heading"
-            className="reveal mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-12 md:items-center md:gap-12 lg:px-8 lg:py-20"
-          >
-            <StayImage
-              src={poolPhoto}
-              alt="The pool beside the residential building, with the clubhouse and loungers"
-              ratio="tall"
-              className="rounded-image md:order-2 md:col-span-5"
-            />
-            <div className="md:order-1 md:col-span-7">
-              <h2
-                id="pool-heading"
-                className="text-3xl text-brand-dark sm:text-4xl"
-              >
-                Pool access
-              </h2>
-              <p className="mt-3 max-w-md text-ink-muted">
-                Every stay includes use of the building pool.
-              </p>
-              <dl className="mt-8 border-t-2 border-edge-warm pt-5">
-                <dt className="text-sm font-medium text-ink-muted">
-                  Pool hours
-                </dt>
-                <dd className="mt-1 font-heading text-3xl tabular-nums text-brand-dark sm:text-4xl">
-                  6:00 AM to 10:00 PM
-                </dd>
-              </dl>
-              <dl className="mt-6 grid gap-x-8 sm:grid-cols-2">
-                {[
-                  { term: "Pool pass", text: "Good for one day only." },
-                  {
-                    term: "Swimwear",
-                    text: "Bring non-cotton clothes for swimming.",
-                  },
-                  { term: "Food", text: "No eating at the pool area." },
-                ].map((rule) => (
-                  <div
-                    key={rule.term}
-                    className="border-t border-edge-warm py-4"
-                  >
-                    <dt className="font-medium text-brand-dark">{rule.term}</dt>
-                    <dd className="mt-1 text-ink-muted">{rule.text}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </section>
-        </div>
-
-        <div className="border-t border-edge-warm bg-mango-light">
-          <section
-            aria-labelledby="faq-heading"
-            className="reveal mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 md:grid-cols-12 md:gap-12 lg:px-8 lg:py-20"
-          >
-            <div className="md:col-span-4 md:self-start">
-              <h2
-                id="faq-heading"
-                className="text-3xl text-brand-dark sm:text-4xl"
-              >
-                Essential guest information
-              </h2>
-              <p className="mt-3 max-w-xs text-ink-muted">
-                Rates, schedules and fees.
-              </p>
               <Link
                 to="/help"
-                className="mt-2 inline-flex min-h-11 items-center font-medium text-brand underline"
+                className="inline-flex min-h-11 items-center font-medium text-brand underline"
               >
                 Read the FAQ
               </Link>
             </div>
-            <div className="space-y-10 md:col-span-8">
-              {units === null && (
-                <Skeleton
-                  className="h-56 w-full rounded-card"
-                  label="Loading rates"
-                />
-              )}
-              {rateTables(units ?? []).map((table) => (
-                <table
-                  key={table.names.join()}
-                  className="w-full table-fixed text-left tabular-nums"
-                >
-                  <caption className="sr-only">
-                    Rates for {table.names.join(" and ")}
-                  </caption>
-                  <thead>
-                    <tr className="border-b border-edge-warm align-top">
-                      <th scope="col" className="w-2/5 py-3 pr-2">
-                        <span className="sr-only">Guests</span>
-                      </th>
-                      {[
-                        {
-                          name: "Overnight",
-                          hours: `${CHECK_IN_TIME} to ${CHECK_OUT_TIME}`,
-                        },
-                        { name: "Day tour", hours: STAY_HOURS.day_tour },
-                      ].map((column) => (
-                        <th key={column.name} scope="col" className="py-3 pr-2">
-                          <span className="block font-heading text-xl text-brand-dark">
-                            {column.name}
-                          </span>
-                          <span className="block text-sm font-normal text-ink-muted">
-                            {column.hours}
-                          </span>
+            <DayClock />
+            <div className="mt-12 grid gap-10 lg:grid-cols-12 lg:gap-16">
+              <div className="space-y-10 lg:col-span-7">
+                {units === null && (
+                  <Skeleton
+                    className="h-56 w-full rounded-card"
+                    label="Loading rates"
+                  />
+                )}
+                {rateTables(units ?? []).map((table) => (
+                  <table
+                    key={table.names.join()}
+                    className="w-full table-fixed text-left tabular-nums"
+                  >
+                    <caption className="sr-only">
+                      Rates for {table.names.join(" and ")}
+                    </caption>
+                    <thead>
+                      <tr className="border-b border-edge-warm align-top">
+                        <th scope="col" className="w-2/5 py-3 pr-2">
+                          <span className="sr-only">Guests</span>
                         </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {table.rows.map((row) => (
-                      <tr key={row.label} className="border-b border-edge-warm">
-                        <th
-                          scope="row"
-                          className="py-3 pr-2 font-normal text-ink-muted"
-                        >
-                          {row.label}
-                        </th>
-                        <td className="py-3 pr-2 text-lg text-ink">
-                          {row.overnight}
-                        </td>
-                        <td className="py-3 text-lg text-ink">{row.dayTour}</td>
+                        {[
+                          {
+                            name: "Overnight",
+                            hours: `${CHECK_IN_TIME} to ${CHECK_OUT_TIME}`,
+                          },
+                          { name: "Day tour", hours: STAY_HOURS.day_tour },
+                        ].map((column) => (
+                          <th
+                            key={column.name}
+                            scope="col"
+                            className="py-3 pr-2"
+                          >
+                            <span className="block font-heading text-xl text-brand-dark">
+                              {column.name}
+                            </span>
+                            <span className="block text-sm font-normal text-ink-muted">
+                              {column.hours}
+                            </span>
+                          </th>
+                        ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ))}
-              <div>
+                    </thead>
+                    <tbody>
+                      {table.rows.map((row) => (
+                        <tr
+                          key={row.label}
+                          className="border-b border-edge-warm"
+                        >
+                          <th
+                            scope="row"
+                            className="py-3 pr-2 font-normal text-ink-muted"
+                          >
+                            {row.label}
+                          </th>
+                          <td className="py-3 pr-2 text-lg text-ink">
+                            {row.overnight}
+                          </td>
+                          <td className="py-3 text-lg text-ink">
+                            {row.dayTour}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ))}
+              </div>
+              <div className="lg:col-span-5">
                 <h3 className="text-2xl text-brand-dark">Fees</h3>
                 <dl className="mt-3 border-t-2 border-edge-warm">
                   {[
@@ -445,6 +342,82 @@ export default function Landing() {
           </section>
         </div>
 
+        <section
+          aria-labelledby="steps-heading"
+          className="reveal mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8 lg:py-20"
+        >
+          <div className="lg:col-span-5">
+            <StayImage
+              src={poolPhoto}
+              alt="The pool beside the residential building, with the clubhouse and loungers"
+              ratio="tall"
+              className="rounded-image"
+            />
+            <h2 className="mt-6 text-2xl text-brand-dark">Pool access</h2>
+            <p className="mt-2 text-ink-muted">
+              Every stay includes use of the building pool, 6:00 AM to 10:00 PM.
+            </p>
+            <dl className="mt-4 divide-y divide-edge-warm border-y border-edge-warm">
+              {[
+                { term: "Pool pass", text: "Good for one day only." },
+                {
+                  term: "Swimwear",
+                  text: "Bring non-cotton clothes for swimming.",
+                },
+                { term: "Food", text: "No eating at the pool area." },
+              ].map((rule) => (
+                <div
+                  key={rule.term}
+                  className="flex flex-wrap justify-between gap-x-4 py-3"
+                >
+                  <dt className="font-medium text-brand-dark">{rule.term}</dt>
+                  <dd className="text-ink-muted">{rule.text}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div className="lg:col-span-7 lg:pt-8">
+            <h2
+              id="steps-heading"
+              className="text-3xl text-brand-dark sm:text-4xl"
+            >
+              How to book
+            </h2>
+            <ol className="mt-8 border-t-2 border-edge-warm">
+              {[
+                {
+                  title: "Choose your dates",
+                  text: `Select an available unit and dates at least ${minimumAdvanceDays} ${minimumAdvanceDays === 1 ? "day" : "days"} in advance.`,
+                },
+                {
+                  title: "Review and send",
+                  text: "Review the price breakdown, accept the Terms of Service and Privacy Policy, and send your request.",
+                },
+                {
+                  title: "Pay the down payment",
+                  text: `Pay the ${formatCurrency(depositAmount)} down payment by GCash QR or bank transfer and send the reference number. Your dates are held once we verify it.`,
+                },
+              ].map((step, index) => (
+                <li
+                  key={step.title}
+                  className="grid grid-cols-[3.5rem_1fr] gap-x-4 border-b border-edge-warm py-6"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="font-heading text-5xl tabular-nums text-action"
+                  >
+                    {index + 1}
+                  </span>
+                  <div>
+                    <h3 className="text-2xl text-brand-dark">{step.title}</h3>
+                    <p className="mt-2 max-w-md text-ink-muted">{step.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
         {units && units.length > 0 && (
           <section aria-labelledby="cta-heading" className="bg-band">
             <div className="reveal mx-auto flex max-w-7xl flex-col gap-6 px-4 py-14 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
@@ -477,6 +450,66 @@ export default function Landing() {
         )}
       </div>
     </>
+  );
+}
+
+/** Start and end hour on a midnight-to-midnight day, drawn as bars. */
+const DAY_CLOCK: {
+  label: string;
+  hours: string;
+  bars: [start: number, end: number][];
+}[] = [
+  { label: "Day tour", hours: STAY_HOURS.day_tour, bars: [[8, 17]] },
+  {
+    label: "Overnight",
+    hours: `${CHECK_IN_TIME} to ${CHECK_OUT_TIME} the next day`,
+    bars: [
+      [0, 12],
+      [14, 24],
+    ],
+  },
+  { label: "Pool", hours: "6:00 AM to 10:00 PM", bars: [[6, 22]] },
+];
+
+function DayClock() {
+  return (
+    <dl className="mt-8 space-y-4">
+      {DAY_CLOCK.map((row) => (
+        <div
+          key={row.label}
+          className="grid items-center gap-x-6 gap-y-1 sm:grid-cols-[16rem_1fr]"
+        >
+          <div>
+            <dt className="font-heading text-xl text-brand-dark">
+              {row.label}
+            </dt>
+            <dd className="text-sm tabular-nums text-ink-muted">{row.hours}</dd>
+          </div>
+          <dd aria-hidden="true" className="relative h-3 bg-surface">
+            {row.bars.map(([start, end]) => (
+              <span
+                key={start}
+                className="absolute inset-y-0 bg-brand"
+                style={{
+                  left: `${(start / 24) * 100}%`,
+                  width: `${((end - start) / 24) * 100}%`,
+                }}
+              />
+            ))}
+          </dd>
+        </div>
+      ))}
+      <div aria-hidden="true" className="grid gap-x-6 sm:grid-cols-[16rem_1fr]">
+        <span />
+        <p className="flex justify-between text-xs text-ink-muted">
+          <span>12 AM</span>
+          <span>6 AM</span>
+          <span>12 noon</span>
+          <span>6 PM</span>
+          <span>12 AM</span>
+        </p>
+      </div>
+    </dl>
   );
 }
 
