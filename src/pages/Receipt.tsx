@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/features/auth/useAuth";
 import { bookingCode } from "@/lib/booking";
 import { getActiveUnits, getReservationsByGuest } from "@/lib/db";
-import { formatCurrency, formatStayDate } from "@/lib/format";
+import { formatCurrency, formatStayDate, displayUnitName } from "@/lib/format";
 import { CLEANING_FEE, SECURITY_DEPOSIT, STAY_HOURS } from "@/lib/policies";
 import { isDayTour } from "@/lib/pricing";
 import type { Reservation, Unit } from "@/lib/types";
@@ -83,7 +83,7 @@ export default function Receipt() {
   const dayTour = isDayTour(row.stay_type);
   const lines: [string, string][] = [
     ["Reference code", bookingCode(row.id)],
-    ["Unit", unit?.name ?? "GilMars stay"],
+    ["Unit", unit ? displayUnitName(unit.name) : "GilMars stay"],
     [dayTour ? "Date" : "Check-in", formatStayDate(row.check_in)],
     ...(dayTour
       ? []

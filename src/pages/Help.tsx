@@ -35,51 +35,55 @@ function questions(minDays: number, unit?: Unit) {
   const days = `${minDays} ${minDays === 1 ? "day" : "days"}`;
   return [
     {
+      group: "Booking and payment",
       title: "Is same-day booking available?",
       answer: `Same-day bookings are not available. Please choose a check-in date at least ${days} ahead; the earliest available date is shown below the calendar.`,
     },
     {
+      group: "Booking and payment",
       title: "How is the check-out date counted?",
       answer:
         "Check-out is the day you leave and is not charged as a night. For example, a stay from the 10th to the 12th is 2 nights.",
     },
     {
+      group: "Booking and payment",
       title: "How much is the down payment, and how may I pay?",
       showDeposit: true,
       answer:
         "It is non-refundable. You may pay by GCash QR or bank transfer to the accounts shown after you book, then enter the reference number in StaySync. The balance is due on or before check-in.",
     },
     {
+      group: "Booking and payment",
       title: "How are rates charged, and do you offer day tours?",
       answer: `Yes, we offer both overnight stays and day tours. ${rateSentence(unit)}Each unit’s page shows its current rates. The regular rate applies on holidays and on PH Arena concert dates.`,
     },
     {
+      group: "Your stay",
       title: "What time are check-in and check-out?",
       answer: `Check-in is at ${CHECK_IN_TIME} and check-out is at ${CHECK_OUT_TIME}, regardless of your arrival time. We are unable to offer early check-in or late check-out; any extra hour is charged at ₱300.`,
     },
     {
+      group: "Your stay",
       title: "What should I bring?",
       answer: `Please bring a valid ID for every guest, as only registered guests may stay, and non-cotton clothes for the pool. A ${formatCurrency(SECURITY_DEPOSIT)} security deposit is collected at check-in and refunded at check-out. A ${formatCurrency(CLEANING_FEE)} cleaning fee applies only if the unit is left dirty.`,
     },
     {
+      group: "Booking and payment",
       title: "When are my dates held?",
       answer:
         "Your dates are held once GilMars verifies your down payment and your booking shows as Confirmed.",
     },
     {
+      group: "Changes",
       title: "How may I cancel a request?",
       answer:
         "While your request is Pending, open My reservations and choose Cancel request. Please note that confirmed bookings cannot be cancelled and the down payment is non-refundable.",
     },
     {
+      group: "Changes",
       title: "May I reschedule my stay?",
       answer:
         "Yes. Please request it at least 5 days before your booking date through Inquire now. An additional fee of 30% of the rate applies.",
-    },
-    {
-      title: "How are inquiry categories used?",
-      answer:
-        "You do not need to choose a topic. StaySync reads your message and files it as a booking request, an availability question, a general question or a concern, so our team can route it.",
     },
   ];
 }
@@ -107,27 +111,34 @@ export default function Help() {
     <div className="mx-auto max-w-4xl space-y-10 px-4 py-8 sm:px-6 sm:py-10">
       <PageHeader title="Frequently asked questions" />
 
-      <section aria-label="Frequently asked questions" className="space-y-2">
-        {questions(minDays, room).map((item) => (
-          <details
-            key={item.title}
-            className="group border-b border-rule-strong py-2"
-          >
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-control font-medium text-brand-dark [&::-webkit-details-marker]:hidden">
-              {item.title}
-              <ChevronDown
-                className="size-5 shrink-0 text-brand transition-transform duration-ui group-open:rotate-180 motion-reduce:transition-none"
-                strokeWidth={1.5}
-              />
-            </summary>
-            <p className="pt-3 text-sm leading-6 text-ink-muted">
-              {"showDeposit" in item
-                ? `The current down payment is ${formatCurrency(depositAmount)}. ${item.answer}`
-                : item.answer}
-            </p>
-          </details>
+      <div className="space-y-8">
+        {["Booking and payment", "Your stay", "Changes"].map((group) => (
+          <section key={group} aria-label={group} className="space-y-2">
+            <h2 className="font-heading text-2xl text-brand-dark">{group}</h2>
+            {questions(minDays, room)
+              .filter((item) => item.group === group)
+              .map((item) => (
+                <details
+                  key={item.title}
+                  className="group border-b border-rule-strong py-2"
+                >
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-control font-medium text-brand-dark [&::-webkit-details-marker]:hidden">
+                    {item.title}
+                    <ChevronDown
+                      className="size-5 shrink-0 text-brand transition-transform duration-ui group-open:rotate-180 motion-reduce:transition-none"
+                      strokeWidth={1.5}
+                    />
+                  </summary>
+                  <p className="pt-3 text-sm leading-6 text-ink-muted">
+                    {"showDeposit" in item
+                      ? `The current down payment is ${formatCurrency(depositAmount)}. ${item.answer}`
+                      : item.answer}
+                  </p>
+                </details>
+              ))}
+          </section>
         ))}
-      </section>
+      </div>
 
       <section aria-labelledby="help-inquiries-title" className="space-y-4">
         <h2

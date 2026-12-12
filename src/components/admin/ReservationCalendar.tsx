@@ -1,3 +1,4 @@
+import { displayUnitName } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { DateRangePicker } from "@/components/public/DateRangePicker";
 import { StayTypeToggle } from "@/components/public/StayTypeToggle";
@@ -158,7 +159,7 @@ export function ReservationCalendar({
           >
             {units.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name}
+                {displayUnitName(item.name)}
               </option>
             ))}
           </Select>

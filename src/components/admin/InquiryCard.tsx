@@ -8,7 +8,12 @@ import { Select } from "@/components/ui/Select";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Textarea } from "@/components/ui/Textarea";
 import { addDays } from "@/lib/dates";
-import { formatCurrency, formatStayDate, formatTimestamp } from "@/lib/format";
+import {
+  formatCurrency,
+  formatStayDate,
+  formatTimestamp,
+  displayUnitName,
+} from "@/lib/format";
 import {
   availabilityReply,
   inquiryStay,
@@ -279,7 +284,7 @@ export function InquiryCard({
             <option value="">Any unit</option>
             {activeUnits.map((unit) => (
               <option key={unit.id} value={unit.id}>
-                {unit.name}
+                {displayUnitName(unit.name)}
               </option>
             ))}
           </Select>

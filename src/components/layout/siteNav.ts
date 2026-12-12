@@ -35,13 +35,24 @@ export function accountLinks(role: UserRole | null): NavLinkItem[] {
   ];
 }
 
-// Visitors can ask a question without an account, so they get Inquire too.
-const visitorLinks: NavLinkItem[] = [
-  ...explore,
-  { label: "Inquire", to: "/inquire" },
-];
+// Visitors can ask a question without an account, and guests with one.
+const inquire: NavLinkItem = { label: "Inquire", to: "/inquire" };
+const visitorLinks: NavLinkItem[] = [...explore, inquire];
 
+/** The links shown in the desktop bar itself. */
+export function primaryLinks(role: UserRole | null): NavLinkItem[] {
+  if (role === "guest")
+    return [
+      ...explore,
+      { label: "My reservations", to: "/my-bookings" },
+      inquire,
+    ];
+  return role ? explore : visitorLinks;
+}
+
+/** Every link, for the phone menu. */
 export function headerLinks(role: UserRole | null): NavLinkItem[] {
+  if (role === "guest") return [...visitorLinks, ...accountLinks(role)];
   return role ? [...explore, ...accountLinks(role)] : visitorLinks;
 }
 

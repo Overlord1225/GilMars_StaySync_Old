@@ -7,6 +7,7 @@ import {
   accountLinks,
   exploreLinks,
   headerLinks,
+  primaryLinks,
 } from "@/components/layout/siteNav";
 import { useDismissDetails } from "@/components/layout/useDismissDetails";
 import { useSignOut } from "@/components/layout/useSignOut";
@@ -88,7 +89,7 @@ export function SiteHeader() {
 
         <nav aria-label="Main navigation" className="hidden md:block">
           <ul className="flex items-center gap-6">
-            {(role || loading ? exploreLinks : headerLinks(null)).map((l) => (
+            {(loading && !role ? exploreLinks : primaryLinks(role)).map((l) => (
               <li key={l.to}>
                 <NavLink to={l.to} end className={desktopClass}>
                   {l.label}
