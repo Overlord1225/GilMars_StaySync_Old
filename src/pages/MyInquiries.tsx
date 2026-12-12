@@ -1,6 +1,6 @@
 import { PageState } from "@/components/ui/PageState";
 import { isOpen } from "@/lib/inquiryState";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "../components/ui/Badge";
 import { buttonClass } from "../components/ui/buttonStyles";
@@ -12,12 +12,8 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { Pagination } from "../components/ui/Pagination";
-import {
-  useInquiriesRealtime,
-  applyRealtimeChange,
-} from "../hooks/useRealtime";
+import { useInquiriesRealtime, useRefreshOnFocus } from "../hooks/useRealtime";
 import type { Inquiry, InquiryReply } from "../lib/types";
-import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 
 const PAGE_SIZE = 10;
 
@@ -31,6 +27,8 @@ export default function MyInquiries() {
   const [replies, setReplies] = useState<InquiryReply[]>([]);
   // Per-browser convenience: replies newer than the last visit show "New reply".
   const [seenAt, setSeenAt] = useState<string | null>(null);
+  // Set after the first load: a failed live reload then keeps what is on screen.
+  const loaded = useRef(false);
 
   useEffect(() => {
     if (!user) return;
@@ -38,22 +36,29 @@ export default function MyInquiries() {
     Promise.all([getInquiriesByGuest(user.id), getInquiryReplies()])
       .then(([rows, replyRows]) => {
         if (!mounted) return;
+        loaded.current = true;
+        setError("");
         setInquiries(rows);
         setReplies(replyRows);
         const key = `staysync:replies-seen:${user.id}`;
         try {
-          setSeenAt(localStorage.getItem(key));
+          const stored = localStorage.getItem(key);
           const latest = replyRows.reduce(
             (max, reply) => (reply.created_at > max ? reply.created_at : max),
             "",
           );
           if (latest) localStorage.setItem(key, latest);
+          // Fixed for this visit, so a live reload does not clear the badge.
+          setSeenAt(
+            (current) =>
+              current ?? stored ?? (latest || new Date(0).toISOString()),
+          );
         } catch {
           // Storage can be blocked; the badge is optional.
         }
       })
       .catch(() => {
-        if (mounted)
+        if (mounted && !loaded.current)
           setError("We were unable to load your messages. Please try again.");
       })
       .finally(() => {
@@ -64,20 +69,13 @@ export default function MyInquiries() {
     };
   }, [user, retry]);
 
-  const handleInquiryChange = useCallback(
-    (payload: RealtimePostgresChangesPayload<Inquiry>) => {
-      if (!user) return;
-      const changed =
-        payload.eventType === "DELETE" ? payload.old : payload.new;
-      if (!changed || changed.guest_id !== user.id) return;
-      setInquiries((rows) => applyRealtimeChange(rows, payload));
-    },
-    [user],
-  );
+  // A staff reply also touches its inquiry, so reload the replies with the rows.
+  const reload = useCallback(() => setRetry((value) => value + 1), []);
 
-  useInquiriesRealtime(handleInquiryChange, {
+  useInquiriesRealtime(reload, {
     filter: user ? `guest_id=eq.${user.id}` : undefined,
   });
+  useRefreshOnFocus(reload);
 
   const retryLoad = () => {
     setError("");
@@ -183,7 +181,7 @@ export default function MyInquiries() {
                       .filter((reply) => reply.inquiry_id === inquiry.id)
                       .at(-1)?.from_guest === false
                   }
-                  onSent={() => setRetry((value) => value + 1)}
+                  onSent={reload}
                 />
               </article>
             ))}
