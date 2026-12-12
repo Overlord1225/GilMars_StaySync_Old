@@ -76,6 +76,8 @@ export default function Receipt() {
       />
     );
 
+  // A closed booking owes nothing further.
+  const closed = row.status === "cancelled" || row.status === "rejected";
   const total = row.quoted_total;
   const paid = row.deposit_amount ?? 0;
   const dayTour = isDayTour(row.stay_type);
@@ -96,15 +98,26 @@ export default function Receipt() {
       ? []
       : ([
           ["Stay total", formatCurrency(total)],
-          ["Balance due on or before check-in", formatCurrency(total - paid)],
+          ...(closed
+            ? []
+            : [
+                [
+                  "Balance due on or before check-in",
+                  formatCurrency(total - paid),
+                ],
+              ]),
         ] as [string, string][])),
     ["Security deposit at check-in", formatCurrency(SECURITY_DEPOSIT)],
     ["Cleaning fee, only if left dirty", formatCurrency(CLEANING_FEE)],
     [
       "Status",
-      row.status === "confirmed" || row.status === "completed"
-        ? "Confirmed"
-        : "Paid, not confirmed",
+      {
+        pending: "Paid, not confirmed",
+        confirmed: "Confirmed",
+        completed: "Confirmed",
+        cancelled: "Cancelled",
+        rejected: "Not approved",
+      }[row.status],
     ],
   ];
 

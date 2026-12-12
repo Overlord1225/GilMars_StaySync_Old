@@ -9,8 +9,12 @@ const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000; // UTC+8
  * Today's date in Asia/Manila as 'YYYY-MM-DD'.
  */
 export function todayManila(): string {
-  const now = new Date();
-  const manilaTime = new Date(now.getTime() + MANILA_OFFSET_MS);
+  return manilaDate(new Date().toISOString());
+}
+
+/** The Asia/Manila day of a database timestamp, as 'YYYY-MM-DD'. */
+export function manilaDate(timestamp: string): string {
+  const manilaTime = new Date(new Date(timestamp).getTime() + MANILA_OFFSET_MS);
   return manilaTime.toISOString().slice(0, 10);
 }
 

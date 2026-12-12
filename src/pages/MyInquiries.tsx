@@ -7,6 +7,7 @@ import { buttonClass } from "../components/ui/buttonStyles";
 import { useAuth } from "../features/auth/useAuth";
 import { getInquiriesByGuest, getInquiryReplies } from "../lib/db";
 import { formatStayDate } from "../lib/format";
+import { manilaDate } from "../lib/dates";
 import { GuestReply } from "../components/public/GuestReply";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -133,7 +134,8 @@ export default function MyInquiries() {
                   <div>
                     <p className="text-xs font-medium text-ink-muted">
                       Sent{" "}
-                      {formatStayDate((inquiry.created_at ?? "").slice(0, 10))}
+                      {inquiry.created_at &&
+                        formatStayDate(manilaDate(inquiry.created_at))}
                     </p>
                     <h2 className="mt-1 font-heading text-xl text-brand-dark">
                       {inquiry.subject || "Your message"}
@@ -167,7 +169,7 @@ export default function MyInquiries() {
                     >
                       <p className="text-xs font-semibold text-brand-dark">
                         {reply.from_guest ? "You" : "GilMars"} ·{" "}
-                        {formatStayDate(reply.created_at.slice(0, 10))}
+                        {formatStayDate(manilaDate(reply.created_at))}
                       </p>
                       <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink">
                         {reply.message}
