@@ -95,6 +95,7 @@ BEGIN
   INSERT INTO acc (code, descr, who, got, expect, pass)
   SELECT 'H10', 'a reference stamps its arrival time', 'postgres', (reference_submitted_at IS NOT NULL)::text, 'true', reference_submitted_at IS NOT NULL
   FROM public.reservations WHERE id = v_a;
+  PERFORM pg_temp.chk('H11','guest changes the reference after payment was recorded','authenticated','G1',$q$SELECT public.submit_deposit_reference('{A}','GCash','9999999999999')$q$,'err:42501');
   PERFORM pg_temp.chk('H4','confirm the paid request','authenticated','ADM',$q$SELECT public.confirm_reservation('{A}')$q$,'ok');
   INSERT INTO acc (code, descr, who, got, expect, pass)
   SELECT 'H5', 'unpaid rival is rejected', 'postgres', status::text, 'rejected', status = 'rejected' FROM public.reservations WHERE id = v_b;
