@@ -127,3 +127,34 @@ describe("requestsBeatenBy", () => {
     ).toHaveLength(1);
   });
 });
+
+describe("earlierReference with taken dates", () => {
+  const sent = (over: Partial<Reservation>) =>
+    row({
+      status: "pending",
+      reference_submitted_at: "2026-12-12T02",
+      ...over,
+    });
+  const mine = sent({
+    id: "b",
+    check_in: "2026-12-19",
+    check_out: "2026-12-21",
+  });
+  const first = sent({ reference_submitted_at: "2026-12-12T01" });
+  const airbnb = row({
+    id: "c",
+    source: "airbnb",
+    check_in: "2026-12-21",
+    check_out: "2026-12-23",
+  });
+
+  it("skips an earlier request that can no longer be confirmed", () => {
+    expect(
+      earlierReference(mine, [first, mine, airbnb], "2026-12-12"),
+    ).toBeUndefined();
+  });
+
+  it("still waits for one whose dates are free", () => {
+    expect(earlierReference(mine, [first, mine], "2026-12-12")).toBe(first);
+  });
+});

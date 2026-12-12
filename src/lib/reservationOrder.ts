@@ -66,6 +66,7 @@ export function earlierReference(
       !!other.reference_submitted_at &&
       other.reference_submitted_at < mine &&
       other.check_in >= today &&
+      !datesTaken(other, rows) &&
       clashes(row, other),
   );
 }
