@@ -46,6 +46,24 @@ describe("bookingNote", () => {
   });
 });
 
+describe("bookingNote after the check-in date", () => {
+  const passed =
+    "The check-in date has passed, so do not send a payment. If you already paid, contact GilMars.";
+
+  it("stops asking an unverified request for money", () => {
+    expect(bookingNote(row({}), "Dec 6, 6:00 PM", "2026-12-11")).toBe(passed);
+    expect(
+      bookingNote(row({ payment_reference: "123" }), null, "2026-12-11"),
+    ).toBe(passed);
+  });
+
+  it("still asks on the check-in date itself", () => {
+    expect(bookingNote(row({}), null, "2026-12-10")).toBe(
+      "Pay the down payment to confirm your booking.",
+    );
+  });
+});
+
 describe("nextStay", () => {
   it("picks the soonest open stay, confirmed before pending", () => {
     const rows = [

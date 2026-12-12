@@ -9,11 +9,14 @@ export function bookingCode(id: string): string {
 export function bookingNote(
   row: Reservation,
   deadline: string | null,
+  today?: string,
 ): string | null {
   switch (row.status) {
     case "pending":
       if (row.paid_at)
         return "Payment verified. GilMars will confirm your booking.";
+      if (today && row.check_in < today)
+        return "The check-in date has passed, so do not send a payment. If you already paid, contact GilMars.";
       if (row.payment_reference)
         return `GilMars is checking your payment (reference ${row.payment_reference}).`;
       return deadline
